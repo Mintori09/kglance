@@ -159,12 +159,23 @@ pub fn render_image<'a>(state: &'a ImageState) -> Element<'a, Message> {
 }
 
 pub fn render_placeholder<'a>() -> Element<'a, Message> {
-    container(text(EMPTY_LABEL).size(EMPTY_LABEL_FONT_SIZE))
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .center_x(Length::Fill)
-        .center_y(Length::Fill)
-        .into()
+    container(
+        text(EMPTY_LABEL)
+            .size(EMPTY_LABEL_FONT_SIZE)
+            .style(|theme: &iced::Theme| iced::widget::text::Style {
+                color: Some(
+                    crate::ui::theme::AppTheme::from(theme)
+                        .palette()
+                        .base
+                        .text_dim,
+                ),
+            }),
+    )
+    .width(Length::Fill)
+    .height(Length::Fill)
+    .center_x(Length::Fill)
+    .center_y(Length::Fill)
+    .into()
 }
 
 #[cfg(test)]

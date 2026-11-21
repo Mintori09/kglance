@@ -6,7 +6,7 @@ use crate::features::model3d::types::Model3dMesh;
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::tokens::{elevation, radius, spacing, typography};
 use iced::widget::{button, container, row, stack, text};
-use iced::{Alignment, Background, Border, Color, Element, Length, Shadow, Theme};
+use iced::{Alignment, Background, Border, Element, Length, Shadow, Theme};
 use std::sync::Arc;
 
 fn hud_pill_container(theme: &Theme) -> container::Style {
@@ -27,21 +27,22 @@ fn hud_pill_container(theme: &Theme) -> container::Style {
 
 fn ghost_btn_style(theme: &Theme, status: button::Status) -> button::Style {
     let app_theme = AppTheme::from(theme);
-    let overlay = &app_theme.palette().overlay;
+    let palette = app_theme.palette();
+    let overlay = &palette.overlay;
 
     let (bg, text_color, border_color) = match status {
         button::Status::Hovered => (
-            Color::from_rgba(1.0, 1.0, 1.0, 0.16),
-            Color::WHITE,
-            Color::from_rgba(1.0, 1.0, 1.0, 0.25),
+            palette.base.surface_raised,
+            overlay.floating_fg,
+            palette.roles.accent,
         ),
         button::Status::Pressed => (
-            Color::from_rgba(1.0, 1.0, 1.0, 0.24),
-            Color::WHITE,
-            Color::from_rgba(1.0, 1.0, 1.0, 0.32),
+            palette.base.surface_raised,
+            overlay.floating_fg,
+            palette.roles.accent_pressed,
         ),
         _ => (
-            Color::from_rgba(1.0, 1.0, 1.0, 0.08),
+            overlay.floating_bg,
             overlay.floating_fg,
             overlay.floating_border,
         ),
@@ -75,19 +76,16 @@ fn toggle_btn_style(active: bool) -> impl Fn(&Theme, button::Status) -> button::
                 _ => (role.accent, role.accent_text, role.accent),
             }
         } else {
+            let base = &app_theme.palette().base;
             match status {
-                button::Status::Hovered => (
-                    Color::from_rgba(1.0, 1.0, 1.0, 0.16),
-                    Color::WHITE,
-                    Color::from_rgba(1.0, 1.0, 1.0, 0.25),
-                ),
+                button::Status::Hovered => (base.surface_raised, overlay.floating_fg, role.accent),
                 button::Status::Pressed => (
-                    Color::from_rgba(1.0, 1.0, 1.0, 0.24),
-                    Color::WHITE,
-                    Color::from_rgba(1.0, 1.0, 1.0, 0.32),
+                    base.surface_raised,
+                    overlay.floating_fg,
+                    role.accent_pressed,
                 ),
                 _ => (
-                    Color::from_rgba(1.0, 1.0, 1.0, 0.08),
+                    overlay.floating_bg,
                     overlay.floating_text_dim,
                     overlay.floating_border,
                 ),
@@ -130,7 +128,7 @@ pub fn view_model3d<'a>(state: &'a KglanceState, mesh: &'a Model3dMesh) -> Eleme
     // 1. Reset button (Ghost/secondary style)
     let reset_btn = iced::widget::tooltip(
         button(text("Reset").size(typography::BODY))
-            .padding([4, 10])
+            .padding([spacing::XS as u16, spacing::M as u16])
             .style(ghost_btn_style)
             .on_press(Message::Model3d(Model3dMsg::ResetCamera)),
         text("Reset camera view (R)").size(typography::CAPTION),
@@ -141,7 +139,7 @@ pub fn view_model3d<'a>(state: &'a KglanceState, mesh: &'a Model3dMesh) -> Eleme
     let shading_label = format!("Shading: {}", state.model3d.shading);
     let shading_btn = iced::widget::tooltip(
         button(text(shading_label).size(typography::BODY))
-            .padding([4, 10])
+            .padding([spacing::XS as u16, spacing::M as u16])
             .style(ghost_btn_style)
             .on_press(Message::Model3d(Model3dMsg::ToggleShading)),
         text("Toggle shading mode (S)").size(typography::CAPTION),
@@ -156,7 +154,7 @@ pub fn view_model3d<'a>(state: &'a KglanceState, mesh: &'a Model3dMesh) -> Eleme
     };
     let grid_btn = iced::widget::tooltip(
         button(text(grid_label).size(typography::BODY))
-            .padding([4, 10])
+            .padding([spacing::XS as u16, spacing::M as u16])
             .style(toggle_btn_style(state.model3d.show_grid))
             .on_press(Message::Model3d(Model3dMsg::ToggleGrid)),
         text("Toggle ground grid (G)").size(typography::CAPTION),
@@ -171,7 +169,7 @@ pub fn view_model3d<'a>(state: &'a KglanceState, mesh: &'a Model3dMesh) -> Eleme
     };
     let auto_rotate_btn = iced::widget::tooltip(
         button(text(auto_rotate_label).size(typography::BODY))
-            .padding([4, 10])
+            .padding([spacing::XS as u16, spacing::M as u16])
             .style(toggle_btn_style(state.model3d.auto_rotate))
             .on_press(Message::Model3d(Model3dMsg::ToggleAutoRotate)),
         text("Toggle continuous rotation (Space)").size(typography::CAPTION),
@@ -180,9 +178,10 @@ pub fn view_model3d<'a>(state: &'a KglanceState, mesh: &'a Model3dMesh) -> Eleme
 
     // Subtle vertical separator between controls and dimension label
     let divider =
-        container(iced::widget::Space::new().width(1.0).height(16.0)).style(|_theme: &Theme| {
+        container(iced::widget::Space::new().width(1.0).height(16.0)).style(|theme: &Theme| {
+            let overlay = &AppTheme::from(theme).palette().overlay;
             container::Style {
-                background: Some(Background::Color(Color::from_rgba(1.0, 1.0, 1.0, 0.18))),
+                background: Some(Background::Color(overlay.floating_border)),
                 ..Default::default()
             }
         });

@@ -59,7 +59,7 @@ pub fn render_cell<'a>(
             }
 
             container(col)
-                .padding(Padding::from([6, 12]))
+                .padding(Padding::from([8, 12]))
                 .width(Length::Fill)
                 .into()
         }

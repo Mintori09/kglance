@@ -20,12 +20,12 @@ use tree::render_tree;
 const CONTENT_SCROLL_ID: &str = "content_scroll";
 const CONTENT_CONTAINER_PADDING: u16 = 4;
 
-const STATUS_TEXT_SIZE: f32 = 11.0;
-const BUTTON_TEXT_SIZE: f32 = 12.0;
-const SMALL_BUTTON_TEXT_SIZE: f32 = 11.0;
+const STATUS_TEXT_SIZE: f32 = crate::ui::theme::tokens::typography::CAPTION;
+const BUTTON_TEXT_SIZE: f32 = crate::ui::theme::tokens::typography::BODY;
+const SMALL_BUTTON_TEXT_SIZE: f32 = crate::ui::theme::tokens::typography::CAPTION;
 
-const TOGGLE_BUTTON_PADDING: [u16; 2] = [3, 10];
-const ACTION_BUTTON_PADDING: [u16; 2] = [2, 6];
+const TOGGLE_BUTTON_PADDING: [u16; 2] = [4, 8];
+const ACTION_BUTTON_PADDING: [u16; 2] = [2, 8];
 
 pub fn view_json<'a>(
     state: &'a JsonState,
@@ -127,7 +127,9 @@ fn build_expand_button<'a>() -> Element<'a, Message> {
         .padding(ACTION_BUTTON_PADDING)
         .style(small_btn_style());
 
-    tooltip(button, "Expand all (Ctrl+E)", tooltip::Position::Bottom).into()
+    tooltip(button, "Expand all (Ctrl+E)", tooltip::Position::Bottom)
+        .style(crate::ui::theme::default_tooltip)
+        .into()
 }
 
 fn build_collapse_button<'a>() -> Element<'a, Message> {
@@ -141,6 +143,7 @@ fn build_collapse_button<'a>() -> Element<'a, Message> {
         "Collapse all (Ctrl+Shift+E)",
         tooltip::Position::Bottom,
     )
+    .style(crate::ui::theme::default_tooltip)
     .into()
 }
 
@@ -157,6 +160,7 @@ fn build_format_button<'a>(is_pretty: bool) -> Element<'a, Message> {
         "Toggle format (Ctrl+Shift+P)",
         tooltip::Position::Bottom,
     )
+    .style(crate::ui::theme::default_tooltip)
     .into()
 }
 

@@ -137,9 +137,30 @@ fn build_sidebar_search_bar<'a>(
 
         row_items = row_items
             .push(count_badge)
-            .push(prev_btn)
-            .push(next_btn)
-            .push(clear_btn);
+            .push(
+                iced::widget::tooltip(
+                    prev_btn,
+                    text("Previous match").size(crate::ui::theme::tokens::typography::CAPTION),
+                    iced::widget::tooltip::Position::Bottom,
+                )
+                .style(crate::ui::theme::default_tooltip),
+            )
+            .push(
+                iced::widget::tooltip(
+                    next_btn,
+                    text("Next match").size(crate::ui::theme::tokens::typography::CAPTION),
+                    iced::widget::tooltip::Position::Bottom,
+                )
+                .style(crate::ui::theme::default_tooltip),
+            )
+            .push(
+                iced::widget::tooltip(
+                    clear_btn,
+                    text("Clear search").size(crate::ui::theme::tokens::typography::CAPTION),
+                    iced::widget::tooltip::Position::Bottom,
+                )
+                .style(crate::ui::theme::default_tooltip),
+            );
     }
 
     container(row_items)
@@ -358,8 +379,18 @@ fn build_sidebar_header<'a>(
         row![
             row![toc_btn, gallery_btn].spacing(4),
             iced::widget::Space::new().width(Length::Fill),
-            build_resize_button("−", current_width - SIDEBAR_RESIZE_STEP, main_font),
-            build_resize_button("+", current_width + SIDEBAR_RESIZE_STEP, main_font),
+            build_resize_button(
+                "−",
+                "Decrease sidebar width",
+                current_width - SIDEBAR_RESIZE_STEP,
+                main_font,
+            ),
+            build_resize_button(
+                "+",
+                "Increase sidebar width",
+                current_width + SIDEBAR_RESIZE_STEP,
+                main_font,
+            ),
         ]
         .spacing(HEADER_SPACING)
         .align_y(iced::Alignment::Center)
@@ -373,10 +404,11 @@ fn build_sidebar_header<'a>(
 
 fn build_resize_button<'a>(
     label: &'a str,
+    tooltip_label: &'a str,
     new_width: f32,
     main_font: Font,
 ) -> Element<'a, Message> {
-    button(text(label).size(RESIZE_BUTTON_FONT_SIZE).font(main_font))
+    let btn = button(text(label).size(RESIZE_BUTTON_FONT_SIZE).font(main_font))
         .on_press(crate::app::messages::EpubMsg::SidebarResized(new_width).into())
         .padding([1, 4])
         .style(|_, _| button::Style {
@@ -385,8 +417,15 @@ fn build_resize_button<'a>(
             border: Border::default(),
             shadow: Shadow::default(),
             snap: false,
-        })
-        .into()
+        });
+
+    iced::widget::tooltip(
+        btn,
+        text(tooltip_label).size(crate::ui::theme::tokens::typography::CAPTION),
+        iced::widget::tooltip::Position::Bottom,
+    )
+    .style(crate::ui::theme::default_tooltip)
+    .into()
 }
 
 fn build_sidebar_gallery<'a>(

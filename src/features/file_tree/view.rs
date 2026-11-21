@@ -12,13 +12,13 @@ const HEADER_PADDING: Padding = Padding {
     top: 8.0,
     right: 8.0,
     bottom: 8.0,
-    left: 10.0,
+    left: 8.0,
 };
 
 const ENTRY_PADDING: Padding = Padding {
-    top: 3.0,
-    right: 6.0,
-    bottom: 3.0,
+    top: 4.0,
+    right: 8.0,
+    bottom: 4.0,
     left: 4.0,
 };
 
@@ -174,7 +174,7 @@ fn render_header<'a>(
 
     let collapse_btn = button(collapse_content)
         .on_press(FileTreeMsg::CollapseAll.into())
-        .padding([2, 5])
+        .padding([2, 4])
         .style(move |_, status| button::Style {
             background: match status {
                 button::Status::Hovered | button::Status::Pressed => Some(surface_raised.into()),

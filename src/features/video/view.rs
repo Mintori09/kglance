@@ -44,12 +44,12 @@ const TIME_TEXT_SIZE: f32 = typography::BODY;
 
 const PILL_MAX_WIDTH: f32 = 620.0;
 const PILL_PADDING: Padding = Padding {
-    top: 6.0,
-    right: 14.0,
-    bottom: 6.0,
-    left: 14.0,
+    top: spacing::S,
+    right: spacing::M,
+    bottom: spacing::S,
+    left: spacing::M,
 };
-const PILL_BOTTOM_MARGIN: f32 = 18.0;
+const PILL_BOTTOM_MARGIN: f32 = spacing::L;
 const PILL_SIDE_MARGIN: f32 = spacing::XL;
 
 const BOTTOM_TRIGGER_ZONE_HEIGHT: f32 = 110.0;
@@ -83,7 +83,12 @@ fn render_media_display<'a>(
     video: Option<&'a iced_video_player::Video>,
 ) -> Element<'a, Message> {
     let content: Element<'a, Message> = if let Some(err) = &state.error {
-        text(err.as_str()).size(STATUS_TEXT_SIZE).into()
+        text(err.as_str())
+            .size(STATUS_TEXT_SIZE)
+            .style(|theme: &iced::Theme| iced::widget::text::Style {
+                color: Some(crate::ui::theme::color::roles::palette(theme).danger),
+            })
+            .into()
     } else if state.has_video {
         render_video_player(video, state)
     } else if !data.is_empty() {
@@ -129,13 +134,18 @@ fn render_image_preview<'a>(data: &[u8]) -> Element<'a, Message> {
         .into()
 }
 
-fn render_placeholder_text<'a>(metadata: &str) -> Element<'a, Message> {
-    let label = if metadata.is_empty() {
-        "No preview"
-    } else {
-        ""
-    };
-    text(label).size(STATUS_TEXT_SIZE).into()
+fn render_placeholder_text<'a>(_metadata: &str) -> Element<'a, Message> {
+    text("No preview")
+        .size(STATUS_TEXT_SIZE)
+        .style(|theme: &iced::Theme| iced::widget::text::Style {
+            color: Some(
+                crate::ui::theme::AppTheme::from(theme)
+                    .palette()
+                    .base
+                    .text_dim,
+            ),
+        })
+        .into()
 }
 
 fn render_subtitles_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
@@ -253,8 +263,8 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
     .width(Length::Fill);
 
     let rewind_icon = svg(HANDLE_REWIND.clone())
-        .width(Length::Fixed(14.0))
-        .height(Length::Fixed(14.0))
+        .width(Length::Fixed(typography::BODY_LG))
+        .height(Length::Fixed(typography::BODY_LG))
         .style(|theme: &iced::Theme, _status| {
             let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
             svg::Style {
@@ -273,8 +283,8 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
         });
 
     let fast_forward_icon = svg(HANDLE_FAST_FORWARD.clone())
-        .width(Length::Fixed(14.0))
-        .height(Length::Fixed(14.0))
+        .width(Length::Fixed(typography::BODY_LG))
+        .height(Length::Fixed(typography::BODY_LG))
         .style(|theme: &iced::Theme, _status| {
             let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
             svg::Style {
@@ -288,10 +298,11 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
                 crate::app::messages::MediaMsg::SeekRelativeClicked(-SEEK_SKIP_SECONDS).into(),
             )
             .style(video_pill_button)
-            .padding([4, 8]),
+            .padding([spacing::XS as u16, spacing::S as u16]),
         text("Rewind 10 seconds").size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
-    );
+    )
+    .style(crate::ui::theme::default_tooltip);
 
     let play_tooltip = if state.playing {
         "Pause (Space)"
@@ -302,19 +313,21 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
         button(play_pause_icon)
             .on_press(crate::app::messages::MediaMsg::PlayPauseClicked.into())
             .style(video_pill_button)
-            .padding([4, 10]),
+            .padding([spacing::XS as u16, spacing::M as u16]),
         text(play_tooltip).size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
-    );
+    )
+    .style(crate::ui::theme::default_tooltip);
 
     let fast_forward_btn = iced::widget::tooltip(
         button(fast_forward_icon)
             .on_press(crate::app::messages::MediaMsg::SeekRelativeClicked(SEEK_SKIP_SECONDS).into())
             .style(video_pill_button)
-            .padding([4, 8]),
+            .padding([spacing::XS as u16, spacing::S as u16]),
         text("Fast forward 10 seconds").size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
-    );
+    )
+    .style(crate::ui::theme::default_tooltip);
 
     let vol_handle = if state.muted || state.volume == 0.0 {
         HANDLE_VOLUME_MUTE.clone()
@@ -322,8 +335,8 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
         HANDLE_VOLUME_HIGH.clone()
     };
     let vol_icon = svg(vol_handle)
-        .width(Length::Fixed(14.0))
-        .height(Length::Fixed(14.0))
+        .width(Length::Fixed(typography::BODY_LG))
+        .height(Length::Fixed(typography::BODY_LG))
         .style(|theme: &iced::Theme, _status| {
             let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
             svg::Style {
@@ -339,10 +352,11 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
         button(vol_icon)
             .on_press(crate::app::messages::MediaMsg::ToggleMuteClicked.into())
             .style(video_pill_button)
-            .padding([4, 6]),
+            .padding([spacing::XS as u16, spacing::S as u16]),
         text(mute_tooltip).size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
-    );
+    )
+    .style(crate::ui::theme::default_tooltip);
 
     let vol_val = if state.muted { 0.0 } else { state.volume };
     let volume_slider = slider(0.0..=1.0, vol_val, |val| {
@@ -398,7 +412,15 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
         .style(video_pill_button)
         .padding([3, 7]);
 
-        action_items.push(cc_btn.into());
+        action_items.push(
+            iced::widget::tooltip(
+                cc_btn,
+                text("Cycle subtitle track").size(typography::CAPTION),
+                iced::widget::tooltip::Position::Top,
+            )
+            .style(crate::ui::theme::default_tooltip)
+            .into(),
+        );
     }
 
     action_items.push(

@@ -257,7 +257,7 @@ fn build_sidebar_search_results<'a>(
                     }),
             )
             .on_press(crate::app::messages::MarkdownMsg::SearchResultClicked(match_idx).into())
-            .padding([spacing::XS as u16 + 2, spacing::S as u16])
+            .padding([spacing::XS as u16, spacing::S as u16])
             .width(Length::Fill)
             .style(move |_, status| button::Style {
                 background: Some(match status {

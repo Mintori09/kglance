@@ -206,7 +206,7 @@ fn render_spreadsheet_body<'a>(
                         color: Some(theme.palette().base.text_dim),
                     }),
             )
-            .padding(spacing::M as u16),
+            .padding(spacing::M),
         );
         return layout.into();
     }

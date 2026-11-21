@@ -49,12 +49,16 @@ static HANDLE_NOTE: LazyLock<svg::Handle> = LazyLock::new(|| svg::Handle::from_m
 
 pub fn view_audio<'a>(state: &'a AudioState) -> Element<'a, Message> {
     if let Some(err) = &state.error {
-        return container(text(err.as_str()).size(typography::BODY_LG))
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .center_x(Length::Fill)
-            .center_y(Length::Fill)
-            .into();
+        return container(text(err.as_str()).size(typography::BODY_LG).style(
+            |theme: &iced::Theme| iced::widget::text::Style {
+                color: Some(crate::ui::theme::color::roles::palette(theme).danger),
+            },
+        ))
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .center_x(Length::Fill)
+        .center_y(Length::Fill)
+        .into();
     }
 
     let cover_view: Element<'a, Message> = if let Some(ref handle) = state.cover_art {
@@ -128,7 +132,7 @@ pub fn view_audio<'a>(state: &'a AudioState) -> Element<'a, Message> {
             }
         },
     ))
-    .padding([3, 8])
+    .padding([spacing::XS as u16, spacing::S as u16])
     .style(|theme: &iced::Theme| {
         let p = BaseColors::palette(theme);
         container::Style {
@@ -158,7 +162,7 @@ pub fn view_audio<'a>(state: &'a AudioState) -> Element<'a, Message> {
                     }
                 }),
         )
-        .padding([2, 7])
+        .padding([spacing::XXS as u16, spacing::S as u16])
         .style(|theme: &iced::Theme| {
             let p = BaseColors::palette(theme);
             container::Style {
@@ -180,8 +184,8 @@ pub fn view_audio<'a>(state: &'a AudioState) -> Element<'a, Message> {
         .width(Length::Fill);
 
     let rewind_icon = svg(HANDLE_REWIND.clone())
-        .width(Length::Fixed(14.0))
-        .height(Length::Fixed(14.0))
+        .width(Length::Fixed(typography::BODY_LG))
+        .height(Length::Fixed(typography::BODY_LG))
         .style(|theme: &iced::Theme, _status| {
             let p = BaseColors::palette(theme);
             svg::Style {
@@ -192,7 +196,7 @@ pub fn view_audio<'a>(state: &'a AudioState) -> Element<'a, Message> {
         button(rewind_icon)
             .on_press(AudioMsg::SeekRelativeClicked(-SEEK_SKIP_SECONDS).into())
             .style(default_button)
-            .padding([7, 12]),
+            .padding([spacing::S as u16, spacing::M as u16]),
         text("Rewind 10 seconds").size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
     );
@@ -217,14 +221,14 @@ pub fn view_audio<'a>(state: &'a AudioState) -> Element<'a, Message> {
         button(play_pause_icon)
             .on_press(AudioMsg::PlayPauseClicked.into())
             .style(default_button_primary)
-            .padding([8, 18]),
+            .padding([spacing::S as u16, spacing::L as u16]),
         text(play_tooltip).size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
     );
 
     let ff_icon = svg(HANDLE_FAST_FORWARD.clone())
-        .width(Length::Fixed(14.0))
-        .height(Length::Fixed(14.0))
+        .width(Length::Fixed(typography::BODY_LG))
+        .height(Length::Fixed(typography::BODY_LG))
         .style(|theme: &iced::Theme, _status| {
             let p = BaseColors::palette(theme);
             svg::Style {
@@ -235,7 +239,7 @@ pub fn view_audio<'a>(state: &'a AudioState) -> Element<'a, Message> {
         button(ff_icon)
             .on_press(AudioMsg::SeekRelativeClicked(SEEK_SKIP_SECONDS).into())
             .style(default_button)
-            .padding([7, 12]),
+            .padding([spacing::S as u16, spacing::M as u16]),
         text("Fast forward 10 seconds").size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
     );
@@ -246,8 +250,8 @@ pub fn view_audio<'a>(state: &'a AudioState) -> Element<'a, Message> {
         HANDLE_VOLUME_HIGH.clone()
     };
     let vol_icon = svg(vol_handle)
-        .width(Length::Fixed(14.0))
-        .height(Length::Fixed(14.0))
+        .width(Length::Fixed(typography::BODY_LG))
+        .height(Length::Fixed(typography::BODY_LG))
         .style(|theme: &iced::Theme, _status| {
             let p = BaseColors::palette(theme);
             svg::Style {
@@ -263,7 +267,7 @@ pub fn view_audio<'a>(state: &'a AudioState) -> Element<'a, Message> {
         button(vol_icon)
             .on_press(AudioMsg::ToggleMuteClicked.into())
             .style(default_button)
-            .padding([6, 8]),
+            .padding([spacing::XS as u16, spacing::S as u16]),
         text(mute_tooltip).size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
     );

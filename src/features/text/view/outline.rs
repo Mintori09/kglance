@@ -11,10 +11,10 @@ use crate::ui::theme::tokens::{spacing, typography};
 
 const OUTLINE_ITEM_SPACING: f32 = spacing::XXS;
 const OUTLINE_PADDING: Padding = Padding {
-    top: 6.0,
-    right: 6.0,
-    bottom: 6.0,
-    left: 6.0,
+    top: spacing::XS,
+    right: spacing::XS,
+    bottom: spacing::XS,
+    left: spacing::XS,
 };
 const NAME_FONT_SIZE: f32 = typography::BODY;
 const LINE_FONT_SIZE: f32 = typography::CAPTION;
@@ -43,10 +43,10 @@ pub fn render_outline_sidebar<'a>(
                     .color(theme.palette().base.text_dim),
             )
             .padding(Padding {
-                top: 12.0,
-                right: 8.0,
-                bottom: 12.0,
-                left: 8.0,
+                top: spacing::M,
+                right: spacing::S,
+                bottom: spacing::M,
+                left: spacing::S,
             })
             .into(),
         ]
@@ -135,10 +135,10 @@ fn render_symbol_entry<'a>(
         .on_press(crate::app::messages::TextMsg::SymbolClicked(line_num).into())
         .width(Length::Fill)
         .padding(Padding {
-            top: 4.0,
-            right: 6.0,
-            bottom: 4.0,
-            left: 6.0,
+            top: spacing::XS,
+            right: spacing::S,
+            bottom: spacing::XS,
+            left: spacing::S,
         })
         .style(move |iced_theme, status| sidebar_entry_style(iced_theme, status, is_active, theme))
         .into()

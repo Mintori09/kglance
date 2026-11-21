@@ -1,4 +1,4 @@
-use crate::ui::theme::tokens::{border, spacing, typography};
+use crate::ui::theme::tokens::{spacing, typography};
 
 pub const HEADER_FONT_SCALE: f32 = 1.2;
 pub const AUTHOR_FONT_SCALE: f32 = 0.85;
@@ -22,4 +22,4 @@ pub const TOGGLE_BUTTON_PADDING_VERTICAL: f32 = spacing::XS;
 pub const TOGGLE_BUTTON_PADDING_HORIZONTAL: f32 = spacing::S;
 pub const HEADER_PADDING_VERTICAL: f32 = spacing::S;
 pub const HEADER_PADDING_HORIZONTAL: f32 = spacing::L;
-pub const TITLE_AUTHOR_SPACING: f32 = border::THIN;
+pub const TITLE_AUTHOR_SPACING: f32 = spacing::XXS;

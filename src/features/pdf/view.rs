@@ -572,7 +572,22 @@ fn render_toc_list<'a>(
 fn render_empty_state<'a>(scroll_id: &'static str) -> Element<'a, Message> {
     scroll_pane(
         scroll_id,
-        text(EMPTY_STATE_MESSAGE).size(EMPTY_STATE_TEXT_SIZE),
+        container(text(EMPTY_STATE_MESSAGE).size(EMPTY_STATE_TEXT_SIZE).style(
+            |theme: &iced::Theme| {
+                iced::widget::text::Style {
+                    color: Some(
+                        crate::ui::theme::AppTheme::from(theme)
+                            .palette()
+                            .base
+                            .text_dim,
+                    ),
+                }
+            },
+        ))
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .center_x(Length::Fill)
+        .center_y(Length::Fill),
     )
     .build()
 }

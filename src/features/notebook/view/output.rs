@@ -70,7 +70,7 @@ pub fn render_cell_output<'a>(
                     border: iced::Border {
                         color: border_color,
                         width: 1.0,
-                        radius: 6.0.into(),
+                        radius: crate::ui::theme::tokens::radius::MD.into(),
                     },
                     ..Default::default()
                 });
@@ -99,7 +99,7 @@ pub fn render_cell_output<'a>(
                     border: iced::Border {
                         color: base.border,
                         width: 1.0,
-                        radius: 6.0.into(),
+                        radius: crate::ui::theme::tokens::radius::MD.into(),
                     },
                     ..Default::default()
                 });
