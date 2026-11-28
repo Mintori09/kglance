@@ -58,8 +58,9 @@ impl KglanceApp {
             self.state.read_positions_dirty = false;
         }
 
-        if self.state.remember_window_size {
+        if self.state.remember_window_size && self.state.window_size_dirty {
             self.save_current_config_logged("close");
+            self.state.window_size_dirty = false;
         }
 
         if let Some(ref watcher) = self.file_watcher {
@@ -338,8 +339,9 @@ impl KglanceApp {
 
         self.clear_media();
         if self.is_daemon {
-            if self.state.remember_window_size {
+            if self.state.remember_window_size && self.state.window_size_dirty {
                 self.save_current_config_logged("close");
+                self.state.window_size_dirty = false;
             }
             if let Some(ref watcher) = self.file_watcher {
                 let _ = watcher

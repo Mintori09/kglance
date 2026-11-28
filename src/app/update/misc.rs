@@ -735,6 +735,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
                     width.max(app.state.window_min_size.width),
                     height.max(app.state.window_min_size.height),
                 );
+                app.state.window_size_dirty = true;
             }
 
             app.state.toasts.retain(|t| !t.message.starts_with("Size:"));

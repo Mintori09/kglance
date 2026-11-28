@@ -152,6 +152,8 @@ pub struct KglanceState {
     pub word_wrap: bool,
     pub json_tree_view: bool,
     pub remember_window_size: bool,
+    /// Remembered window size changed since the config was last written.
+    pub window_size_dirty: bool,
     pub current_window_size: Size,
 
     pub read_positions: crate::core::ReadPositions,
@@ -242,6 +244,7 @@ impl Default for KglanceState {
             word_wrap: false,
             json_tree_view: false,
             remember_window_size: false,
+            window_size_dirty: false,
             current_window_size: Size::new(1024.0, 768.0),
 
             read_positions: crate::core::ReadPositions::default(),
