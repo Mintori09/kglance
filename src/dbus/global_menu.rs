@@ -28,16 +28,29 @@ pub const ID_VIEW_THEME_SUBMENU: i32 = 320;
 
 pub const ID_THEME_BASE: i32 = 330;
 pub const THEME_ITEMS: &[(&str, &str)] = &[
+    ("Auto (Follow System)", crate::core::config::AUTO_THEME),
     ("Dark", "dark"),
     ("Light", "light"),
     ("Catppuccin Mocha", "catppuccin-mocha"),
     ("Catppuccin Latte", "catppuccin-latte"),
     ("Tokyo Night", "tokyo-night"),
+    ("Tokyo Night Day", "tokyo-night-day"),
     ("Gruvbox Dark", "gruvbox-dark"),
+    ("Gruvbox Light", "gruvbox-light"),
     ("Nord", "nord"),
+    ("Nord Light", "nord-light"),
     ("Dracula", "dracula"),
     ("Proper Dark", "proper-dark"),
+    ("Solarized Light", "solarized-light"),
 ];
+
+/// Menu key of the selected theme: `"auto"` when following the system.
+fn selected_theme_key<'a>(config: &AppConfig, active_theme: &'a AppTheme) -> &'a str {
+    match config.ui.theme.as_deref() {
+        Some(t) if crate::core::config::is_auto_theme(t) => crate::core::config::AUTO_THEME,
+        _ => active_theme.name(),
+    }
+}
 
 pub const ID_CONTEXT_ROOT: i32 = 400;
 
@@ -120,7 +133,7 @@ pub fn build_root_menu(config: &AppConfig, active_theme: &AppTheme) -> MenuItem 
 
     // Themes Submenu
     let mut theme_submenu = MenuItem::new(ID_VIEW_THEME_SUBMENU, "Theme");
-    let current_theme_key = active_theme.name();
+    let current_theme_key = selected_theme_key(config, active_theme);
     let mut theme_children = Vec::new();
     for (idx, (label, theme_key)) in THEME_ITEMS.iter().enumerate() {
         let is_active = current_theme_key == *theme_key;
@@ -205,7 +218,7 @@ pub fn sync_menu_states(handle: &MenuHandle, config: &AppConfig, active_theme: &
     };
     handle.set_toggle_state(ID_VIEW_REMEMBER_SIZE, remember_state);
 
-    let current_theme_key = active_theme.name();
+    let current_theme_key = selected_theme_key(config, active_theme);
     for (idx, (_, theme_key)) in THEME_ITEMS.iter().enumerate() {
         let is_active = current_theme_key == *theme_key;
         let toggle = if is_active {

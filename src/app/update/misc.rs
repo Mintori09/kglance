@@ -159,27 +159,45 @@ fn is_allowed_link(link: &str) -> bool {
     }
 }
 
+/// Re-resolves the active theme from the theme setting and system colour
+/// scheme, then refreshes cached syntax colours and the global menu.
+pub fn apply_resolved_theme(app: &mut KglanceApp) {
+    let theme = app.state.resolve_app_theme();
+    if theme != app.state.app_theme {
+        app.state.app_theme = theme;
+        app.state.for_each_text_state_mut(|st| {
+            let scroll = st.scroll_y;
+            st.syntax_cache.clear();
+            st.cached_tokens.clear();
+            crate::features::text::update_tokens_for_viewport(st, scroll, theme);
+        });
+    }
+
+    if let Some(ref handle) = app.menu_handle {
+        let cfg = app.current_config();
+        crate::dbus::global_menu::sync_menu_states(handle, &cfg, &theme);
+    }
+}
+
+/// Sets the theme setting and applies it. Switching into `"auto"` reads the
+/// system scheme right away so the window does not wait for the portal.
+pub fn set_theme_setting(app: &mut KglanceApp, setting: String) {
+    if crate::core::config::is_auto_theme(&setting) && !app.state.is_auto_theme() {
+        app.state.system_dark =
+            crate::core::system_theme::detect_dark().unwrap_or(app.state.app_theme.is_dark());
+    }
+    app.state.theme_setting = setting;
+    apply_resolved_theme(app);
+}
+
 pub fn handle_theme_toggled(app: &mut KglanceApp) -> Task<Message> {
     let new_theme = if app.state.app_theme.is_dark() {
         crate::ui::theme::color::AppTheme::Light
     } else {
         crate::ui::theme::color::AppTheme::Dark
     };
-    app.state.app_theme = new_theme;
-    app.state.theme_setting = new_theme.name().to_string();
-
-    app.state.for_each_text_state_mut(|st| {
-        let scroll = st.scroll_y;
-        st.syntax_cache.clear();
-        st.cached_tokens.clear();
-        crate::features::text::update_tokens_for_viewport(st, scroll, new_theme);
-    });
-
+    set_theme_setting(app, new_theme.name().to_string());
     let _ = app.save_current_config();
-    if let Some(ref handle) = app.menu_handle {
-        let cfg = app.load_config();
-        crate::dbus::global_menu::sync_menu_states(handle, &cfg, &new_theme);
-    }
 
     app.show_toast(format!("Theme: {}", new_theme.display_name()))
 }

@@ -47,6 +47,12 @@ impl std::fmt::Display for MermaidRenderer {
 #[serde(default)]
 pub struct UiConfig {
     pub theme: Option<String>,
+    /// Theme used by `"auto"` while the system is in light mode.
+    #[serde(default = "default_theme_light")]
+    pub theme_light: String,
+    /// Theme used by `"auto"` while the system is in dark mode.
+    #[serde(default = "default_theme_dark")]
+    pub theme_dark: String,
     pub font_size: f32,
     pub font_family: Option<String>,
     pub font_family_mono: Option<String>,
@@ -76,6 +82,14 @@ pub struct UiConfig {
     pub remember_window_size: bool,
 }
 
+fn default_theme_light() -> String {
+    "light".to_string()
+}
+
+fn default_theme_dark() -> String {
+    "dark".to_string()
+}
+
 fn default_json_tree_view() -> bool {
     true
 }
@@ -94,6 +108,8 @@ impl Default for UiConfig {
     fn default() -> Self {
         Self {
             theme: Some("dark".into()),
+            theme_light: default_theme_light(),
+            theme_dark: default_theme_dark(),
             font_size: 14.0,
             font_family: None,
             font_family_mono: None,
@@ -247,6 +263,13 @@ pub struct AppConfig {
 
 pub struct ConfigManager;
 
+/// Theme setting value that follows the system light/dark preference.
+pub const AUTO_THEME: &str = "auto";
+
+pub fn is_auto_theme(setting: &str) -> bool {
+    setting.trim().eq_ignore_ascii_case(AUTO_THEME)
+}
+
 impl ConfigManager {
     pub fn get_config_dir() -> PathBuf {
         if let Ok(dir) = std::env::var("KGLANCE_CONFIG_DIR")
@@ -291,12 +314,6 @@ impl ConfigManager {
 
         match serde_json::from_str::<AppConfig>(&sanitized) {
             Ok(mut config) => {
-                if let Some(ref t) = config.ui.theme
-                    && t.eq_ignore_ascii_case("auto")
-                {
-                    config.ui.theme = Some("dark".to_string());
-                }
-
                 // Check for migration from prefer_mermaid_cli or legacy schema
                 let mut needs_save = false;
                 if let Ok(value) = serde_json::from_str::<serde_json::Value>(&sanitized)
@@ -369,13 +386,31 @@ impl ConfigManager {
 
     pub fn get_theme_setting(config: &AppConfig) -> String {
         match config.ui.theme.as_deref() {
-            Some(t) if !t.eq_ignore_ascii_case("auto") => t.to_string(),
-            _ => "dark".to_string(),
+            Some(t) if is_auto_theme(t) => AUTO_THEME.to_string(),
+            Some(t) => t.to_string(),
+            None => "dark".to_string(),
         }
     }
 
     pub fn resolve_theme(setting_str: &str) -> AppTheme {
         setting_str.parse().unwrap_or(AppTheme::Dark)
+    }
+
+    /// Resolves a theme setting to a concrete theme. `"auto"` picks the
+    /// light or dark choice based on `system_dark`.
+    pub fn resolve_active_theme(
+        setting: &str,
+        light: AppTheme,
+        dark: AppTheme,
+        system_dark: bool,
+    ) -> AppTheme {
+        if !is_auto_theme(setting) {
+            Self::resolve_theme(setting)
+        } else if system_dark {
+            dark
+        } else {
+            light
+        }
     }
 }
 

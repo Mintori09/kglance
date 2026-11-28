@@ -123,6 +123,8 @@ fn test_load_existing_custom_config() {
             json_tree_view: false,
             remember_window_size: false,
             ruby_display_mode: RubyDisplayMode::default(),
+            theme_light: "light".into(),
+            theme_dark: "dark".into(),
         },
         cache: CacheConfig {
             max_memory_mb: 1024,

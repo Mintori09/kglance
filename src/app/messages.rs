@@ -374,6 +374,8 @@ pub enum SystemMsg {
     DirectoryChanged(std::path::PathBuf),
     WindowResized(f32, f32),
     ReadPositionsTick,
+    /// System colour scheme reported by the settings portal (`true` = dark).
+    SystemColorScheme(bool),
     SpinnerTick,
     FrameRendered(std::time::Instant),
 }
@@ -382,6 +384,8 @@ pub enum SystemMsg {
 pub enum SettingsMsg {
     TabChanged(crate::core::SettingTab),
     ThemeChanged(String),
+    AutoLightThemeChanged(crate::ui::theme::AppTheme),
+    AutoDarkThemeChanged(crate::ui::theme::AppTheme),
     FontSizeChanged(f32),
     FontFamilySelected(String),
     FontFamilyMonoSelected(String),

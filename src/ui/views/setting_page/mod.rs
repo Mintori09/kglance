@@ -16,8 +16,6 @@ pub mod cache_scroll;
 pub mod previews;
 pub mod window;
 
-pub use appearance::AVAILABLE_THEMES;
-
 pub(super) fn build_setting_row<'a>(
     title: &'static str,
     desc: &'static str,

@@ -56,6 +56,8 @@ fn test_config_serialization_round_trip() {
             word_wrap: false,
             json_tree_view: false,
             remember_window_size: false,
+            theme_light: "solarized-light".into(),
+            theme_dark: "dracula".into(),
         },
         ..Default::default()
     };
@@ -113,9 +115,71 @@ fn test_get_theme_auto() {
         ..Default::default()
     };
     let theme_setting = ConfigManager::get_theme_setting(&config);
-    assert_eq!(theme_setting, "dark");
-    let resolved = ConfigManager::resolve_theme(&theme_setting);
-    assert_eq!(resolved, AppTheme::Dark);
+    assert_eq!(theme_setting, "auto");
+
+    let light = AppTheme::GruvboxLight;
+    let dark = AppTheme::Nord;
+    assert_eq!(
+        ConfigManager::resolve_active_theme(&theme_setting, light, dark, true),
+        dark
+    );
+    assert_eq!(
+        ConfigManager::resolve_active_theme(&theme_setting, light, dark, false),
+        light
+    );
+    // A named theme ignores the system scheme.
+    assert_eq!(
+        ConfigManager::resolve_active_theme("dracula", light, dark, false),
+        AppTheme::Dracula
+    );
+}
+
+#[test]
+fn test_auto_theme_survives_load() {
+    let dir = tempdir().unwrap();
+    let path = dir.path().join("config.json");
+    std::fs::write(
+        &path,
+        r#"{"ui":{"theme":"Auto","theme_light":"gruvbox-light","theme_dark":"tokyo-night"}}"#,
+    )
+    .unwrap();
+
+    let config = ConfigManager::load_from_path(&path);
+    assert_eq!(ConfigManager::get_theme_setting(&config), "auto");
+    assert_eq!(config.ui.theme_light, "gruvbox-light");
+    assert_eq!(config.ui.theme_dark, "tokyo-night");
+}
+
+#[test]
+fn test_auto_theme_defaults_when_keys_missing() {
+    let config: AppConfig = serde_json::from_str(r#"{"ui":{"theme":"auto"}}"#).unwrap();
+    assert_eq!(config.ui.theme_light, "light");
+    assert_eq!(config.ui.theme_dark, "dark");
+}
+
+#[test]
+fn test_new_light_themes_parse() {
+    for (name, theme) in [
+        ("gruvbox-light", AppTheme::GruvboxLight),
+        ("Solarized Light", AppTheme::SolarizedLight),
+        ("tokyo-night-day", AppTheme::TokyoNightDay),
+        ("Nord Light", AppTheme::NordLight),
+    ] {
+        assert_eq!(ConfigManager::resolve_theme(name), theme);
+        assert!(!theme.is_dark());
+        assert_eq!(ConfigManager::resolve_theme(theme.name()), theme);
+    }
+}
+
+#[test]
+fn test_all_themes_round_trip_through_iced() {
+    for theme in AppTheme::ALL {
+        if theme == AppTheme::ProperDark {
+            continue; // Shares iced::Theme::Dark; pre-existing.
+        }
+        let iced_theme = iced::Theme::from(theme);
+        assert_eq!(AppTheme::from(&iced_theme), theme, "{theme:?}");
+    }
 }
 
 #[test]

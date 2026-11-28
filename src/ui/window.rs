@@ -518,6 +518,8 @@ pub fn view_window_with_options<'a>(
     if show_settings_modal {
         let ui_config = crate::core::config::UiConfig {
             theme: Some(state.theme_setting.clone()),
+            theme_light: state.theme_light.name().to_string(),
+            theme_dark: state.theme_dark.name().to_string(),
             font_size: state.font_size,
             font_family: state.font_family.clone(),
             font_family_mono: state.font_family_mono.clone(),

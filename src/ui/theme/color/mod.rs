@@ -12,6 +12,7 @@ pub mod alerts;
 pub mod audio;
 pub mod base;
 pub mod json;
+pub mod light;
 pub mod markdown;
 pub mod overlay;
 pub mod primitive;
@@ -37,23 +38,31 @@ pub enum AppTheme {
     CatppuccinMocha,
     CatppuccinLatte,
     TokyoNight,
+    TokyoNightDay,
     GruvboxDark,
+    GruvboxLight,
     Nord,
+    NordLight,
     Dracula,
     ProperDark,
+    SolarizedLight,
 }
 
 impl AppTheme {
-    pub const ALL: [AppTheme; 9] = [
+    pub const ALL: [AppTheme; 13] = [
         AppTheme::Dark,
         AppTheme::Light,
         AppTheme::CatppuccinMocha,
         AppTheme::CatppuccinLatte,
         AppTheme::TokyoNight,
+        AppTheme::TokyoNightDay,
         AppTheme::GruvboxDark,
+        AppTheme::GruvboxLight,
         AppTheme::Nord,
+        AppTheme::NordLight,
         AppTheme::Dracula,
         AppTheme::ProperDark,
+        AppTheme::SolarizedLight,
     ];
 
     #[inline]
@@ -66,7 +75,12 @@ impl AppTheme {
             | AppTheme::Nord
             | AppTheme::Dracula
             | AppTheme::ProperDark => true,
-            AppTheme::Light | AppTheme::CatppuccinLatte => false,
+            AppTheme::Light
+            | AppTheme::CatppuccinLatte
+            | AppTheme::TokyoNightDay
+            | AppTheme::GruvboxLight
+            | AppTheme::NordLight
+            | AppTheme::SolarizedLight => false,
         }
     }
 
@@ -81,6 +95,10 @@ impl AppTheme {
             AppTheme::Nord => &NORD_PALETTE,
             AppTheme::Dracula => &DRACULA_PALETTE,
             AppTheme::ProperDark => &PROPER_DARK_PALETTE,
+            AppTheme::TokyoNightDay => &light::TOKYO_NIGHT_DAY_PALETTE,
+            AppTheme::GruvboxLight => &light::GRUVBOX_LIGHT_PALETTE,
+            AppTheme::NordLight => &light::NORD_LIGHT_PALETTE,
+            AppTheme::SolarizedLight => &light::SOLARIZED_LIGHT_PALETTE,
         }
     }
 
@@ -100,6 +118,10 @@ impl AppTheme {
             AppTheme::GruvboxDark => iced::highlighter::Theme::Base16Eighties,
             AppTheme::Nord => iced::highlighter::Theme::Base16Ocean,
             AppTheme::Dracula | AppTheme::ProperDark => iced::highlighter::Theme::Base16Eighties,
+            AppTheme::TokyoNightDay
+            | AppTheme::GruvboxLight
+            | AppTheme::NordLight
+            | AppTheme::SolarizedLight => iced::highlighter::Theme::InspiredGitHub,
         }
     }
 
@@ -114,6 +136,10 @@ impl AppTheme {
             AppTheme::Nord => "nord",
             AppTheme::Dracula => "dracula",
             AppTheme::ProperDark => "proper-dark",
+            AppTheme::TokyoNightDay => "tokyo-night-day",
+            AppTheme::GruvboxLight => "gruvbox-light",
+            AppTheme::NordLight => "nord-light",
+            AppTheme::SolarizedLight => "solarized-light",
         }
     }
 
@@ -128,6 +154,10 @@ impl AppTheme {
             AppTheme::Nord => "Nord",
             AppTheme::Dracula => "Dracula",
             AppTheme::ProperDark => "Proper Dark",
+            AppTheme::TokyoNightDay => "Tokyo Night Day",
+            AppTheme::GruvboxLight => "Gruvbox Light",
+            AppTheme::NordLight => "Nord Light",
+            AppTheme::SolarizedLight => "Solarized Light",
         }
     }
 
@@ -137,11 +167,15 @@ impl AppTheme {
             AppTheme::Light => AppTheme::CatppuccinMocha,
             AppTheme::CatppuccinMocha => AppTheme::CatppuccinLatte,
             AppTheme::CatppuccinLatte => AppTheme::TokyoNight,
-            AppTheme::TokyoNight => AppTheme::GruvboxDark,
-            AppTheme::GruvboxDark => AppTheme::Nord,
-            AppTheme::Nord => AppTheme::Dracula,
+            AppTheme::TokyoNight => AppTheme::TokyoNightDay,
+            AppTheme::TokyoNightDay => AppTheme::GruvboxDark,
+            AppTheme::GruvboxDark => AppTheme::GruvboxLight,
+            AppTheme::GruvboxLight => AppTheme::Nord,
+            AppTheme::Nord => AppTheme::NordLight,
+            AppTheme::NordLight => AppTheme::Dracula,
             AppTheme::Dracula => AppTheme::ProperDark,
-            AppTheme::ProperDark => AppTheme::Dark,
+            AppTheme::ProperDark => AppTheme::SolarizedLight,
+            AppTheme::SolarizedLight => AppTheme::Dark,
         }
     }
 
@@ -154,7 +188,12 @@ impl AppTheme {
             | AppTheme::Nord
             | AppTheme::Dracula
             | AppTheme::ProperDark => MD_DARK_CODE_FG,
-            AppTheme::Light | AppTheme::CatppuccinLatte => MD_LIGHT_CODE_FG,
+            AppTheme::Light
+            | AppTheme::CatppuccinLatte
+            | AppTheme::TokyoNightDay
+            | AppTheme::GruvboxLight
+            | AppTheme::NordLight
+            | AppTheme::SolarizedLight => MD_LIGHT_CODE_FG,
         }
     }
 
@@ -184,8 +223,12 @@ impl std::str::FromStr for AppTheme {
             "catppuccin" | "catppuccin-mocha" | "mocha" => Ok(AppTheme::CatppuccinMocha),
             "catppuccin-latte" | "latte" => Ok(AppTheme::CatppuccinLatte),
             "tokyo-night" | "tokyonight" | "tokyo" => Ok(AppTheme::TokyoNight),
+            "tokyo-night-day" | "tokyo-day" | "tokyo-night-light" => Ok(AppTheme::TokyoNightDay),
             "gruvbox" | "gruvbox-dark" => Ok(AppTheme::GruvboxDark),
+            "gruvbox-light" => Ok(AppTheme::GruvboxLight),
             "nord" => Ok(AppTheme::Nord),
+            "nord-light" => Ok(AppTheme::NordLight),
+            "solarized" | "solarized-light" => Ok(AppTheme::SolarizedLight),
             "dracula" => Ok(AppTheme::Dracula),
             "proper-dark" | "proper_dark" | "proper" => Ok(AppTheme::ProperDark),
             _ => Err(()),
@@ -204,9 +247,28 @@ impl From<AppTheme> for iced::Theme {
             AppTheme::GruvboxDark => iced::Theme::GruvboxDark,
             AppTheme::Nord => iced::Theme::Nord,
             AppTheme::Dracula => iced::Theme::Dracula,
+            AppTheme::TokyoNightDay => iced::Theme::TokyoNightLight,
+            AppTheme::GruvboxLight => iced::Theme::GruvboxLight,
+            AppTheme::SolarizedLight => iced::Theme::SolarizedLight,
+            AppTheme::NordLight => NORD_LIGHT_ICED.clone(),
         }
     }
 }
+
+/// iced has no Nord Light builtin; build it once so `theme()` only clones an `Arc`.
+static NORD_LIGHT_ICED: std::sync::LazyLock<iced::Theme> = std::sync::LazyLock::new(|| {
+    iced::Theme::custom(
+        AppTheme::NordLight.display_name(),
+        iced::theme::Palette {
+            background: primitive::NORD6,
+            text: primitive::NORD_LIGHT_TEXT,
+            primary: primitive::NORD10,
+            success: primitive::NORD_LIGHT_GREEN,
+            warning: primitive::NORD_LIGHT_YELLOW,
+            danger: primitive::NORD11,
+        },
+    )
+});
 
 impl From<&iced::Theme> for AppTheme {
     fn from(theme: &iced::Theme) -> Self {
@@ -219,6 +281,14 @@ impl From<&iced::Theme> for AppTheme {
             iced::Theme::GruvboxDark => AppTheme::GruvboxDark,
             iced::Theme::Nord => AppTheme::Nord,
             iced::Theme::Dracula => AppTheme::Dracula,
+            iced::Theme::TokyoNightLight => AppTheme::TokyoNightDay,
+            iced::Theme::GruvboxLight => AppTheme::GruvboxLight,
+            iced::Theme::SolarizedLight => AppTheme::SolarizedLight,
+            iced::Theme::Custom(_)
+                if iced::theme::Base::name(theme) == AppTheme::NordLight.display_name() =>
+            {
+                AppTheme::NordLight
+            }
             _ => AppTheme::Dark,
         }
     }

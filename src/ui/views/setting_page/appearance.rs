@@ -1,4 +1,4 @@
-use iced::widget::{button, column, container, pick_list, row, slider, text, toggler};
+use iced::widget::{Space, button, column, container, pick_list, row, slider, text, toggler};
 use iced::{Alignment, Element, Font, Theme};
 
 use super::build_setting_row;
@@ -9,17 +9,7 @@ use crate::ui::theme::default_row_button;
 use crate::ui::theme::tokens::{spacing, typography};
 use crate::ui::theme::{default_card, default_pick_list, default_slider, default_toggler};
 
-pub const AVAILABLE_THEMES: [&str; 9] = [
-    "Dark",
-    "Light",
-    "Catppuccin Mocha",
-    "Catppuccin Latte",
-    "Tokyo Night",
-    "Gruvbox Dark",
-    "Nord",
-    "Dracula",
-    "Proper Dark",
-];
+const THEMES_PER_ROW: usize = 4;
 
 const MIN_FONT_SIZE: f32 = 8.0;
 const MAX_FONT_SIZE: f32 = 32.0;
@@ -223,17 +213,54 @@ pub fn appearance_tab<'a>(
 
 fn build_theme_card<'a>(theme: &Theme, config: &UiConfig, main_font: Font) -> Element<'a, Message> {
     let base_colors = BaseColors::palette(theme);
-    let current_theme = config.theme.as_ref().map(|t| {
-        let app_theme = ConfigManager::resolve_theme(t);
-        app_theme.display_name()
-    });
+    let active_theme = AppTheme::from(theme);
+    let is_auto = config
+        .theme
+        .as_deref()
+        .is_some_and(crate::core::config::is_auto_theme);
+    let auto_light = ConfigManager::resolve_theme(&config.theme_light);
+    let auto_dark = ConfigManager::resolve_theme(&config.theme_dark);
+    let selected = config
+        .theme
+        .as_deref()
+        .map_or(active_theme, ConfigManager::resolve_theme);
+    // Leaving auto keeps whichever theme is showing right now.
+    let showing = if active_theme.is_dark() {
+        auto_dark
+    } else {
+        auto_light
+    };
 
-    let header = text("Visual theme")
-        .size(typography::CAPTION)
-        .font(main_font)
-        .style(move |_| iced::widget::text::Style {
-            color: Some(base_colors.text_dim),
+    let caption = |label: &'static str| {
+        text(label)
+            .size(typography::CAPTION)
+            .font(main_font)
+            .style(move |_| iced::widget::text::Style {
+                color: Some(base_colors.text_dim),
+            })
+    };
+
+    let auto_toggle = toggler(is_auto)
+        .on_toggle(move |enabled| {
+            let setting = if enabled {
+                crate::core::config::AUTO_THEME.to_string()
+            } else {
+                showing.name().to_string()
+            };
+            Message::Settings(SettingsMsg::ThemeChanged(setting))
+        })
+        .style({
+            let theme = theme.clone();
+            move |_, status| default_toggler(&theme, status)
         });
+    let auto_row = build_setting_row(
+        "Follow system theme",
+        "Switch between your chosen light and dark theme with the desktop",
+        auto_toggle,
+        main_font,
+        base_colors.text,
+        base_colors.text_dim,
+    );
 
     let swatch_dot = |c: iced::Color| {
         container(iced::widget::Space::new().width(11).height(11)).style(move |_| {
@@ -249,13 +276,18 @@ fn build_theme_card<'a>(theme: &Theme, config: &UiConfig, main_font: Font) -> El
         })
     };
 
-    let mut row1 = row![].spacing(spacing::S);
-    let mut row2 = row![].spacing(spacing::S);
-
-    for (idx, &theme_name) in AVAILABLE_THEMES.iter().enumerate() {
-        let app_theme = theme_name.parse::<AppTheme>().unwrap_or(AppTheme::Dark);
+    let theme_button = |app_theme: AppTheme| {
         let palette = app_theme.palette();
-        let is_active = current_theme == Some(theme_name);
+        let is_active = if is_auto {
+            app_theme == auto_light || app_theme == auto_dark
+        } else {
+            app_theme == selected
+        };
+        let msg = match (is_auto, app_theme.is_dark()) {
+            (true, true) => SettingsMsg::AutoDarkThemeChanged(app_theme),
+            (true, false) => SettingsMsg::AutoLightThemeChanged(app_theme),
+            (false, _) => SettingsMsg::ThemeChanged(app_theme.name().to_string()),
+        };
 
         let swatches = row![
             swatch_dot(palette.base.bg),
@@ -265,32 +297,59 @@ fn build_theme_card<'a>(theme: &Theme, config: &UiConfig, main_font: Font) -> El
         ]
         .spacing(3);
 
-        let theme_str = theme_name.to_string();
-        let btn = button(
+        button(
             column![
                 swatches,
-                text(theme_name).size(typography::CAPTION).font(main_font)
+                text(app_theme.display_name())
+                    .size(typography::CAPTION)
+                    .font(main_font)
             ]
             .align_x(Alignment::Center)
+            .width(iced::Length::Fill)
             .spacing(spacing::XS),
         )
-        .on_press(Message::Settings(SettingsMsg::ThemeChanged(theme_str)))
+        .on_press(Message::Settings(msg))
         .style({
             let theme_clone = theme.clone();
             move |_, status| default_row_button(&theme_clone, status, is_active)
         })
         .padding([spacing::S, spacing::S])
-        .width(iced::Length::Fill);
+        .width(iced::Length::Fill)
+    };
 
-        if idx < 4 {
-            row1 = row1.push(btn);
-        } else {
-            row2 = row2.push(btn);
-        }
-    }
+    let theme_grid = |dark: bool| {
+        let themes: Vec<AppTheme> = AppTheme::ALL
+            .into_iter()
+            .filter(|t| t.is_dark() == dark)
+            .collect();
+        let rows = themes.chunks(THEMES_PER_ROW).map(|chunk| {
+            // Pad short rows with empty cells so every row keeps the same columns.
+            let filler_count = THEMES_PER_ROW - chunk.len();
+            let buttons = chunk.iter().map(|&t| theme_button(t).into());
+            let fillers = (0..filler_count).map(|_| Space::new().width(iced::Length::Fill).into());
+            row(buttons.chain(fillers)).spacing(spacing::S).into()
+        });
+        column(rows).spacing(spacing::S)
+    };
 
-    container(column![header, row1, row2].spacing(spacing::M))
-        .padding(spacing::M)
-        .style(default_card)
-        .into()
+    let (dark_label, light_label) = if is_auto {
+        ("Dark mode theme", "Light mode theme")
+    } else {
+        ("Dark themes", "Light themes")
+    };
+
+    container(
+        column![
+            caption("Visual theme"),
+            auto_row,
+            caption(dark_label),
+            theme_grid(true),
+            caption(light_label),
+            theme_grid(false),
+        ]
+        .spacing(spacing::M),
+    )
+    .padding(spacing::M)
+    .style(default_card)
+    .into()
 }
