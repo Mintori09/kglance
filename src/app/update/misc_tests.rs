@@ -118,21 +118,52 @@ fn test_update_current_window_size_respects_remember_window_size() {
     let _ = update_current_window_size(&mut app, 1200.0, 900.0);
     assert_eq!(app.state.window_width, 1200.0);
     assert_eq!(app.state.window_height, 900.0);
-    assert_eq!(app.state.window_default_size, iced::Size::new(800.0, 600.0));
+    assert_eq!(app.state.remembered_window_size, None);
+    assert!(!app.state.window_size_dirty);
 
     app.state.remember_window_size = true;
     let _ = update_current_window_size(&mut app, 1400.0, 1000.0);
     assert_eq!(app.state.window_width, 1400.0);
     assert_eq!(app.state.window_height, 1000.0);
     assert_eq!(
-        app.state.window_default_size,
+        app.state.remembered_window_size,
+        Some(iced::Size::new(1400.0, 1000.0))
+    );
+    assert!(app.state.window_size_dirty);
+    // The configured default never follows resizes.
+    assert_eq!(app.state.window_default_size, iced::Size::new(800.0, 600.0));
+    assert_eq!(
+        app.state.open_window_size(),
         iced::Size::new(1400.0, 1000.0)
     );
 
     // Test clamping to min size
     app.state.window_min_size = iced::Size::new(800.0, 600.0);
     let _ = update_current_window_size(&mut app, 400.0, 300.0);
-    assert_eq!(app.state.window_default_size, iced::Size::new(800.0, 600.0));
+    assert_eq!(
+        app.state.remembered_window_size,
+        Some(iced::Size::new(800.0, 600.0))
+    );
+}
+
+#[test]
+fn test_stale_window_size_save_is_ignored() {
+    let mut app = test_app(None);
+    app.state.window_width = 800.0;
+    app.state.window_height = 600.0;
+    app.state.remember_window_size = true;
+
+    let _ = update_current_window_size(&mut app, 1000.0, 700.0);
+    let stale_generation = app.state.window_size_save_gen;
+    let _ = update_current_window_size(&mut app, 1100.0, 800.0);
+
+    let _ = app.update(crate::app::messages::SystemMsg::WindowSizeSaveDue(stale_generation).into());
+    assert!(app.state.window_size_dirty);
+
+    let current_generation = app.state.window_size_save_gen;
+    let _ =
+        app.update(crate::app::messages::SystemMsg::WindowSizeSaveDue(current_generation).into());
+    assert!(!app.state.window_size_dirty);
 }
 
 #[test]

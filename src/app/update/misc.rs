@@ -714,8 +714,19 @@ pub fn handle_mouse_moved(app: &mut KglanceApp, x: f32, y: f32) -> Task<Message>
     Task::none()
 }
 
+/// Delay after the last resize event before the size is written to disk.
+const WINDOW_SIZE_SAVE_DELAY: std::time::Duration = std::time::Duration::from_millis(500);
+
+fn schedule_window_size_save(generation: u64) -> Task<Message> {
+    Task::perform(
+        async { tokio::time::sleep(WINDOW_SIZE_SAVE_DELAY).await },
+        move |()| crate::app::messages::SystemMsg::WindowSizeSaveDue(generation).into(),
+    )
+}
+
 pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32) -> Task<Message> {
     let mut toast_task = Task::none();
+    let mut save_task = Task::none();
     if width > 0.0 && height > 0.0 {
         let old_w = app.state.window_width;
         let old_h = app.state.window_height;
@@ -731,10 +742,13 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
             && ((old_w - width).abs() > 1.0 || (old_h - height).abs() > 1.0)
         {
             if app.state.remember_window_size {
-                app.state.window_default_size = iced::Size::new(
+                app.state.remembered_window_size = Some(iced::Size::new(
                     width.max(app.state.window_min_size.width),
                     height.max(app.state.window_min_size.height),
-                );
+                ));
+                app.state.window_size_dirty = true;
+                app.state.window_size_save_gen += 1;
+                save_task = schedule_window_size_save(app.state.window_size_save_gen);
             }
 
             app.state.toasts.retain(|t| !t.message.starts_with("Size:"));
@@ -882,7 +896,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
         crate::features::pdf::view::recalculate_pdf_offsets_for_width(pdf, target_display_w);
     }
 
-    toast_task
+    Task::batch([toast_task, save_task])
 }
 
 #[cfg(test)]

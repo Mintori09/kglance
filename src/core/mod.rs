@@ -17,6 +17,7 @@ pub mod selection_action;
 pub mod trash;
 pub mod types;
 pub mod utils;
+pub mod window_state;
 
 pub use cache::{CachedContent, MemoryCache};
 pub use clipboard::{copy_image_to_clipboard, copy_to_clipboard};

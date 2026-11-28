@@ -127,6 +127,12 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
             crate::app::messages::SystemMsg::DirectoryChanged(dir) => {
                 file::handle_directory_changed(app, dir)
             }
+            crate::app::messages::SystemMsg::WindowSizeSaveDue(generation) => {
+                if generation == app.state.window_size_save_gen {
+                    app.flush_window_size();
+                }
+                iced::Task::none()
+            }
             crate::app::messages::SystemMsg::ReadPositionsTick => {
                 if app.state.read_positions_dirty {
                     let _ = app.save_read_positions();

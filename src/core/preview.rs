@@ -406,11 +406,14 @@ impl PreviewData {
     pub fn initial_window_size(&self, state: &KglanceState) -> iced::Size {
         match self {
             PreviewData::Unsupported(_) => iced::Size::new(450.0, 380.0),
-            PreviewData::Audio { .. } => iced::Size::new(
-                680.0f32.min(state.window_default_size.width),
-                280.0f32.min(state.window_default_size.height),
-            ),
-            _ => state.window_default_size,
+            PreviewData::Audio { .. } => {
+                let open_size = state.open_window_size();
+                iced::Size::new(
+                    680.0f32.min(open_size.width),
+                    280.0f32.min(open_size.height),
+                )
+            }
+            _ => state.open_window_size(),
         }
     }
 }
