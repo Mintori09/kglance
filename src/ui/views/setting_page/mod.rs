@@ -1,4 +1,4 @@
-use iced::widget::{button, column, container, row, slider, text};
+use iced::widget::{button, column, container, row, slider, text, toggler};
 use iced::{Alignment, Element, Font, Theme};
 use std::process::Command;
 use std::sync::OnceLock;
@@ -11,6 +11,7 @@ use crate::ui::theme::font::get_main_font;
 use crate::ui::theme::tokens::{spacing, typography};
 use crate::ui::theme::{
     default_button, default_card, default_inset, default_row_button, default_slider,
+    default_toggler,
 };
 
 pub mod appearance;
@@ -51,6 +52,32 @@ where
     .align_y(Alignment::Center)
     .spacing(spacing::S);
 
+    build_setting_row(
+        title,
+        description,
+        control,
+        main_font,
+        text_color,
+        dim_color,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn toggler_row<'a, F>(
+    title: &'static str,
+    description: &'static str,
+    is_checked: bool,
+    on_toggle: F,
+    main_font: Font,
+    text_color: iced::Color,
+    dim_color: iced::Color,
+) -> Element<'a, Message>
+where
+    F: Fn(bool) -> Message + 'a,
+{
+    let control = toggler(is_checked)
+        .on_toggle(on_toggle)
+        .style(default_toggler);
     build_setting_row(
         title,
         description,

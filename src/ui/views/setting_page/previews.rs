@@ -1,7 +1,7 @@
 use iced::widget::{button, column, container, pick_list, row, text, text_input, toggler};
 use iced::{Alignment, Element, Font, Theme};
 
-use super::build_setting_row;
+use super::{build_setting_row, toggler_row};
 use crate::app::messages::{CustomActionEditorMsg, Message, SettingsMsg};
 use crate::core::config::{EpubReadingMode, MermaidRenderer, RubyDisplayMode, UiConfig};
 use crate::core::selection_action::{CustomActionEditorState, SelectionMenuConfig};
@@ -80,7 +80,7 @@ pub fn previews_tab<'a>(
         EpubReadingMode::Continuous => EpubModeDisplay::Continuous,
     };
 
-    let modes = vec![EpubModeDisplay::SingleChapter, EpubModeDisplay::Continuous];
+    let modes = [EpubModeDisplay::SingleChapter, EpubModeDisplay::Continuous];
 
     let epub_picker = pick_list(modes, Some(current_mode), |selected| {
         let mode = match selected {
@@ -195,14 +195,11 @@ pub fn previews_tab<'a>(
     .style(default_card);
 
     // --- CARD 2: SELECTION & QUICK ACTIONS ---
-    let selection_menu_cb = toggler(selection_menu_config.enabled)
-        .on_toggle(|enabled| Message::Settings(SettingsMsg::SelectionMenuToggled(enabled)))
-        .style(default_toggler);
-
-    let selection_menu_row = build_setting_row(
+    let selection_menu_row = toggler_row(
         "Selection context menu",
         "Show floating quick actions (copy, search, translate, custom scripts) on text selection",
-        selection_menu_cb,
+        selection_menu_config.enabled,
+        |enabled| Message::Settings(SettingsMsg::SelectionMenuToggled(enabled)),
         main_font,
         base_colors.text,
         base_colors.text_dim,
@@ -340,70 +337,43 @@ pub fn previews_tab<'a>(
                 })
                 .style(default_text_input);
 
-            let popup_toggle = toggler(editor.popup)
-                .on_toggle(|b| {
-                    Message::Settings(SettingsMsg::CustomAction(
-                        CustomActionEditorMsg::PopupToggled(b),
-                    ))
-                })
-                .style(default_toggler);
-            let popup_opt = row![
-                popup_toggle,
-                text("Popup card")
-                    .size(typography::CAPTION)
-                    .font(main_font)
-                    .style(move |_| {
-                        iced::widget::text::Style {
+            let flag_opt = |label: &'static str,
+                            checked: bool,
+                            msg: fn(bool) -> CustomActionEditorMsg| {
+                row![
+                    toggler(checked)
+                        .on_toggle(move |b| Message::Settings(SettingsMsg::CustomAction(msg(b))))
+                        .style(default_toggler),
+                    text(label)
+                        .size(typography::CAPTION)
+                        .font(main_font)
+                        .style(move |_| iced::widget::text::Style {
                             color: Some(base_colors.text),
-                        }
-                    })
-            ]
-            .spacing(spacing::XS)
-            .align_y(Alignment::Center);
+                        })
+                ]
+                .spacing(spacing::XS)
+                .align_y(Alignment::Center)
+            };
 
-            let stream_toggle = toggler(editor.stream)
-                .on_toggle(|b| {
-                    Message::Settings(SettingsMsg::CustomAction(
-                        CustomActionEditorMsg::StreamToggled(b),
-                    ))
-                })
-                .style(default_toggler);
-            let stream_opt = row![
-                stream_toggle,
-                text("Streaming")
-                    .size(typography::CAPTION)
-                    .font(main_font)
-                    .style(move |_| {
-                        iced::widget::text::Style {
-                            color: Some(base_colors.text),
-                        }
-                    })
+            let options_row = row![
+                flag_opt(
+                    "Popup card",
+                    editor.popup,
+                    CustomActionEditorMsg::PopupToggled
+                ),
+                flag_opt(
+                    "Streaming",
+                    editor.stream,
+                    CustomActionEditorMsg::StreamToggled
+                ),
+                flag_opt(
+                    "Toast notification",
+                    editor.toast,
+                    CustomActionEditorMsg::ToastToggled,
+                ),
             ]
-            .spacing(spacing::XS)
+            .spacing(spacing::M)
             .align_y(Alignment::Center);
-
-            let toast_toggle = toggler(editor.toast)
-                .on_toggle(|b| {
-                    Message::Settings(SettingsMsg::CustomAction(
-                        CustomActionEditorMsg::ToastToggled(b),
-                    ))
-                })
-                .style(default_toggler);
-            let toast_opt = row![
-                toast_toggle,
-                text("Toast notification")
-                    .size(typography::CAPTION)
-                    .font(main_font)
-                    .style(move |_| iced::widget::text::Style {
-                        color: Some(base_colors.text)
-                    })
-            ]
-            .spacing(spacing::XS)
-            .align_y(Alignment::Center);
-
-            let options_row = row![popup_opt, stream_opt, toast_opt]
-                .spacing(spacing::M)
-                .align_y(Alignment::Center);
 
             let cancel_btn = button(text("Cancel").size(typography::CAPTION).font(main_font))
                 .on_press(Message::Settings(SettingsMsg::CustomAction(
@@ -477,27 +447,21 @@ pub fn previews_tab<'a>(
         .style(default_card);
 
     // --- CARD 3: SOURCE CODE & DATA ---
-    let wrap_cb = toggler(config.word_wrap)
-        .on_toggle(|enabled| Message::Settings(SettingsMsg::WordWrapChanged(enabled)))
-        .style(default_toggler);
-
-    let wrap_row = build_setting_row(
+    let wrap_row = toggler_row(
         "Code word wrap (Ctrl+W)",
         "Automatically soft-wrap long lines in source text and syntax viewers",
-        wrap_cb,
+        config.word_wrap,
+        |enabled| Message::Settings(SettingsMsg::WordWrapChanged(enabled)),
         main_font,
         base_colors.text,
         base_colors.text_dim,
     );
 
-    let json_cb = toggler(config.json_tree_view)
-        .on_toggle(|enabled| Message::Settings(SettingsMsg::JsonTreeViewChanged(enabled)))
-        .style(default_toggler);
-
-    let json_row = build_setting_row(
+    let json_row = toggler_row(
         "JSON tree view by default",
         "Parse and display JSON documents in interactive collapsible tree mode",
-        json_cb,
+        config.json_tree_view,
+        |enabled| Message::Settings(SettingsMsg::JsonTreeViewChanged(enabled)),
         main_font,
         base_colors.text,
         base_colors.text_dim,
@@ -520,27 +484,21 @@ pub fn previews_tab<'a>(
     .style(default_card);
 
     // --- CARD 4: TRASH & FILE ACTIONS ---
-    let trash_enabled_cb = toggler(trash_config.enabled)
-        .on_toggle(|enabled| Message::Settings(SettingsMsg::TrashEnabledChanged(enabled)))
-        .style(default_toggler);
-
-    let trash_enabled_row = build_setting_row(
+    let trash_enabled_row = toggler_row(
         "Enable move to trash",
         "Allow sending active preview file to Trash via shortcut or menu",
-        trash_enabled_cb,
+        trash_config.enabled,
+        |enabled| Message::Settings(SettingsMsg::TrashEnabledChanged(enabled)),
         main_font,
         base_colors.text,
         base_colors.text_dim,
     );
 
-    let confirm_cb = toggler(trash_config.confirm_on_delete)
-        .on_toggle(|confirm| Message::Settings(SettingsMsg::TrashConfirmOnDeleteChanged(confirm)))
-        .style(default_toggler);
-
-    let confirm_row = build_setting_row(
+    let confirm_row = toggler_row(
         "Confirm before moving to trash",
         "Prompt with a confirmation dialog before trashing the file",
-        confirm_cb,
+        trash_config.confirm_on_delete,
+        |confirm| Message::Settings(SettingsMsg::TrashConfirmOnDeleteChanged(confirm)),
         main_font,
         base_colors.text,
         base_colors.text_dim,

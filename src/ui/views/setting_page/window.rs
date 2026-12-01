@@ -1,14 +1,12 @@
-use iced::widget::{button, column, container, row, text, text_input, toggler};
+use iced::widget::{button, column, container, row, text, text_input};
 use iced::{Alignment, Element, Font, Theme};
 
-use super::build_setting_row;
+use super::{build_setting_row, toggler_row};
 use crate::app::messages::{Message, SettingsMsg};
 use crate::core::config::UiConfig;
 use crate::ui::theme::color::BaseColors;
 use crate::ui::theme::tokens::{spacing, typography};
-use crate::ui::theme::{
-    default_button, default_card, default_row_button, default_text_input, default_toggler,
-};
+use crate::ui::theme::{default_button, default_card, default_row_button, default_text_input};
 
 pub fn window_tab<'a>(theme: &Theme, config: &UiConfig, main_font: Font) -> Element<'a, Message> {
     let base_colors = BaseColors::palette(theme);
@@ -71,14 +69,11 @@ pub fn window_tab<'a>(theme: &Theme, config: &UiConfig, main_font: Font) -> Elem
         base_colors.text_dim,
     );
 
-    let remember_size_cb = toggler(config.remember_window_size)
-        .on_toggle(|enabled| Message::Settings(SettingsMsg::RememberWindowSizeChanged(enabled)))
-        .style(default_toggler);
-
-    let remember_size_row = build_setting_row(
+    let remember_size_row = toggler_row(
         "Remember window size",
         "Save active window dimensions when closing preview",
-        remember_size_cb,
+        config.remember_window_size,
+        |enabled| Message::Settings(SettingsMsg::RememberWindowSizeChanged(enabled)),
         main_font,
         base_colors.text,
         base_colors.text_dim,

@@ -1,12 +1,12 @@
-use iced::widget::{column, container, text, toggler};
+use iced::widget::{column, container, text};
 use iced::{Element, Font, Theme};
 
-use super::{build_setting_row, slider_row};
+use super::{slider_row, toggler_row};
 use crate::app::messages::{Message, SettingsMsg};
 use crate::core::config::{CacheConfig, ScrollConfigOptions};
 use crate::ui::theme::color::BaseColors;
+use crate::ui::theme::default_card;
 use crate::ui::theme::tokens::{spacing, typography};
-use crate::ui::theme::{default_card, default_toggler};
 
 const MIN_MEMORY_MB: usize = 128;
 const MAX_MEMORY_MB: usize = 2048;
@@ -78,14 +78,11 @@ pub fn cache_scroll_tab<'a>(
     .style(default_card);
 
     // --- CARD 2: SMOOTH SCROLLING PHYSICS ---
-    let smooth_cb = toggler(scroll_config.smooth_scroll_enabled)
-        .on_toggle(|enabled| Message::Settings(SettingsMsg::SmoothScrollChanged(enabled)))
-        .style(default_toggler);
-
-    let smooth_row = build_setting_row(
+    let smooth_row = toggler_row(
         "Kinetic smooth scrolling",
         "Enable high-framerate interpolated scrolling for touchpad & mouse wheel",
-        smooth_cb,
+        scroll_config.smooth_scroll_enabled,
+        |enabled| Message::Settings(SettingsMsg::SmoothScrollChanged(enabled)),
         main_font,
         base_colors.text,
         base_colors.text_dim,

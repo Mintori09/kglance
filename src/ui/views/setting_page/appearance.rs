@@ -1,7 +1,7 @@
 use iced::widget::{Space, button, column, container, pick_list, row, text, toggler};
 use iced::{Alignment, Element, Font, Theme};
 
-use super::{build_setting_row, slider_row};
+use super::{build_setting_row, slider_row, toggler_row};
 use crate::app::messages::{Message, SettingsMsg};
 use crate::core::config::{ConfigManager, UiConfig, UiStyle};
 use crate::ui::theme::color::{AppTheme, BaseColors};
@@ -104,14 +104,11 @@ pub fn appearance_tab<'a>(
         SettingsMsg::EpubFontFamilySelected,
     );
 
-    let override_book_font_cb = toggler(config.epub_override_book_font)
-        .on_toggle(|val| Message::Settings(SettingsMsg::EpubOverrideBookFontToggled(val)))
-        .style(default_toggler);
-
-    let override_book_font_row = build_setting_row(
+    let override_book_font_row = toggler_row(
         "Override book fonts",
         "Always apply your configured reader font instead of fonts specified in EPUB files",
-        override_book_font_cb,
+        config.epub_override_book_font,
+        |val| Message::Settings(SettingsMsg::EpubOverrideBookFontToggled(val)),
         main_font,
         base_colors.text,
         base_colors.text_dim,
