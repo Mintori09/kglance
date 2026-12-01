@@ -40,10 +40,23 @@ pub fn round_rgba_corners(data: &mut [u8], width: u32, height: u32, radius: f32)
 }
 
 pub fn compress_rgba_to_png(data: &[u8], width: u32, height: u32) -> Option<Vec<u8>> {
-    let img = image::RgbaImage::from_raw(width, height, data.to_vec())?;
-    let mut png_bytes = Vec::new();
-    let mut cursor = std::io::Cursor::new(&mut png_bytes);
-    img.write_to(&mut cursor, image::ImageFormat::Png).ok()?;
+    use image::ImageEncoder;
+    use image::codecs::png::{CompressionType, FilterType, PngEncoder};
+
+    let expected_len = (width as usize).checked_mul(height as usize)?.checked_mul(4)?;
+    if data.len() != expected_len {
+        return None;
+    }
+
+    let mut png_bytes = Vec::with_capacity(expected_len / 8);
+    let encoder = PngEncoder::new_with_quality(
+        &mut png_bytes,
+        CompressionType::Fast,
+        FilterType::Sub,
+    );
+    encoder
+        .write_image(data, width, height, image::ExtendedColorType::Rgba8)
+        .ok()?;
     Some(png_bytes)
 }
 
