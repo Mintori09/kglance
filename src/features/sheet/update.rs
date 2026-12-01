@@ -169,75 +169,93 @@ pub fn recompute_display_indices(
             .map(|c| c.col_type)
             .unwrap_or(ColumnType::Text);
 
-        indices.sort_by(|&idx_a, &idx_b| {
-            let row_a = sheet.rows.get(idx_a);
-            let row_b = sheet.rows.get(idx_b);
-            let val_a = row_a
-                .and_then(|r| r.get(col))
-                .map(|s| s.trim())
-                .unwrap_or("");
-            let val_b = row_b
-                .and_then(|r| r.get(col))
-                .map(|s| s.trim())
-                .unwrap_or("");
-
-            // Empty values always sort to the end
-            if val_a.is_empty() && !val_b.is_empty() {
-                return std::cmp::Ordering::Greater;
-            }
-            if !val_a.is_empty() && val_b.is_empty() {
-                return std::cmp::Ordering::Less;
-            }
-            if val_a.is_empty() && val_b.is_empty() {
-                return std::cmp::Ordering::Equal;
-            }
-
-            let ord = match col_type {
-                ColumnType::Integer => {
-                    let num_a = val_a.parse::<i64>().ok();
-                    let num_b = val_b.parse::<i64>().ok();
-                    match (num_a, num_b) {
-                        (Some(a), Some(b)) => a.cmp(&b),
-                        (Some(_), None) => std::cmp::Ordering::Less,
-                        (None, Some(_)) => std::cmp::Ordering::Greater,
-                        (None, None) => val_a.cmp(val_b),
-                    }
-                }
-                ColumnType::Float => {
-                    let num_a = val_a.parse::<f64>().ok();
-                    let num_b = val_b.parse::<f64>().ok();
-                    match (num_a, num_b) {
-                        (Some(a), Some(b)) => a.total_cmp(&b),
-                        (Some(_), None) => std::cmp::Ordering::Less,
-                        (None, Some(_)) => std::cmp::Ordering::Greater,
-                        (None, None) => val_a.cmp(val_b),
-                    }
-                }
-                ColumnType::Date => {
-                    let date_a = try_parse_date_or_datetime(val_a);
-                    let date_b = try_parse_date_or_datetime(val_b);
-                    match (date_a, date_b) {
-                        (Some(a), Some(b)) => a.cmp(&b),
-                        (Some(_), None) => std::cmp::Ordering::Less,
-                        (None, Some(_)) => std::cmp::Ordering::Greater,
-                        (None, None) => val_a.cmp(val_b),
-                    }
-                }
-                ColumnType::Text | ColumnType::Empty => {
-                    // Try numeric parsing if both values are valid floats
-                    if let (Ok(num_a), Ok(num_b)) = (val_a.parse::<f64>(), val_b.parse::<f64>()) {
-                        num_a.total_cmp(&num_b)
-                    } else {
-                        val_a.cmp(val_b)
-                    }
-                }
-            };
-
-            if ascending { ord } else { ord.reverse() }
-        });
+        sort_display_indices(sheet, &mut indices, col, col_type, ascending);
     }
 
     indices
+}
+
+fn sort_display_indices(
+    sheet: &SheetInfo,
+    indices: &mut Vec<usize>,
+    col: usize,
+    col_type: ColumnType,
+    ascending: bool,
+) {
+    let mut non_empty_count = 0usize;
+    let mut empty_indices = Vec::new();
+    for i in 0..indices.len() {
+        let idx = indices[i];
+        let val = sheet
+            .rows
+            .get(idx)
+            .and_then(|r| r.get(col))
+            .map(|s| s.trim())
+            .unwrap_or("");
+        if val.is_empty() {
+            empty_indices.push(idx);
+        } else {
+            indices[non_empty_count] = idx;
+            non_empty_count += 1;
+        }
+    }
+    indices.truncate(non_empty_count);
+
+    let cell_trimmed = |idx: usize| -> &str {
+        sheet
+            .rows
+            .get(idx)
+            .and_then(|r| r.get(col))
+            .map(|s| s.trim())
+            .unwrap_or("")
+    };
+
+    match col_type {
+        ColumnType::Integer | ColumnType::Date => {
+            let mut keyed: Vec<(usize, Option<i64>)> = indices
+                .iter()
+                .map(|&idx| {
+                    let s = cell_trimmed(idx);
+                    let key = match col_type {
+                        ColumnType::Integer => s.parse::<i64>().ok(),
+                        ColumnType::Date => try_parse_date_or_datetime(s),
+                        ColumnType::Float | ColumnType::Text | ColumnType::Empty => None,
+                    };
+                    (idx, key)
+                })
+                .collect();
+            keyed.sort_by(|&(idx_a, ka), &(idx_b, kb)| {
+                let ord = match (ka, kb) {
+                    (Some(a), Some(b)) => a.cmp(&b),
+                    (Some(_), None) => std::cmp::Ordering::Less,
+                    (None, Some(_)) => std::cmp::Ordering::Greater,
+                    (None, None) => cell_trimmed(idx_a).cmp(cell_trimmed(idx_b)),
+                };
+                if ascending { ord } else { ord.reverse() }
+            });
+            indices.clear();
+            indices.extend(keyed.into_iter().map(|(idx, _)| idx));
+        }
+        ColumnType::Float | ColumnType::Text | ColumnType::Empty => {
+            let mut keyed: Vec<(usize, Option<f64>)> = indices
+                .iter()
+                .map(|&idx| (idx, cell_trimmed(idx).parse::<f64>().ok()))
+                .collect();
+            keyed.sort_by(|&(idx_a, ka), &(idx_b, kb)| {
+                let ord = match (ka, kb) {
+                    (Some(a), Some(b)) => a.total_cmp(&b),
+                    (Some(_), None) => std::cmp::Ordering::Less,
+                    (None, Some(_)) => std::cmp::Ordering::Greater,
+                    (None, None) => cell_trimmed(idx_a).cmp(cell_trimmed(idx_b)),
+                };
+                if ascending { ord } else { ord.reverse() }
+            });
+            indices.clear();
+            indices.extend(keyed.into_iter().map(|(idx, _)| idx));
+        }
+    }
+
+    indices.extend(empty_indices);
 }
 
 pub fn handle_sheet_tab_clicked(app: &mut KglanceApp, index: usize) -> Task<Message> {
