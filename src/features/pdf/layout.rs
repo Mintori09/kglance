@@ -45,7 +45,12 @@ pub fn sort_lines_single_column(lines: &mut Vec<PdfLine>) {
         let lh = (ly1 - ly0).max(4.0);
 
         let mut matched_band = None;
-        for (idx, band) in bands.iter().enumerate() {
+        for (idx, band) in bands.iter().enumerate().rev() {
+            // `lines` is sorted by y0, so once `band.y1` is more than 4pt above `ly0`
+            // (and `band.y0` is also more than 4pt above `ly0`), earlier bands cannot match.
+            if ly0 - band.y1 > 4.0 && ly0 - band.y0 > 4.0 {
+                break;
+            }
             let bh = (band.y1 - band.y0).max(4.0);
             let min_h = lh.min(bh);
             let overlap_y = (band.y1.min(ly1) - band.y0.max(ly0)).max(0.0);
