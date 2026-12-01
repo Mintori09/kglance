@@ -87,73 +87,173 @@ pub fn find_matches_in_page(page_text: &PdfPageText, query: &str) -> Vec<PdfSear
         return Vec::new();
     }
 
-    let query_lower = query_trimmed.to_lowercase();
     let mut results = Vec::new();
+
+    if query_trimmed.is_ascii() {
+        let query_bytes = query_trimmed.as_bytes();
+        let q_len = query_bytes.len();
+        let first_lower = query_bytes[0].to_ascii_lowercase();
+        let first_upper = query_bytes[0].to_ascii_uppercase();
+
+        let mut line_lower_buf = String::new();
+
+        for (line_idx, line) in page_text.lines.iter().enumerate() {
+            if line.text.is_empty() || line.chars.is_empty() {
+                continue;
+            }
+
+            if line.text.is_ascii() {
+                let text_bytes = line.text.as_bytes();
+                if text_bytes.len() < q_len {
+                    continue;
+                }
+                let mut pos = 0;
+                let max_start = text_bytes.len() - q_len;
+                while pos <= max_start {
+                    let b = text_bytes[pos];
+                    if (b == first_lower || b == first_upper)
+                        && text_bytes[pos..pos + q_len].eq_ignore_ascii_case(query_bytes)
+                    {
+                        let char_start_idx = pos;
+                        let bounded_end = (pos + q_len).min(line.chars.len());
+                        if char_start_idx < bounded_end {
+                            push_match_rect(
+                                &mut results,
+                                page_text.page_index,
+                                line_idx,
+                                char_start_idx,
+                                bounded_end,
+                                &line.chars[char_start_idx..bounded_end],
+                            );
+                        }
+                    }
+                    pos += 1;
+                }
+            } else {
+                line_lower_buf.clear();
+                for ch in line.text.chars() {
+                    for lc in ch.to_lowercase() {
+                        line_lower_buf.push(lc);
+                    }
+                }
+                let query_lower = query_trimmed.to_ascii_lowercase();
+                find_matches_unicode_line(
+                    &mut results,
+                    page_text.page_index,
+                    line_idx,
+                    line,
+                    &line_lower_buf,
+                    &query_lower,
+                );
+            }
+        }
+        return results;
+    }
+
+    let query_lower = query_trimmed.to_lowercase();
+    let mut line_lower_buf = String::new();
 
     for (line_idx, line) in page_text.lines.iter().enumerate() {
         if line.text.is_empty() || line.chars.is_empty() {
             continue;
         }
-
-        let line_text_lower = line.text.to_lowercase();
-        let mut start_byte = 0;
-
-        while let Some(found_byte) = line_text_lower[start_byte..].find(&query_lower) {
-            let actual_match_byte_start = start_byte + found_byte;
-            let actual_match_byte_end = actual_match_byte_start + query_lower.len();
-
-            // Map byte offsets back to character indices in line.text
-            let mut char_start_idx = 0;
-            let mut char_end_idx = 0;
-
-            for (c_idx, (b_idx, ch)) in line.text.char_indices().enumerate() {
-                if b_idx <= actual_match_byte_start {
-                    char_start_idx = c_idx;
-                }
-                let current_byte = b_idx + ch.len_utf8();
-                if current_byte <= actual_match_byte_end {
-                    char_end_idx = c_idx + 1;
-                }
-            }
-
-            if char_start_idx < char_end_idx && char_start_idx < line.chars.len() {
-                let bounded_end = char_end_idx.min(line.chars.len());
-                let slice = &line.chars[char_start_idx..bounded_end];
-
-                if !slice.is_empty() {
-                    let mut min_x = f32::MAX;
-                    let mut max_x = f32::MIN;
-                    let mut min_y = f32::MAX;
-                    let mut max_y = f32::MIN;
-
-                    for ch in slice {
-                        let [cx0, cy0, cx1, cy1] = ch.rect;
-                        min_x = min_x.min(cx0.min(cx1));
-                        max_x = max_x.max(cx0.max(cx1));
-                        min_y = min_y.min(cy0.min(cy1));
-                        max_y = max_y.max(cy0.max(cy1));
-                    }
-
-                    results.push(PdfSearchMatch {
-                        page_index: page_text.page_index,
-                        line_index: line_idx,
-                        char_start: char_start_idx,
-                        char_end: bounded_end,
-                        rect: [min_x, min_y, max_x, max_y],
-                    });
-                }
-            }
-
-            // Advance start_byte forward
-            start_byte =
-                actual_match_byte_start + query_lower.chars().next().map_or(1, |c| c.len_utf8());
-            if start_byte >= line_text_lower.len() {
-                break;
+        line_lower_buf.clear();
+        for ch in line.text.chars() {
+            for lc in ch.to_lowercase() {
+                line_lower_buf.push(lc);
             }
         }
+        find_matches_unicode_line(
+            &mut results,
+            page_text.page_index,
+            line_idx,
+            line,
+            &line_lower_buf,
+            &query_lower,
+        );
     }
 
     results
+}
+
+fn push_match_rect(
+    results: &mut Vec<PdfSearchMatch>,
+    page_index: usize,
+    line_index: usize,
+    char_start: usize,
+    char_end: usize,
+    slice: &[crate::features::pdf::selection::PdfChar],
+) {
+    if slice.is_empty() {
+        return;
+    }
+    let mut min_x = f32::MAX;
+    let mut max_x = f32::MIN;
+    let mut min_y = f32::MAX;
+    let mut max_y = f32::MIN;
+
+    for ch in slice {
+        let [cx0, cy0, cx1, cy1] = ch.rect;
+        min_x = min_x.min(cx0.min(cx1));
+        max_x = max_x.max(cx0.max(cx1));
+        min_y = min_y.min(cy0.min(cy1));
+        max_y = max_y.max(cy0.max(cy1));
+    }
+
+    results.push(PdfSearchMatch {
+        page_index,
+        line_index,
+        char_start,
+        char_end,
+        rect: [min_x, min_y, max_x, max_y],
+    });
+}
+
+fn find_matches_unicode_line(
+    results: &mut Vec<PdfSearchMatch>,
+    page_index: usize,
+    line_idx: usize,
+    line: &crate::features::pdf::selection::PdfLine,
+    line_text_lower: &str,
+    query_lower: &str,
+) {
+    let mut start_byte = 0;
+    let advance = query_lower.chars().next().map_or(1, char::len_utf8);
+
+    while let Some(found_byte) = line_text_lower[start_byte..].find(query_lower) {
+        let actual_match_byte_start = start_byte + found_byte;
+        let actual_match_byte_end = actual_match_byte_start + query_lower.len();
+
+        let mut char_start_idx = 0;
+        let mut char_end_idx = 0;
+
+        for (c_idx, (b_idx, ch)) in line.text.char_indices().enumerate() {
+            if b_idx <= actual_match_byte_start {
+                char_start_idx = c_idx;
+            }
+            let current_byte = b_idx + ch.len_utf8();
+            if current_byte <= actual_match_byte_end {
+                char_end_idx = c_idx + 1;
+            }
+        }
+
+        if char_start_idx < char_end_idx && char_start_idx < line.chars.len() {
+            let bounded_end = char_end_idx.min(line.chars.len());
+            push_match_rect(
+                results,
+                page_index,
+                line_idx,
+                char_start_idx,
+                bounded_end,
+                &line.chars[char_start_idx..bounded_end],
+            );
+        }
+
+        start_byte = actual_match_byte_start + advance;
+        if start_byte >= line_text_lower.len() {
+            break;
+        }
+    }
 }
 
 /// Converts PDF point rect into screen Rectangle with given scale and offsets

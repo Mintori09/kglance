@@ -9,6 +9,29 @@ use crate::features::pdf::types::PageData;
 const TARGET_PAGE_RENDER_WIDTH: f32 = 1400.0;
 const TARGET_THUMB_RENDER_WIDTH: f32 = 160.0;
 
+fn pixmap_rgb_to_rgba(pixmap: &mupdf::Pixmap) -> PageData {
+    let w = pixmap.width();
+    let h = pixmap.height();
+    let rgb = pixmap.samples();
+    let pixel_count = (w as usize) * (h as usize);
+    let mut data = vec![255u8; pixel_count * 4];
+    for (dst, src) in data
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(rgb.as_chunks::<3>().0.iter())
+    {
+        dst[0] = src[0];
+        dst[1] = src[1];
+        dst[2] = src[2];
+    }
+    PageData {
+        width: w,
+        height: h,
+        data,
+    }
+}
+
 fn render_page(doc: &Document, page_index: i32) -> Result<PageData, Error> {
     let page = doc.load_page(page_index)?;
     let bounds = page.bounds().unwrap_or(mupdf::Rect {
@@ -26,21 +49,7 @@ fn render_page(doc: &Document, page_index: i32) -> Result<PageData, Error> {
         false,
         true,
     )?;
-    let w = pixmap.width();
-    let h = pixmap.height();
-    let rgb = pixmap.samples();
-    let mut data = Vec::with_capacity((w * h * 4) as usize);
-    for chunk in rgb.chunks(3) {
-        data.push(chunk[0]);
-        data.push(chunk[1]);
-        data.push(chunk[2]);
-        data.push(255);
-    }
-    Ok(PageData {
-        width: w,
-        height: h,
-        data,
-    })
+    Ok(pixmap_rgb_to_rgba(&pixmap))
 }
 
 fn render_page_at_dpi(doc: &Document, page_index: i32, _dpi: f32) -> Result<PageData, Error> {
@@ -60,21 +69,7 @@ fn render_page_at_dpi(doc: &Document, page_index: i32, _dpi: f32) -> Result<Page
         false,
         true,
     )?;
-    let w = pixmap.width();
-    let h = pixmap.height();
-    let rgb = pixmap.samples();
-    let mut data = Vec::with_capacity((w * h * 4) as usize);
-    for chunk in rgb.chunks(3) {
-        data.push(chunk[0]);
-        data.push(chunk[1]);
-        data.push(chunk[2]);
-        data.push(255);
-    }
-    Ok(PageData {
-        width: w,
-        height: h,
-        data,
-    })
+    Ok(pixmap_rgb_to_rgba(&pixmap))
 }
 
 fn is_office_document(path: &Path) -> bool {
@@ -180,11 +175,9 @@ pub fn extract_page_text_from_doc(
                     max_y = max_y.max(line_y1);
                 }
 
-                chars.sort_by(|a, b| {
-                    let a_x = a.rect[0].min(a.rect[2]);
-                    let b_x = b.rect[0].min(b.rect[2]);
-                    a_x.total_cmp(&b_x)
-                });
+                if chars.windows(2).any(|w| w[0].rect[0] > w[1].rect[0]) {
+                    chars.sort_by(|a, b| a.rect[0].total_cmp(&b.rect[0]));
+                }
 
                 lines.push(crate::features::pdf::selection::PdfLine {
                     text: line.text,
@@ -275,10 +268,29 @@ pub fn render_pdf_pages_batch(
     path: &Path,
     pages: &[usize],
 ) -> Vec<(usize, Result<PageData, ParseError>)> {
-    render_pdf_pages_batch_with_text(path, pages)
-        .into_iter()
-        .map(|(idx, res, _)| (idx, res))
-        .collect()
+    if pages.is_empty() {
+        return Vec::new();
+    }
+    let resolved = resolve_document_path(path);
+    let doc = match Document::open(resolved.as_ref()) {
+        Ok(d) => d,
+        Err(e) => {
+            return pages
+                .iter()
+                .map(|&p| (p, Err(ParseError::ParseFailed(e.to_string()))))
+                .collect();
+        }
+    };
+    let res: Vec<_> = pages
+        .iter()
+        .map(|&page_index| {
+            let res = render_page(&doc, page_index as i32)
+                .map_err(|e| ParseError::ParseFailed(e.to_string()));
+            (page_index, res)
+        })
+        .collect();
+    empty_mupdf_store();
+    res
 }
 
 pub fn render_pdf_pages_batch_at_dpi(

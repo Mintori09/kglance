@@ -31,25 +31,24 @@ pub fn sort_lines_single_column(lines: &mut Vec<PdfLine>) {
         })
     });
 
-    struct LineBand {
-        y0: f32,
-        y1: f32,
-        lines: Vec<PdfLine>,
-    }
+    let mut bands: Vec<(f32, f32)> = Vec::with_capacity(lines.len());
+    let mut band_ids: Vec<usize> = Vec::with_capacity(lines.len());
+    let mut has_multi_line_band = false;
 
-    let mut bands: Vec<LineBand> = Vec::new();
-
-    for line in lines.drain(..) {
+    for line in lines.iter() {
         let ly0 = line.rect[1].min(line.rect[3]);
         let ly1 = line.rect[1].max(line.rect[3]);
         let lh = (ly1 - ly0).max(4.0);
 
         let mut matched_band = None;
-        for (idx, band) in bands.iter().enumerate() {
-            let bh = (band.y1 - band.y0).max(4.0);
+        for (idx, &(by0, by1)) in bands.iter().enumerate().rev() {
+            if ly0 - by1 > 4.0 && ly0 - by0 > 4.0 {
+                break;
+            }
+            let bh = (by1 - by0).max(4.0);
             let min_h = lh.min(bh);
-            let overlap_y = (band.y1.min(ly1) - band.y0.max(ly0)).max(0.0);
-            let y_diff = (ly0 - band.y0).abs();
+            let overlap_y = (by1.min(ly1) - by0.max(ly0)).max(0.0);
+            let y_diff = (ly0 - by0).abs();
 
             if overlap_y >= 0.4 * min_h || y_diff <= 4.0 {
                 matched_band = Some(idx);
@@ -58,29 +57,30 @@ pub fn sort_lines_single_column(lines: &mut Vec<PdfLine>) {
         }
 
         if let Some(idx) = matched_band {
-            let band = &mut bands[idx];
-            band.y0 = band.y0.min(ly0);
-            band.y1 = band.y1.max(ly1);
-            band.lines.push(line);
+            let (by0, by1) = &mut bands[idx];
+            *by0 = by0.min(ly0);
+            *by1 = by1.max(ly1);
+            band_ids.push(idx);
+            has_multi_line_band = true;
         } else {
-            bands.push(LineBand {
-                y0: ly0,
-                y1: ly1,
-                lines: vec![line],
-            });
+            band_ids.push(bands.len());
+            bands.push((ly0, ly1));
         }
     }
 
-    bands.sort_by(|a, b| a.y0.total_cmp(&b.y0));
-
-    for mut band in bands {
-        band.lines.sort_by(|a, b| {
-            let x_a = a.rect[0].min(a.rect[2]);
-            let x_b = b.rect[0].min(b.rect[2]);
-            x_a.total_cmp(&x_b)
-        });
-        lines.extend(band.lines);
+    if !has_multi_line_band {
+        return;
     }
+
+    let mut keyed: Vec<(usize, PdfLine)> = band_ids.into_iter().zip(lines.drain(..)).collect();
+    keyed.sort_by(|(b_a, l_a), (b_b, l_b)| {
+        b_a.cmp(b_b).then_with(|| {
+            let x_a = l_a.rect[0].min(l_a.rect[2]);
+            let x_b = l_b.rect[0].min(l_b.rect[2]);
+            x_a.total_cmp(&x_b)
+        })
+    });
+    lines.extend(keyed.into_iter().map(|(_, l)| l));
 }
 
 fn try_sort_multi_column(lines: &[PdfLine]) -> Option<Vec<PdfLine>> {
