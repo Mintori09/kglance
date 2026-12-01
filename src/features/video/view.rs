@@ -67,14 +67,66 @@ pub fn view_media<'a>(
     let media_display = render_media_display(state, data, video);
     let controls_layer = render_bottom_controls_layer(state);
 
-    let mut layers = Vec::with_capacity(3);
+    let mut layers = Vec::with_capacity(4);
     layers.push(media_display);
+    if let Some(center_badge) = render_center_status_badge(state) {
+        layers.push(center_badge);
+    }
     if let Some(subtitles_layer) = render_subtitles_overlay(state) {
         layers.push(subtitles_layer);
     }
     layers.push(controls_layer);
 
     stack(layers).width(Length::Fill).height(Length::Fill).into()
+}
+
+fn render_center_status_badge<'a>(state: &'a MediaState) -> Option<Element<'a, Message>> {
+    if !state.has_video || state.playing || state.error.is_some() {
+        return None;
+    }
+
+    let label = if state.video_ended { "Replay" } else { "Paused" };
+    let badge = container(
+        row![
+            svg(HANDLE_PLAY.clone())
+                .width(Length::Fixed(typography::TITLE))
+                .height(Length::Fixed(typography::TITLE))
+                .style(|theme: &iced::Theme, _status| {
+                    let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
+                    svg::Style {
+                        color: Some(overlay.floating_fg),
+                    }
+                }),
+            text(label)
+                .size(typography::BODY)
+                .style(|theme: &iced::Theme| {
+                    let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
+                    iced::widget::text::Style {
+                        color: Some(overlay.floating_fg),
+                    }
+                }),
+        ]
+        .spacing(spacing::XS)
+        .align_y(Alignment::Center),
+    )
+    .style(video_controls_pill)
+    .padding(Padding {
+        top: spacing::S,
+        right: spacing::M,
+        bottom: spacing::S,
+        left: spacing::M,
+    });
+
+    Some(
+        container(
+            mouse_area(badge).on_press(crate::app::messages::MediaMsg::PlayPauseClicked.into()),
+        )
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .center_x(Length::Fill)
+        .center_y(Length::Fill)
+        .into(),
+    )
 }
 
 fn render_media_display<'a>(
@@ -284,15 +336,17 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
             )
             .style(video_pill_button)
             .padding([spacing::XS as u16, spacing::S as u16]),
-        text("Rewind 10 seconds").size(typography::CAPTION),
+        text("Rewind 10s (Left)").size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
     )
     .style(crate::ui::theme::default_tooltip);
 
-    let play_tooltip = if state.playing {
-        "Pause (Space)"
+    let play_tooltip = if state.video_ended {
+        "Replay (Space / K)"
+    } else if state.playing {
+        "Pause (Space / K)"
     } else {
-        "Play (Space)"
+        "Play (Space / K)"
     };
     let play_pause_btn = iced::widget::tooltip(
         button(play_pause_icon)
@@ -309,7 +363,7 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
             .on_press(crate::app::messages::MediaMsg::SeekRelativeClicked(SEEK_SKIP_SECONDS).into())
             .style(video_pill_button)
             .padding([spacing::XS as u16, spacing::S as u16]),
-        text("Fast forward 10 seconds").size(typography::CAPTION),
+        text("Forward 10s (Right)").size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
     )
     .style(crate::ui::theme::default_tooltip);
@@ -357,14 +411,13 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
         state.time.as_str()
     };
 
-    let mut action_items: Vec<Element<'a, Message>> = vec![
-        rewind_btn.into(),
-        play_pause_btn.into(),
-        fast_forward_btn.into(),
-        mute_btn.into(),
-        volume_slider.into(),
-        Space::new().width(Length::Fill).into(),
-    ];
+    let mut action_items: Vec<Element<'a, Message>> = Vec::with_capacity(9);
+    action_items.push(rewind_btn.into());
+    action_items.push(play_pause_btn.into());
+    action_items.push(fast_forward_btn.into());
+    action_items.push(mute_btn.into());
+    action_items.push(volume_slider.into());
+    action_items.push(Space::new().width(Length::Fill).into());
 
     // Subtitle button if tracks exist
     if !state.subtitle_tracks.is_empty() {
