@@ -259,8 +259,8 @@ pub fn search_epub_chapters(
                 continue;
             }
 
-            if text.is_ascii() {
-                if !q_is_ascii || text.len() < q.len() {
+            if q_is_ascii {
+                if text.len() < q.len() {
                     continue;
                 }
                 let mut search_from = 0;
@@ -285,6 +285,10 @@ pub fn search_epub_chapters(
                         break;
                     }
                 }
+                continue;
+            }
+
+            if text.is_ascii() {
                 continue;
             }
 
