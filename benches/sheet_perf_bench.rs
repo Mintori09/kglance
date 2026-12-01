@@ -123,14 +123,7 @@ fn bench_sheet(c: &mut Criterion) {
             let tsv = build_tsv_text(&info, &sorted_dates, range_500);
             let html = build_html_table(&info, &sorted_dates, range_200);
             let formatted = format_number_with_commas("1234567.89");
-            black_box((
-                heights,
-                filtered,
-                stats,
-                tsv,
-                html,
-                formatted.into_owned(),
-            ));
+            black_box((heights, filtered, stats, tsv, html, formatted.into_owned()));
         });
     });
 
