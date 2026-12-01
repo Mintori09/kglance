@@ -145,7 +145,11 @@ fn render_center_status_badge<'a>(state: &'a MediaState) -> Option<Element<'a, M
         return None;
     }
 
-    let label = if state.video_ended { "Replay" } else { "Paused" };
+    let label = if state.video_ended {
+        "Replay"
+    } else {
+        "Paused"
+    };
     let badge = container(
         row![
             svg(HANDLE_PLAY.clone())
@@ -396,7 +400,7 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
             )
             .style(video_pill_button)
             .padding([spacing::XS as u16, spacing::S as u16]),
-        text("Rewind 10s (Left)").size(typography::CAPTION),
+        text("Rewind 10s (J)").size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
     )
     .style(crate::ui::theme::default_tooltip);
@@ -423,7 +427,7 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
             .on_press(crate::app::messages::MediaMsg::SeekRelativeClicked(SEEK_SKIP_SECONDS).into())
             .style(video_pill_button)
             .padding([spacing::XS as u16, spacing::S as u16]),
-        text("Forward 10s (Right)").size(typography::CAPTION),
+        text("Forward 10s (L)").size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
     )
     .style(crate::ui::theme::default_tooltip);
@@ -470,14 +474,15 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
     } else {
         (state.volume * 100.0).round().clamp(0.0, 100.0) as u8
     };
-    let vol_pct_text = text(format!("{vol_pct}%"))
-        .size(typography::CAPTION)
-        .style(|theme: &iced::Theme| {
-            let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
-            iced::widget::text::Style {
-                color: Some(overlay.floating_text_dim),
-            }
-        });
+    let vol_pct_text =
+        text(format!("{vol_pct}%"))
+            .size(typography::CAPTION)
+            .style(|theme: &iced::Theme| {
+                let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
+                iced::widget::text::Style {
+                    color: Some(overlay.floating_text_dim),
+                }
+            });
 
     let time_label = if state.time.is_empty() {
         "0:00 / 0:00"

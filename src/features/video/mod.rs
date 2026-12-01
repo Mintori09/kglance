@@ -11,3 +11,7 @@ pub use subtitles::*;
 pub use types::*;
 pub use update::*;
 pub use view::view_media;
+
+#[cfg(test)]
+#[path = "video_tests.rs"]
+mod tests;
