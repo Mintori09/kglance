@@ -42,10 +42,7 @@ pub fn appearance_tab<'a>(
         })
         .step(FONT_SIZE_STEP)
         .width(SLIDER_WIDTH)
-        .style({
-            let theme = theme.clone();
-            move |_, status| default_slider(&theme, status)
-        }),
+        .style(default_slider),
         text(format!("{font_size:.1} px"))
             .size(typography::CAPTION)
             .font(main_font)
@@ -85,10 +82,7 @@ pub fn appearance_tab<'a>(
     .placeholder("Default system font")
     .font(main_font)
     .width(PICKER_WIDTH)
-    .style({
-        let theme = theme.clone();
-        move |_, status| default_pick_list(&theme, status)
-    });
+    .style(default_pick_list);
 
     let main_font_row = build_setting_row(
         "Main font family",
@@ -105,10 +99,7 @@ pub fn appearance_tab<'a>(
     .placeholder("Default monospace font")
     .font(main_font)
     .width(PICKER_WIDTH)
-    .style({
-        let theme = theme.clone();
-        move |_, status| default_pick_list(&theme, status)
-    });
+    .style(default_pick_list);
 
     let mono_row = build_setting_row(
         "Monospace font family",
@@ -125,10 +116,7 @@ pub fn appearance_tab<'a>(
     .placeholder("Default reader font")
     .font(main_font)
     .width(PICKER_WIDTH)
-    .style({
-        let theme = theme.clone();
-        move |_, status| default_pick_list(&theme, status)
-    });
+    .style(default_pick_list);
 
     let epub_font_row = build_setting_row(
         "EPUB reader font",
@@ -141,10 +129,7 @@ pub fn appearance_tab<'a>(
 
     let override_book_font_cb = toggler(config.epub_override_book_font)
         .on_toggle(|val| Message::Settings(SettingsMsg::EpubOverrideBookFontToggled(val)))
-        .style({
-            let theme = theme.clone();
-            move |_, status| default_toggler(&theme, status)
-        });
+        .style(default_toggler);
 
     let override_book_font_row = build_setting_row(
         "Override book fonts",
@@ -166,10 +151,7 @@ pub fn appearance_tab<'a>(
         })
         .step(READER_WIDTH_STEP)
         .width(SLIDER_WIDTH)
-        .style({
-            let theme = theme.clone();
-            move |_, status| default_slider(&theme, status)
-        }),
+        .style(default_slider),
         text(format!("{reader_width:.0} px"))
             .size(typography::CAPTION)
             .font(main_font)
@@ -253,10 +235,7 @@ fn build_theme_card<'a>(theme: &Theme, config: &UiConfig, main_font: Font) -> El
             };
             Message::Settings(SettingsMsg::ThemeChanged(setting))
         })
-        .style({
-            let theme = theme.clone();
-            move |_, status| default_toggler(&theme, status)
-        });
+        .style(default_toggler);
     let auto_row = build_setting_row(
         "Follow system theme",
         "Switch between your chosen light and dark theme with the desktop",
@@ -313,10 +292,7 @@ fn build_theme_card<'a>(theme: &Theme, config: &UiConfig, main_font: Font) -> El
             .spacing(spacing::XS),
         )
         .on_press(Message::Settings(msg))
-        .style({
-            let theme_clone = theme.clone();
-            move |_, status| default_row_button(&theme_clone, status, is_active)
-        })
+        .style(move |t, status| default_row_button(t, status, is_active))
         .padding([spacing::S, spacing::S])
         .width(iced::Length::Fill)
     };
@@ -341,10 +317,7 @@ fn build_theme_card<'a>(theme: &Theme, config: &UiConfig, main_font: Font) -> El
     })
     .font(main_font)
     .width(PICKER_WIDTH)
-    .style({
-        let theme = theme.clone();
-        move |_, status| default_pick_list(&theme, status)
-    });
+    .style(default_pick_list);
 
     let style_row = build_setting_row(
         "Interface style",
