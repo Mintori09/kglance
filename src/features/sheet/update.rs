@@ -150,16 +150,42 @@ pub fn recompute_display_indices(
         (0..sheet.rows.len()).collect()
     } else {
         let query_lower = trimmed_query.to_lowercase();
-        (0..sheet.rows.len())
-            .filter(|&idx| {
-                if let Some(row) = sheet.rows.get(idx) {
-                    row.iter()
-                        .any(|cell| cell.to_lowercase().contains(&query_lower))
-                } else {
-                    false
-                }
-            })
-            .collect()
+        if query_lower.is_ascii() {
+            let q_bytes = query_lower.as_bytes();
+            let first_lower = q_bytes[0];
+            let first_upper = first_lower.to_ascii_uppercase();
+            (0..sheet.rows.len())
+                .filter(|&idx| {
+                    sheet.rows.get(idx).is_some_and(|row| {
+                        row.iter().any(|cell| {
+                            contains_ascii_case_insensitive(
+                                cell.as_bytes(),
+                                q_bytes,
+                                first_lower,
+                                first_upper,
+                            )
+                        })
+                    })
+                })
+                .collect()
+        } else {
+            let mut buf = String::new();
+            (0..sheet.rows.len())
+                .filter(|&idx| {
+                    sheet.rows.get(idx).is_some_and(|row| {
+                        row.iter().any(|cell| {
+                            buf.clear();
+                            for ch in cell.chars() {
+                                for lc in ch.to_lowercase() {
+                                    buf.push(lc);
+                                }
+                            }
+                            buf.contains(&query_lower)
+                        })
+                    })
+                })
+                .collect()
+        }
     };
 
     if let (Some(col), Some(ascending)) = (sort_col, sort_ascending) {
@@ -173,6 +199,32 @@ pub fn recompute_display_indices(
     }
 
     indices
+}
+
+#[inline]
+fn contains_ascii_case_insensitive(
+    haystack: &[u8],
+    needle_lower: &[u8],
+    first_lower: u8,
+    first_upper: u8,
+) -> bool {
+    let n_len = needle_lower.len();
+    if haystack.len() < n_len {
+        return false;
+    }
+    let mut pos = 0;
+    let limit = haystack.len() - n_len;
+    while pos <= limit {
+        let Some(rel) = memchr::memchr2(first_lower, first_upper, &haystack[pos..=limit]) else {
+            return false;
+        };
+        let start = pos + rel;
+        if haystack[start..start + n_len].eq_ignore_ascii_case(needle_lower) {
+            return true;
+        }
+        pos = start + 1;
+    }
+    false
 }
 
 fn sort_display_indices(
