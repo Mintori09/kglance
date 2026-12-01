@@ -521,11 +521,12 @@ pub fn video_controls_pill(theme: &Theme) -> container::Style {
 }
 
 /// Circular icon button used inside floating overlay pills.
-pub fn video_pill_button(_theme: &Theme, status: button::Status) -> button::Style {
+pub fn video_pill_button(theme: &Theme, status: button::Status) -> button::Style {
+    let overlay = AppTheme::from(theme).palette().overlay;
     let (bg, text_color) = match status {
-        button::Status::Hovered => (Some(primitive::WHITE_012.into()), primitive::WHITE),
-        button::Status::Pressed => (Some(primitive::WHITE_020.into()), primitive::WHITE),
-        _ => (None, primitive::OVERLAY_FLOATING_DARK_TEXT_DIM),
+        button::Status::Hovered => (Some(primitive::WHITE_015.into()), overlay.floating_fg),
+        button::Status::Pressed => (Some(primitive::WHITE_020.into()), overlay.floating_fg),
+        _ => (None, overlay.floating_text_dim),
     };
 
     button::Style {
@@ -545,15 +546,17 @@ pub fn video_pill_button(_theme: &Theme, status: button::Status) -> button::Styl
 pub fn video_slider(theme: &Theme, status: slider::Status) -> slider::Style {
     let role = roles::palette(theme);
 
-    let (handle_color, handle_radius) = match status {
-        slider::Status::Hovered | slider::Status::Dragged => (primitive::WHITE, 5.5),
-        _ => (role.accent, 4.5),
+    let (handle_color, handle_radius, rail_width, border_width, border_color) = match status {
+        slider::Status::Hovered | slider::Status::Dragged => {
+            (primitive::WHITE, 6.5, 5.5, 1.5, role.accent)
+        }
+        _ => (role.accent, 5.0, 4.0, 0.0, Color::TRANSPARENT),
     };
 
     slider::Style {
         rail: slider::Rail {
             backgrounds: (role.accent.into(), primitive::WHITE_020.into()),
-            width: 3.5,
+            width: rail_width,
             border: Border {
                 radius: radius::XS.into(),
                 ..Border::default()
@@ -564,8 +567,8 @@ pub fn video_slider(theme: &Theme, status: slider::Status) -> slider::Style {
                 radius: handle_radius,
             },
             background: handle_color.into(),
-            border_width: 0.0,
-            border_color: Color::TRANSPARENT,
+            border_width,
+            border_color,
         },
     }
 }
