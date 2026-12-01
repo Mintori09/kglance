@@ -73,7 +73,6 @@ pub fn previews_tab<'a>(
     main_font: Font,
 ) -> Element<'a, Message> {
     let base_colors = BaseColors::palette(theme);
-    let theme_clone = theme.clone();
 
     // --- CARD 1: DOCUMENTS & E-BOOKS ---
     let current_mode = match config.epub_reading_mode {
@@ -92,10 +91,7 @@ pub fn previews_tab<'a>(
     })
     .font(main_font)
     .width(240)
-    .style({
-        let theme = theme.clone();
-        move |_, status| default_pick_list(&theme, status)
-    });
+    .style(default_pick_list);
 
     let epub_row = build_setting_row(
         "EPUB reading mode",
@@ -131,10 +127,7 @@ pub fn previews_tab<'a>(
     })
     .font(main_font)
     .width(240)
-    .style({
-        let theme = theme.clone();
-        move |_, status| default_pick_list(&theme, status)
-    });
+    .style(default_pick_list);
 
     let ruby_row = build_setting_row(
         "Furigana / ruby text",
@@ -173,10 +166,7 @@ pub fn previews_tab<'a>(
     })
     .font(main_font)
     .width(240)
-    .style({
-        let theme = theme.clone();
-        move |_, status| default_pick_list(&theme, status)
-    });
+    .style(default_pick_list);
 
     let mermaid_row = build_setting_row(
         "Mermaid renderer",
@@ -207,10 +197,7 @@ pub fn previews_tab<'a>(
     // --- CARD 2: SELECTION & QUICK ACTIONS ---
     let selection_menu_cb = toggler(selection_menu_config.enabled)
         .on_toggle(|enabled| Message::Settings(SettingsMsg::SelectionMenuToggled(enabled)))
-        .style({
-            let theme = theme_clone.clone();
-            move |_, status| default_toggler(&theme, status)
-        });
+        .style(default_toggler);
 
     let selection_menu_row = build_setting_row(
         "Selection context menu",
@@ -253,10 +240,7 @@ pub fn previews_tab<'a>(
                             CustomActionEditorMsg::ToggleEnabled { index: i, enabled },
                         ))
                     })
-                    .style({
-                        let theme = theme_clone.clone();
-                        move |_, status| default_toggler(&theme, status)
-                    });
+                    .style(default_toggler);
 
                 let mut badges = Vec::new();
                 if action.popup {
@@ -336,7 +320,6 @@ pub fn previews_tab<'a>(
                 "New custom action"
             };
 
-            let theme_input_name = theme.clone();
             let name_input = text_input("Action name (e.g. Translate VI)", &editor.name)
                 .font(main_font)
                 .padding([spacing::XXS, spacing::XS])
@@ -345,9 +328,8 @@ pub fn previews_tab<'a>(
                         CustomActionEditorMsg::NameChanged(s),
                     ))
                 })
-                .style(move |_, status| default_text_input(&theme_input_name, status));
+                .style(default_text_input);
 
-            let theme_input_cmd = theme.clone();
             let cmd_input = text_input("Shell command (e.g. trans -b :vi)", &editor.command)
                 .font(main_font)
                 .padding([spacing::XXS, spacing::XS])
@@ -356,7 +338,7 @@ pub fn previews_tab<'a>(
                         CustomActionEditorMsg::CommandChanged(s),
                     ))
                 })
-                .style(move |_, status| default_text_input(&theme_input_cmd, status));
+                .style(default_text_input);
 
             let popup_toggle = toggler(editor.popup)
                 .on_toggle(|b| {
@@ -364,10 +346,7 @@ pub fn previews_tab<'a>(
                         CustomActionEditorMsg::PopupToggled(b),
                     ))
                 })
-                .style({
-                    let theme = theme_clone.clone();
-                    move |_, status| default_toggler(&theme, status)
-                });
+                .style(default_toggler);
             let popup_opt = row![
                 popup_toggle,
                 text("Popup card")
@@ -388,10 +367,7 @@ pub fn previews_tab<'a>(
                         CustomActionEditorMsg::StreamToggled(b),
                     ))
                 })
-                .style({
-                    let theme = theme_clone.clone();
-                    move |_, status| default_toggler(&theme, status)
-                });
+                .style(default_toggler);
             let stream_opt = row![
                 stream_toggle,
                 text("Streaming")
@@ -412,10 +388,7 @@ pub fn previews_tab<'a>(
                         CustomActionEditorMsg::ToastToggled(b),
                     ))
                 })
-                .style({
-                    let theme = theme_clone.clone();
-                    move |_, status| default_toggler(&theme, status)
-                });
+                .style(default_toggler);
             let toast_opt = row![
                 toast_toggle,
                 text("Toast notification")
@@ -506,10 +479,7 @@ pub fn previews_tab<'a>(
     // --- CARD 3: SOURCE CODE & DATA ---
     let wrap_cb = toggler(config.word_wrap)
         .on_toggle(|enabled| Message::Settings(SettingsMsg::WordWrapChanged(enabled)))
-        .style({
-            let theme = theme_clone.clone();
-            move |_, status| default_toggler(&theme, status)
-        });
+        .style(default_toggler);
 
     let wrap_row = build_setting_row(
         "Code word wrap (Ctrl+W)",
@@ -520,10 +490,9 @@ pub fn previews_tab<'a>(
         base_colors.text_dim,
     );
 
-    let theme_for_json = theme_clone.clone();
     let json_cb = toggler(config.json_tree_view)
         .on_toggle(|enabled| Message::Settings(SettingsMsg::JsonTreeViewChanged(enabled)))
-        .style(move |_, status| default_toggler(&theme_for_json, status));
+        .style(default_toggler);
 
     let json_row = build_setting_row(
         "JSON tree view by default",
@@ -553,10 +522,7 @@ pub fn previews_tab<'a>(
     // --- CARD 4: TRASH & FILE ACTIONS ---
     let trash_enabled_cb = toggler(trash_config.enabled)
         .on_toggle(|enabled| Message::Settings(SettingsMsg::TrashEnabledChanged(enabled)))
-        .style({
-            let theme = theme_clone.clone();
-            move |_, status| default_toggler(&theme, status)
-        });
+        .style(default_toggler);
 
     let trash_enabled_row = build_setting_row(
         "Enable move to trash",
@@ -569,10 +535,7 @@ pub fn previews_tab<'a>(
 
     let confirm_cb = toggler(trash_config.confirm_on_delete)
         .on_toggle(|confirm| Message::Settings(SettingsMsg::TrashConfirmOnDeleteChanged(confirm)))
-        .style({
-            let theme = theme_clone.clone();
-            move |_, status| default_toggler(&theme, status)
-        });
+        .style(default_toggler);
 
     let confirm_row = build_setting_row(
         "Confirm before moving to trash",
