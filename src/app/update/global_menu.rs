@@ -1,6 +1,5 @@
 use crate::app::KglanceApp;
 use crate::app::messages::{GlobalMenuMsg, Message, NavigationMsg, SettingsMsg};
-use crate::core::config::ConfigManager;
 use iced::Task;
 
 fn self_is_audio(app: &KglanceApp) -> bool {
@@ -176,27 +175,12 @@ fn handle_action_triggered(app: &mut KglanceApp, action: &str) -> Task<Message> 
 
         // Theme actions
         action if action.starts_with("theme.set.") => {
-            let theme_name = &action["theme.set.".len()..];
-            let theme_setting = theme_name.to_string();
-            let app_theme = ConfigManager::resolve_theme(&theme_setting);
-
-            app.state.theme_setting = theme_setting.clone();
-            app.state.app_theme = app_theme;
-
-            app.state.for_each_text_state_mut(|st| {
-                let scroll = st.scroll_y;
-                st.syntax_cache.clear();
-                st.cached_tokens.clear();
-                crate::features::text::update_tokens_for_viewport(st, scroll, app_theme);
-            });
+            let theme_setting = action["theme.set.".len()..].to_string();
+            crate::app::update::misc::set_theme_setting(app, theme_setting.clone());
 
             let mut cfg = app.load_config();
             cfg.ui.theme = Some(theme_setting);
             let _ = app.save_config(&cfg);
-
-            if let Some(ref handle) = app.menu_handle {
-                crate::dbus::global_menu::sync_menu_states(handle, &cfg, &app_theme);
-            }
             Task::none()
         }
 

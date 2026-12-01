@@ -28,7 +28,7 @@ It operates in two modes:
 - **Fonts**: Font sample rendering (TTF, OTF, WOFF) and metadata display (`fontdue`).
 - **File Triage & Trash**: Direct file trashing (`Delete`) via FreeDesktop Trash with instant undo toast (`Ctrl+Z`), configurable confirmation modal, and keybindings in settings.
 - **Interface Styles**: Classic (default) or Modern, a redesigned Markdown reader with a 720px reading column, card-style callouts and code blocks, and a slimmer status bar and scrollbar (Settings → Appearance → Interface style).
-- **KDE Plasma 6 Integration**: Automatic Dark/Light mode theme sync, Dolphin file manager integration (Space key preview via KIO Service Menu), and autostart daemon.
+- **KDE Plasma 6 Integration**: Automatic Dark/Light mode theme sync (`"theme": "auto"`, live via the freedesktop settings portal, with separate light and dark theme choices), Dolphin file manager integration (Space key preview via KIO Service Menu), and autostart daemon.
 
 ---
 
@@ -268,12 +268,16 @@ Kglance reads a JSON config file from:
 | --------- | ------------------------------- |
 | **Linux** | `~/.config/kglance/config.json` |
 
-The config file is auto-created with defaults on first run. See `data/examples/config.example.json` for all available options:
+The config file is auto-created with defaults on first run. See `data/examples/config.example.json` for all available options.
+
+Themes: `dark`, `catppuccin-mocha`, `tokyo-night`, `gruvbox-dark`, `nord`, `dracula`, `proper-dark` (dark) and `light`, `catppuccin-latte`, `tokyo-night-day`, `gruvbox-light`, `nord-light`, `solarized-light` (light).
 
 ```json
 {
   "ui": {
-    "theme": "Dark",
+    "theme": "auto", // auto | a theme name below
+    "theme_light": "gruvbox-light", // used by auto in light mode
+    "theme_dark": "nord", // used by auto in dark mode
     "font_size": 14.0,
     "default_width": 1024,
     "default_height": 768,

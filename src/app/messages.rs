@@ -376,6 +376,8 @@ pub enum SystemMsg {
     /// Debounced save of the remembered window size, tagged with its resize generation.
     WindowSizeSaveDue(u64),
     ReadPositionsTick,
+    /// System colour scheme reported by the settings portal (`true` = dark).
+    SystemColorScheme(bool),
     SpinnerTick,
     FrameRendered(std::time::Instant),
 }
@@ -384,6 +386,8 @@ pub enum SystemMsg {
 pub enum SettingsMsg {
     TabChanged(crate::core::SettingTab),
     ThemeChanged(String),
+    AutoLightThemeChanged(crate::ui::theme::AppTheme),
+    AutoDarkThemeChanged(crate::ui::theme::AppTheme),
     FontSizeChanged(f32),
     FontFamilySelected(String),
     FontFamilyMonoSelected(String),

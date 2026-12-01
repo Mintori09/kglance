@@ -81,7 +81,13 @@ fn test_unsupported_all_themes_contrast_and_render() {
                 // Should use dark contrast text instead of pure white on pastel accents
                 assert_ne!(palette.roles.accent_text, iced::Color::WHITE);
             }
-            AppTheme::Dark | AppTheme::Light | AppTheme::CatppuccinLatte => {
+            AppTheme::Dark
+            | AppTheme::Light
+            | AppTheme::CatppuccinLatte
+            | AppTheme::TokyoNightDay
+            | AppTheme::GruvboxLight
+            | AppTheme::NordLight
+            | AppTheme::SolarizedLight => {
                 assert_eq!(palette.roles.accent_text, iced::Color::WHITE);
             }
         }

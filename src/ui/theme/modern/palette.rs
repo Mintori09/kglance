@@ -150,6 +150,110 @@ pub const DARK: ModernPalette = ModernPalette {
     chip_active_bg: hex(0x2A303C),
 };
 
+struct LightModernSpec {
+    base: Color,
+    mantle: Color,
+    surface0: Color,
+    surface1: Color,
+    text: Color,
+    subtext: Color,
+    accent: Color,
+    secondary: Color,
+    green: Color,
+    yellow: Color,
+    red: Color,
+}
+
+const fn light_modern(s: LightModernSpec) -> ModernPalette {
+    ModernPalette {
+        bg_canvas: s.base,
+        bg_surface: s.mantle,
+        bg_code: s.surface0,
+        border_hairline: s.surface1,
+        text_primary: s.text,
+        text_body: s.text,
+        text_muted: s.subtext,
+        accent_link: s.accent,
+        alerts: tinted_alerts(
+            s.base,
+            AlertHues {
+                note: s.accent,
+                tip: s.green,
+                important: s.secondary,
+                warning: s.yellow,
+                caution: s.red,
+            },
+            s.text,
+            0.20,
+        ),
+        code_block_bg: s.mantle,
+        code_bar_bg: s.surface0,
+        quote_bar: s.surface1,
+        list_marker: s.subtext,
+        task_done: s.green,
+        task_border: s.surface1,
+        scrollbar_thumb: s.surface1,
+        chip_bg: s.mantle,
+        chip_active_bg: s.surface0,
+    }
+}
+
+pub const TOKYO_NIGHT_DAY: ModernPalette = light_modern(LightModernSpec {
+    base: primitive::TOKYO_DAY_BG,
+    mantle: primitive::TOKYO_DAY_MANTLE,
+    surface0: primitive::TOKYO_DAY_SURFACE0,
+    surface1: primitive::TOKYO_DAY_SURFACE1,
+    text: primitive::TOKYO_DAY_TEXT,
+    subtext: primitive::TOKYO_DAY_TEXT_DIM,
+    accent: primitive::TOKYO_DAY_BLUE,
+    secondary: primitive::TOKYO_DAY_MAGENTA,
+    green: primitive::TOKYO_DAY_GREEN,
+    yellow: primitive::TOKYO_DAY_YELLOW,
+    red: primitive::TOKYO_DAY_RED,
+});
+
+pub const GRUVBOX_LIGHT: ModernPalette = light_modern(LightModernSpec {
+    base: primitive::GRUVBOX_LIGHT_BASE,
+    mantle: primitive::GRUVBOX_LIGHT_MANTLE,
+    surface0: primitive::GRUVBOX_LIGHT_SURFACE0,
+    surface1: primitive::GRUVBOX_LIGHT_SURFACE1,
+    text: primitive::GRUVBOX_LIGHT_TEXT,
+    subtext: primitive::GRUVBOX_LIGHT_SUBTEXT,
+    accent: primitive::GRUVBOX_LIGHT_BLUE,
+    secondary: primitive::GRUVBOX_LIGHT_PURPLE,
+    green: primitive::GRUVBOX_LIGHT_GREEN,
+    yellow: primitive::GRUVBOX_LIGHT_YELLOW,
+    red: primitive::GRUVBOX_LIGHT_RED,
+});
+
+pub const NORD_LIGHT: ModernPalette = light_modern(LightModernSpec {
+    base: primitive::NORD6,
+    mantle: primitive::NORD5,
+    surface0: primitive::NORD_LIGHT_SURFACE0,
+    surface1: primitive::NORD_LIGHT_SURFACE1,
+    text: primitive::NORD_LIGHT_TEXT,
+    subtext: primitive::NORD_LIGHT_SUBTEXT,
+    accent: primitive::NORD10,
+    secondary: primitive::NORD_LIGHT_PURPLE,
+    green: primitive::NORD_LIGHT_GREEN,
+    yellow: primitive::NORD_LIGHT_YELLOW,
+    red: primitive::NORD11,
+});
+
+pub const SOLARIZED_LIGHT: ModernPalette = light_modern(LightModernSpec {
+    base: primitive::SOLARIZED_BASE3,
+    mantle: primitive::SOLARIZED_BASE2,
+    surface0: primitive::SOLARIZED_SURFACE0,
+    surface1: primitive::SOLARIZED_SURFACE1,
+    text: primitive::SOLARIZED_BASE01,
+    subtext: primitive::SOLARIZED_BASE0,
+    accent: primitive::SOLARIZED_BLUE,
+    secondary: primitive::SOLARIZED_VIOLET,
+    green: primitive::SOLARIZED_GREEN,
+    yellow: primitive::SOLARIZED_YELLOW,
+    red: primitive::SOLARIZED_RED,
+});
+
 /// Returns the Modern palette for the given [`AppTheme`].
 pub const fn palette_for(theme: AppTheme) -> &'static ModernPalette {
     match theme {
@@ -158,10 +262,14 @@ pub const fn palette_for(theme: AppTheme) -> &'static ModernPalette {
         AppTheme::CatppuccinMocha => &CATPPUCCIN_MOCHA,
         AppTheme::CatppuccinLatte => &CATPPUCCIN_LATTE,
         AppTheme::TokyoNight => &TOKYO_NIGHT,
+        AppTheme::TokyoNightDay => &TOKYO_NIGHT_DAY,
         AppTheme::GruvboxDark => &GRUVBOX_DARK,
+        AppTheme::GruvboxLight => &GRUVBOX_LIGHT,
         AppTheme::Nord => &NORD,
+        AppTheme::NordLight => &NORD_LIGHT,
         AppTheme::Dracula => &DRACULA,
         AppTheme::ProperDark => &PROPER_DARK,
+        AppTheme::SolarizedLight => &SOLARIZED_LIGHT,
     }
 }
 

@@ -11,20 +11,20 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             Task::none()
         }
         SettingsMsg::ThemeChanged(t) => {
-            app.state.theme_setting = t.clone();
-            app.state.app_theme = ConfigManager::resolve_theme(&t);
-            let theme = app.state.app_theme;
-            app.state.for_each_text_state_mut(|st| {
-                let scroll = st.scroll_y;
-                st.syntax_cache.clear();
-                st.cached_tokens.clear();
-                crate::features::text::update_tokens_for_viewport(st, scroll, theme);
-            });
+            crate::app::update::misc::set_theme_setting(app, t);
             let _ = app.save_current_config();
-            if let Some(ref handle) = app.menu_handle {
-                let cfg = app.load_config();
-                crate::dbus::global_menu::sync_menu_states(handle, &cfg, &theme);
-            }
+            Task::none()
+        }
+        SettingsMsg::AutoLightThemeChanged(theme) => {
+            app.state.theme_light = theme;
+            crate::app::update::misc::apply_resolved_theme(app);
+            let _ = app.save_current_config();
+            Task::none()
+        }
+        SettingsMsg::AutoDarkThemeChanged(theme) => {
+            app.state.theme_dark = theme;
+            crate::app::update::misc::apply_resolved_theme(app);
+            let _ = app.save_current_config();
             Task::none()
         }
         SettingsMsg::FontSizeChanged(s) => {
@@ -674,13 +674,10 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     .saturating_mul(1024 * 1024),
             );
 
-            let theme_str = default_config
-                .ui
-                .theme
-                .clone()
-                .unwrap_or_else(|| "dark".into());
-            app.state.theme_setting = theme_str.clone();
-            app.state.app_theme = ConfigManager::resolve_theme(&theme_str);
+            app.state.theme_setting = ConfigManager::get_theme_setting(&default_config);
+            app.state.theme_light = ConfigManager::resolve_theme(&default_config.ui.theme_light);
+            app.state.theme_dark = ConfigManager::resolve_theme(&default_config.ui.theme_dark);
+            app.state.app_theme = app.state.resolve_app_theme();
 
             let win_w = if app.state.current_window_size.width > 0.0 {
                 app.state.current_window_size.width

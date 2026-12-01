@@ -349,6 +349,71 @@ pub(crate) const PROPER_DARK_AMBER: Color = Color::from_rgb8(229, 192, 123); // 
 pub(crate) const PROPER_DARK_BLUE: Color = Color::from_rgb8(122, 162, 247); // #7AA2F7
 pub(crate) const PROPER_DARK_RED: Color = Color::from_rgb8(224, 108, 117); // #E06C75
 
+// ── Gruvbox Light Palette ─────────────────────────────────────────────────
+pub(crate) const GRUVBOX_LIGHT_BASE: Color = Color::from_rgb8(251, 241, 199); // #FBF1C7 bg0
+pub(crate) const GRUVBOX_LIGHT_MANTLE: Color = Color::from_rgb8(242, 229, 188); // #F2E5BC bg0_s
+pub(crate) const GRUVBOX_LIGHT_CRUST: Color = Color::from_rgb8(235, 219, 178); // #EBDBB2 bg1
+pub(crate) const GRUVBOX_LIGHT_SURFACE0: Color = Color::from_rgb8(213, 196, 161); // #D5C4A1 bg2
+pub(crate) const GRUVBOX_LIGHT_SURFACE1: Color = Color::from_rgb8(189, 174, 147); // #BDAE93 bg3
+pub(crate) const GRUVBOX_LIGHT_TEXT: Color = Color::from_rgb8(60, 56, 54); // #3C3836 fg1
+pub(crate) const GRUVBOX_LIGHT_SUBTEXT: Color = Color::from_rgb8(124, 111, 100); // #7C6F64 fg4
+pub(crate) const GRUVBOX_LIGHT_BLUE: Color = Color::from_rgb8(7, 102, 120); // #076678
+pub(crate) const GRUVBOX_LIGHT_BLUE_SOFT: Color = Color::from_rgb8(69, 133, 136); // #458588
+pub(crate) const GRUVBOX_LIGHT_AQUA: Color = Color::from_rgb8(66, 123, 88); // #427B58
+pub(crate) const GRUVBOX_LIGHT_PURPLE: Color = Color::from_rgb8(143, 63, 113); // #8F3F71
+pub(crate) const GRUVBOX_LIGHT_GREEN: Color = Color::from_rgb8(121, 116, 14); // #79740E
+pub(crate) const GRUVBOX_LIGHT_YELLOW: Color = Color::from_rgb8(181, 118, 20); // #B57614
+pub(crate) const GRUVBOX_LIGHT_RED: Color = Color::from_rgb8(157, 0, 6); // #9D0006
+pub(crate) const SELECTION_GRUVBOX_LIGHT_BG: Color = Color::from_rgba8(7, 102, 120, 0.20);
+
+// ── Solarized Light Palette ───────────────────────────────────────────────
+pub(crate) const SOLARIZED_BASE3: Color = Color::from_rgb8(253, 246, 227); // #FDF6E3
+pub(crate) const SOLARIZED_BASE2: Color = Color::from_rgb8(238, 232, 213); // #EEE8D5
+pub(crate) const SOLARIZED_CRUST: Color = Color::from_rgb8(228, 221, 200); // #E4DDC8
+pub(crate) const SOLARIZED_SURFACE0: Color = Color::from_rgb8(217, 210, 189); // #D9D2BD
+pub(crate) const SOLARIZED_SURFACE1: Color = Color::from_rgb8(200, 193, 172); // #C8C1AC
+pub(crate) const SOLARIZED_BASE01: Color = Color::from_rgb8(88, 110, 117); // #586E75
+pub(crate) const SOLARIZED_BASE0: Color = Color::from_rgb8(131, 148, 150); // #839496
+pub(crate) const SOLARIZED_BLUE: Color = Color::from_rgb8(38, 139, 210); // #268BD2
+pub(crate) const SOLARIZED_BLUE_SOFT: Color = Color::from_rgb8(90, 167, 221); // #5AA7DD
+pub(crate) const SOLARIZED_CYAN: Color = Color::from_rgb8(42, 161, 152); // #2AA198
+pub(crate) const SOLARIZED_VIOLET: Color = Color::from_rgb8(108, 113, 196); // #6C71C4
+pub(crate) const SOLARIZED_GREEN: Color = Color::from_rgb8(133, 153, 0); // #859900
+pub(crate) const SOLARIZED_YELLOW: Color = Color::from_rgb8(181, 137, 0); // #B58900
+pub(crate) const SOLARIZED_RED: Color = Color::from_rgb8(220, 50, 47); // #DC322F
+pub(crate) const SELECTION_SOLARIZED_BG: Color = Color::from_rgba8(38, 139, 210, 0.20);
+
+// ── Tokyo Night Day Palette ───────────────────────────────────────────────
+pub(crate) const TOKYO_DAY_BG: Color = Color::from_rgb8(225, 226, 231); // #E1E2E7
+pub(crate) const TOKYO_DAY_MANTLE: Color = Color::from_rgb8(213, 214, 219); // #D5D6DB
+pub(crate) const TOKYO_DAY_CRUST: Color = Color::from_rgb8(208, 213, 227); // #D0D5E3
+pub(crate) const TOKYO_DAY_SURFACE0: Color = Color::from_rgb8(196, 200, 218); // #C4C8DA
+pub(crate) const TOKYO_DAY_SURFACE1: Color = Color::from_rgb8(168, 174, 203); // #A8AECB
+pub(crate) const TOKYO_DAY_TEXT: Color = Color::from_rgb8(55, 96, 191); // #3760BF
+pub(crate) const TOKYO_DAY_TEXT_DIM: Color = Color::from_rgb8(97, 114, 176); // #6172B0
+pub(crate) const TOKYO_DAY_BLUE: Color = Color::from_rgb8(46, 125, 233); // #2E7DE9
+pub(crate) const TOKYO_DAY_CYAN: Color = Color::from_rgb8(0, 113, 151); // #007197
+pub(crate) const TOKYO_DAY_TEAL: Color = Color::from_rgb8(24, 128, 146); // #188092
+pub(crate) const TOKYO_DAY_MAGENTA: Color = Color::from_rgb8(152, 84, 241); // #9854F1
+pub(crate) const TOKYO_DAY_GREEN: Color = Color::from_rgb8(88, 117, 57); // #587539
+pub(crate) const TOKYO_DAY_YELLOW: Color = Color::from_rgb8(140, 108, 62); // #8C6C3E
+pub(crate) const TOKYO_DAY_RED: Color = Color::from_rgb8(245, 42, 101); // #F52A65
+pub(crate) const SELECTION_TOKYO_DAY_BG: Color = Color::from_rgba8(46, 125, 233, 0.20);
+
+// ── Nord Light Palette (Snow Storm, darkened Frost/Aurora for contrast) ───
+pub(crate) const NORD6: Color = Color::from_rgb8(236, 239, 244); // #ECEFF4
+pub(crate) const NORD5: Color = Color::from_rgb8(229, 233, 240); // #E5E9F0
+pub(crate) const NORD_LIGHT_SURFACE0: Color = Color::from_rgb8(202, 210, 223); // #CAD2DF
+pub(crate) const NORD_LIGHT_SURFACE1: Color = Color::from_rgb8(184, 193, 209); // #B8C1D1
+pub(crate) const NORD_LIGHT_TEXT: Color = Color::from_rgb8(46, 52, 64); // #2E3440 nord0
+pub(crate) const NORD_LIGHT_SUBTEXT: Color = Color::from_rgb8(76, 86, 106); // #4C566A nord3
+pub(crate) const NORD10: Color = Color::from_rgb8(94, 129, 172); // #5E81AC
+pub(crate) const NORD_LIGHT_FROST: Color = Color::from_rgb8(59, 122, 138); // #3B7A8A
+pub(crate) const NORD_LIGHT_PURPLE: Color = Color::from_rgb8(154, 107, 147); // #9A6B93
+pub(crate) const NORD_LIGHT_GREEN: Color = Color::from_rgb8(95, 127, 69); // #5F7F45
+pub(crate) const NORD_LIGHT_YELLOW: Color = Color::from_rgb8(176, 131, 42); // #B0832A
+pub(crate) const SELECTION_NORD_LIGHT_BG: Color = Color::from_rgba8(94, 129, 172, 0.25);
+
 #[inline]
 pub const fn syntect_to_iced_color(c: syntect::highlighting::Color) -> Color {
     Color::from_rgba(

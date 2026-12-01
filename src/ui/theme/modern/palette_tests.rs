@@ -14,10 +14,14 @@ fn tone_follows_theme_darkness() {
             (AppTheme::CatppuccinMocha, ModernTone::Dark),
             (AppTheme::CatppuccinLatte, ModernTone::Light),
             (AppTheme::TokyoNight, ModernTone::Dark),
+            (AppTheme::TokyoNightDay, ModernTone::Light),
             (AppTheme::GruvboxDark, ModernTone::Dark),
+            (AppTheme::GruvboxLight, ModernTone::Light),
             (AppTheme::Nord, ModernTone::Dark),
+            (AppTheme::NordLight, ModernTone::Light),
             (AppTheme::Dracula, ModernTone::Dark),
             (AppTheme::ProperDark, ModernTone::Dark),
+            (AppTheme::SolarizedLight, ModernTone::Light),
         ]
     );
 }

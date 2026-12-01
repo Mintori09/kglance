@@ -6,10 +6,13 @@
 use iced::Color;
 
 use super::palette::{
-    CATPPUCCIN_LATTE, CATPPUCCIN_MOCHA, DARK, DRACULA, GRUVBOX_DARK, LIGHT, ModernPalette, NORD,
-    PROPER_DARK, TOKYO_NIGHT,
+    CATPPUCCIN_LATTE, CATPPUCCIN_MOCHA, DARK, DRACULA, GRUVBOX_DARK, GRUVBOX_LIGHT, LIGHT,
+    ModernPalette, NORD, NORD_LIGHT, PROPER_DARK, SOLARIZED_LIGHT, TOKYO_NIGHT, TOKYO_NIGHT_DAY,
 };
 use crate::ui::theme::AppTheme;
+use crate::ui::theme::color::light::{
+    GRUVBOX_LIGHT_PALETTE, NORD_LIGHT_PALETTE, SOLARIZED_LIGHT_PALETTE, TOKYO_NIGHT_DAY_PALETTE,
+};
 use crate::ui::theme::color::{
     AlertColors, AudioColors, BaseColors, CATPPUCCIN_LATTE_PALETTE, CATPPUCCIN_MOCHA_PALETTE,
     ColorPalette, DRACULA_PALETTE, GRUVBOX_DARK_PALETTE, JsonColors, MarkdownColors, NORD_PALETTE,
@@ -106,6 +109,14 @@ pub static MODERN_NORD_PALETTE: ColorPalette = modern_color_palette(&NORD, NORD_
 pub static MODERN_DRACULA_PALETTE: ColorPalette = modern_color_palette(&DRACULA, DRACULA_PALETTE);
 pub static MODERN_PROPER_DARK_PALETTE: ColorPalette =
     modern_color_palette(&PROPER_DARK, PROPER_DARK_PALETTE);
+pub static MODERN_TOKYO_NIGHT_DAY_PALETTE: ColorPalette =
+    modern_color_palette(&TOKYO_NIGHT_DAY, TOKYO_NIGHT_DAY_PALETTE);
+pub static MODERN_GRUVBOX_LIGHT_PALETTE: ColorPalette =
+    modern_color_palette(&GRUVBOX_LIGHT, GRUVBOX_LIGHT_PALETTE);
+pub static MODERN_NORD_LIGHT_PALETTE: ColorPalette =
+    modern_color_palette(&NORD_LIGHT, NORD_LIGHT_PALETTE);
+pub static MODERN_SOLARIZED_LIGHT_PALETTE: ColorPalette =
+    modern_color_palette(&SOLARIZED_LIGHT, SOLARIZED_LIGHT_PALETTE);
 
 /// Returns the full [`ColorPalette`] for the given [`AppTheme`] in Modern style.
 pub const fn color_palette_for(theme: AppTheme) -> &'static ColorPalette {
@@ -115,9 +126,13 @@ pub const fn color_palette_for(theme: AppTheme) -> &'static ColorPalette {
         AppTheme::CatppuccinMocha => &MODERN_CATPPUCCIN_MOCHA_PALETTE,
         AppTheme::CatppuccinLatte => &MODERN_CATPPUCCIN_LATTE_PALETTE,
         AppTheme::TokyoNight => &MODERN_TOKYO_NIGHT_PALETTE,
+        AppTheme::TokyoNightDay => &MODERN_TOKYO_NIGHT_DAY_PALETTE,
         AppTheme::GruvboxDark => &MODERN_GRUVBOX_DARK_PALETTE,
+        AppTheme::GruvboxLight => &MODERN_GRUVBOX_LIGHT_PALETTE,
         AppTheme::Nord => &MODERN_NORD_PALETTE,
+        AppTheme::NordLight => &MODERN_NORD_LIGHT_PALETTE,
         AppTheme::Dracula => &MODERN_DRACULA_PALETTE,
         AppTheme::ProperDark => &MODERN_PROPER_DARK_PALETTE,
+        AppTheme::SolarizedLight => &MODERN_SOLARIZED_LIGHT_PALETTE,
     }
 }

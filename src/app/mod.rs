@@ -190,6 +190,8 @@ impl KglanceApp {
         crate::core::config::AppConfig {
             ui: crate::core::config::UiConfig {
                 theme: Some(self.state.theme_setting.clone()),
+                theme_light: self.state.theme_light.name().to_string(),
+                theme_dark: self.state.theme_dark.name().to_string(),
                 font_size: self.state.font_size,
                 font_family: self.state.font_family.clone(),
                 font_family_mono: self.state.font_family_mono.clone(),
@@ -296,7 +298,19 @@ impl KglanceApp {
         let config = preloaded_config
             .unwrap_or_else(|| crate::core::config::ConfigManager::load_from_path(&config_path));
         let theme_setting = crate::core::config::ConfigManager::get_theme_setting(&config);
-        let app_theme = crate::core::config::ConfigManager::resolve_theme(&theme_setting);
+        let theme_light = crate::core::config::ConfigManager::resolve_theme(&config.ui.theme_light);
+        let theme_dark = crate::core::config::ConfigManager::resolve_theme(&config.ui.theme_dark);
+        let system_dark = if crate::core::config::is_auto_theme(&theme_setting) {
+            crate::core::system_theme::detect_dark().unwrap_or(true)
+        } else {
+            true
+        };
+        let app_theme = crate::core::config::ConfigManager::resolve_active_theme(
+            &theme_setting,
+            theme_light,
+            theme_dark,
+            system_dark,
+        );
         let read_positions_path = crate::core::read_positions::ReadPositions::file_path();
         let read_positions = crate::core::ReadPositions::load_from_path(&read_positions_path);
         let window_state_path = crate::core::window_state::file_path();
@@ -307,6 +321,9 @@ impl KglanceApp {
         let mut state = KglanceState {
             app_theme,
             theme_setting,
+            theme_light,
+            theme_dark,
+            system_dark,
             font_size: config.ui.font_size,
             default_font_size: config.ui.font_size,
             font_family: config.ui.font_family.clone(),
@@ -1684,7 +1701,15 @@ impl KglanceApp {
             crate::dbus::recipe_global_menu::GlobalMenuRecipe::new(self.menu_action_rx.clone()),
         );
 
+        let system_theme_sub = if self.state.is_auto_theme() {
+            Subscription::run(crate::core::system_theme::color_scheme_changes)
+                .map(|dark| crate::app::messages::SystemMsg::SystemColorScheme(dark).into())
+        } else {
+            Subscription::none()
+        };
+
         Subscription::batch(vec![
+            system_theme_sub,
             dbus_sub,
             event_sub,
             resize_sub,

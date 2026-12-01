@@ -133,6 +133,13 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 }
                 iced::Task::none()
             }
+            crate::app::messages::SystemMsg::SystemColorScheme(dark) => {
+                app.state.system_dark = dark;
+                if app.state.is_auto_theme() {
+                    crate::app::update::misc::apply_resolved_theme(app);
+                }
+                iced::Task::none()
+            }
             crate::app::messages::SystemMsg::ReadPositionsTick => {
                 if app.state.read_positions_dirty {
                     let _ = app.save_read_positions();

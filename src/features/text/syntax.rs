@@ -111,7 +111,7 @@ fn create_custom_syntect_theme(def: &ThemePaletteDef) -> syntect::highlighting::
     }
 }
 
-const CUSTOM_THEME_DEFS: [ThemePaletteDef; 9] = [
+const CUSTOM_THEME_DEFS: [ThemePaletteDef; 13] = [
     // 1. Dark (Base16 Eighties tuned)
     ThemePaletteDef {
         name: "dark",
@@ -274,6 +274,78 @@ const CUSTOM_THEME_DEFS: [ThemePaletteDef; 9] = [
         property: (122, 162, 247),
         punctuation: (150, 151, 152),
     },
+    // 10. Tokyo Night Day
+    ThemePaletteDef {
+        name: "tokyo-night-day",
+        bg: (225, 226, 231),
+        fg: (55, 96, 191),
+        comment: (132, 140, 181),
+        string: (88, 117, 57),
+        keyword: (152, 84, 241),
+        storage: (120, 71, 189),
+        modifier: (152, 84, 241),
+        function: (46, 125, 233),
+        type_name: (24, 128, 146),
+        number: (177, 92, 0),
+        tag: (245, 42, 101),
+        operator: (0, 106, 131),
+        property: (0, 113, 151),
+        punctuation: (97, 114, 176),
+    },
+    // 11. Gruvbox Light
+    ThemePaletteDef {
+        name: "gruvbox-light",
+        bg: (251, 241, 199),
+        fg: (60, 56, 54),
+        comment: (146, 131, 116),
+        string: (121, 116, 14),
+        keyword: (157, 0, 6),
+        storage: (175, 58, 3),
+        modifier: (143, 63, 113),
+        function: (121, 116, 14),
+        type_name: (181, 118, 20),
+        number: (143, 63, 113),
+        tag: (157, 0, 6),
+        operator: (66, 123, 88),
+        property: (7, 102, 120),
+        punctuation: (102, 92, 84),
+    },
+    // 12. Nord Light
+    ThemePaletteDef {
+        name: "nord-light",
+        bg: (236, 239, 244),
+        fg: (46, 52, 64),
+        comment: (124, 135, 156),
+        string: (95, 127, 69),
+        keyword: (94, 129, 172),
+        storage: (94, 129, 172),
+        modifier: (94, 129, 172),
+        function: (59, 122, 138),
+        type_name: (68, 110, 130),
+        number: (154, 107, 147),
+        tag: (191, 97, 106),
+        operator: (94, 129, 172),
+        property: (76, 86, 106),
+        punctuation: (76, 86, 106),
+    },
+    // 13. Solarized Light
+    ThemePaletteDef {
+        name: "solarized-light",
+        bg: (253, 246, 227),
+        fg: (88, 110, 117),
+        comment: (147, 161, 161),
+        string: (42, 161, 152),
+        keyword: (133, 153, 0),
+        storage: (38, 139, 210),
+        modifier: (133, 153, 0),
+        function: (38, 139, 210),
+        type_name: (181, 137, 0),
+        number: (211, 54, 130),
+        tag: (220, 50, 47),
+        operator: (133, 153, 0),
+        property: (38, 139, 210),
+        punctuation: (101, 123, 131),
+    },
 ];
 
 /// Global theme set lazily initialized once with customized palettes.
@@ -420,19 +492,7 @@ mod tests {
     #[test]
     fn test_all_app_themes_have_syntect_themes() {
         let ts = global_theme_set();
-        let all_themes = [
-            crate::ui::theme::AppTheme::Dark,
-            crate::ui::theme::AppTheme::Light,
-            crate::ui::theme::AppTheme::CatppuccinMocha,
-            crate::ui::theme::AppTheme::CatppuccinLatte,
-            crate::ui::theme::AppTheme::TokyoNight,
-            crate::ui::theme::AppTheme::GruvboxDark,
-            crate::ui::theme::AppTheme::Nord,
-            crate::ui::theme::AppTheme::Dracula,
-            crate::ui::theme::AppTheme::ProperDark,
-        ];
-
-        for theme in all_themes {
+        for theme in crate::ui::theme::AppTheme::ALL {
             let syn_name = theme.syntect_theme();
             assert!(
                 ts.themes.contains_key(syn_name),

@@ -144,6 +144,11 @@ pub struct KglanceState {
 
     pub app_theme: crate::ui::theme::AppTheme,
     pub theme_setting: String,
+    /// Themes used while `theme_setting` is `"auto"`.
+    pub theme_light: crate::ui::theme::AppTheme,
+    pub theme_dark: crate::ui::theme::AppTheme,
+    /// Last known system colour scheme.
+    pub system_dark: bool,
 
     pub toasts: Vec<ToastInfo>,
     pub next_toast_id: u64,
@@ -242,6 +247,9 @@ impl Default for KglanceState {
             window_min_size: Size::new(800.0, 600.0),
             app_theme: crate::ui::theme::AppTheme::Dark,
             theme_setting: "dark".to_string(),
+            theme_light: crate::ui::theme::AppTheme::Light,
+            theme_dark: crate::ui::theme::AppTheme::Dark,
+            system_dark: true,
             toasts: Vec::new(),
             next_toast_id: 0,
             mermaid_renderer: crate::core::config::MermaidRenderer::default(),
@@ -274,6 +282,20 @@ impl Default for KglanceState {
 }
 
 impl KglanceState {
+    /// The concrete theme for the current setting and system colour scheme.
+    pub fn resolve_app_theme(&self) -> crate::ui::theme::AppTheme {
+        crate::core::config::ConfigManager::resolve_active_theme(
+            &self.theme_setting,
+            self.theme_light,
+            self.theme_dark,
+            self.system_dark,
+        )
+    }
+
+    pub fn is_auto_theme(&self) -> bool {
+        crate::core::config::is_auto_theme(&self.theme_setting)
+    }
+
     pub fn for_each_text_state_mut(&mut self, mut f: impl FnMut(&mut TextState)) {
         f(&mut self.text);
         f(&mut self.json.raw_text);

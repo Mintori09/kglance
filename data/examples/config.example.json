@@ -1,6 +1,8 @@
 {
   "ui": {
-    "theme": "Dark",
+    "theme": "auto",
+    "theme_light": "light",
+    "theme_dark": "dark",
     "font_size": 14.0,
     "default_width": 1024,
     "default_height": 768,

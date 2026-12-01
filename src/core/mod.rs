@@ -14,6 +14,7 @@ pub mod preview;
 pub mod read_positions;
 pub mod scroll;
 pub mod selection_action;
+pub mod system_theme;
 pub mod trash;
 pub mod types;
 pub mod utils;
