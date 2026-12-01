@@ -95,10 +95,7 @@ pub fn settings_page<'a>(ctx: SettingsPageContext<'a, '_>) -> Element<'a, Messag
                 .align_x(iced::alignment::Horizontal::Center),
         )
         .on_press(Message::Settings(SettingsMsg::TabChanged(tab)))
-        .style({
-            let theme_clone = ctx.theme.clone();
-            move |_, status| default_row_button(&theme_clone, status, is_selected)
-        })
+        .style(move |t, status| default_row_button(t, status, is_selected))
         .padding([spacing::S, spacing::M])
         .width(iced::Length::Fill)
     };
@@ -164,9 +161,14 @@ pub fn settings_page<'a>(ctx: SettingsPageContext<'a, '_>) -> Element<'a, Messag
         .into()
 }
 
+static SYSTEM_FONTS_CACHE: OnceLock<Vec<String>> = OnceLock::new();
+
 pub fn get_system_fonts() -> &'static [String] {
-    static CACHE: OnceLock<Vec<String>> = OnceLock::new();
-    CACHE.get_or_init(|| {
+    SYSTEM_FONTS_CACHE.get().map(Vec::as_slice).unwrap_or(&[])
+}
+
+pub fn load_system_fonts() {
+    let _ = SYSTEM_FONTS_CACHE.get_or_init(|| {
         let output = Command::new("fc-match")
             .args(["-a", "-f", "%{family}\n"])
             .output();
@@ -187,5 +189,5 @@ pub fn get_system_fonts() -> &'static [String] {
             }
             _ => vec!["Sans-Serif".to_string()],
         }
-    })
+    });
 }

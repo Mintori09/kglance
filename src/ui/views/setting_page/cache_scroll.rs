@@ -34,7 +34,6 @@ pub fn cache_scroll_tab<'a>(
     main_font: Font,
 ) -> Element<'a, Message> {
     let base_colors = BaseColors::palette(theme);
-    let theme_clone = theme.clone();
 
     // --- CARD 1: STORAGE & MEMORY CACHE ---
     let mem_mb = cache_config.max_memory_mb;
@@ -46,10 +45,7 @@ pub fn cache_scroll_tab<'a>(
         )
         .step(STEP_MEMORY_MB as f32)
         .width(SLIDER_WIDTH)
-        .style({
-            let theme = theme.clone();
-            move |_, status| default_slider(&theme, status)
-        }),
+        .style(default_slider),
         text(format!("{mem_mb} MB"))
             .size(typography::CAPTION)
             .font(main_font)
@@ -80,10 +76,7 @@ pub fn cache_scroll_tab<'a>(
         )
         .step(STEP_DISK_MB as f32)
         .width(SLIDER_WIDTH)
-        .style({
-            let theme = theme.clone();
-            move |_, status| default_slider(&theme, status)
-        }),
+        .style(default_slider),
         text(format!("{disk_mb} MB"))
             .size(typography::CAPTION)
             .font(main_font)
@@ -124,7 +117,7 @@ pub fn cache_scroll_tab<'a>(
     // --- CARD 2: SMOOTH SCROLLING PHYSICS ---
     let smooth_cb = toggler(scroll_config.smooth_scroll_enabled)
         .on_toggle(|enabled| Message::Settings(SettingsMsg::SmoothScrollChanged(enabled)))
-        .style(move |_, status| default_toggler(&theme_clone, status));
+        .style(default_toggler);
 
     let smooth_row = build_setting_row(
         "Kinetic smooth scrolling",
@@ -142,10 +135,7 @@ pub fn cache_scroll_tab<'a>(
         })
         .step(STEP_FRICTION)
         .width(SLIDER_WIDTH)
-        .style({
-            let theme = theme.clone();
-            move |_, status| default_slider(&theme, status)
-        }),
+        .style(default_slider),
         text(format!("{friction:.1}"))
             .size(typography::CAPTION)
             .font(main_font)
@@ -174,10 +164,7 @@ pub fn cache_scroll_tab<'a>(
         })
         .step(STEP_SPRING)
         .width(SLIDER_WIDTH)
-        .style({
-            let theme = theme.clone();
-            move |_, status| default_slider(&theme, status)
-        }),
+        .style(default_slider),
         text(format!("{spring:.0}"))
             .size(typography::CAPTION)
             .font(main_font)
