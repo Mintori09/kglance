@@ -1,0 +1,6 @@
+{
+  "name": "kglance-e2e",
+  "version": 1,
+  "items": ["alpha", "beta", "gamma"],
+  "enabled": true
+}
