@@ -278,9 +278,12 @@ fn clean_subtitle_tags(raw: &str) -> String {
 }
 
 /// Find active subtitle entry matching the current position timestamp.
+/// Uses binary search (`O(log n)`) assuming entries are ordered by `start_secs`,
+/// checking a small backward window for overlapping cues.
 pub fn find_active_subtitle(entries: &[SubtitleEntry], position: f64) -> Option<&str> {
-    for entry in entries {
-        if position >= entry.start_secs && position <= entry.end_secs {
+    let idx = entries.partition_point(|entry| entry.start_secs <= position);
+    for entry in entries[..idx].iter().rev().take(8) {
+        if position <= entry.end_secs {
             return Some(&entry.text);
         }
     }
