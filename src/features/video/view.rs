@@ -74,11 +74,7 @@ pub fn view_media<'a>(
     }
     layers.push(controls_layer);
 
-    container(stack(layers))
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .padding(0)
-        .into()
+    stack(layers).width(Length::Fill).height(Length::Fill).into()
 }
 
 fn render_media_display<'a>(
@@ -226,17 +222,14 @@ fn render_bottom_controls_layer<'a>(state: &'a MediaState) -> Element<'a, Messag
             .into()
     };
 
-    let bottom_hover_area = mouse_area(
-        container(bottom_content)
-            .width(Length::Fill)
-            .height(Length::Fixed(BOTTOM_TRIGGER_ZONE_HEIGHT)),
-    )
-    .on_enter(crate::app::messages::MediaMsg::MouseEnter.into())
-    .on_exit(crate::app::messages::MediaMsg::MouseLeave.into());
+    let bottom_hover_area = mouse_area(bottom_content)
+        .on_enter(crate::app::messages::MediaMsg::MouseEnter.into())
+        .on_exit(crate::app::messages::MediaMsg::MouseLeave.into());
 
-    column![Space::new().height(Length::Fill), bottom_hover_area,]
+    container(bottom_hover_area)
         .width(Length::Fill)
         .height(Length::Fill)
+        .align_y(iced::alignment::Vertical::Bottom)
         .into()
 }
 
