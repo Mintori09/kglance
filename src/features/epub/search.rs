@@ -1,4 +1,5 @@
-use crate::parsers::markdown::Block;
+use crate::parsers::markdown::{Block, Inline};
+use std::borrow::Cow;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EpubSearchMatch {
@@ -117,6 +118,54 @@ pub fn create_search_snippet(text: &str, match_start: usize, match_len: usize) -
 
 pub const MAX_SEARCH_RESULTS: usize = 200;
 
+fn block_to_searchable_text_cow(block: &Block) -> Cow<'_, str> {
+    match block {
+        Block::Heading { content, .. } | Block::Paragraph(content) => {
+            if let [Inline::Text(t)] = content.as_slice()
+                && !t.contains('<')
+            {
+                return Cow::Borrowed(t.as_str());
+            }
+            Cow::Owned(crate::parsers::markdown::flatten_inlines_visual(content))
+        }
+        Block::CodeBlock { code, .. } | Block::Math(code) => Cow::Borrowed(code.as_str()),
+        _ => Cow::Owned(block_to_searchable_text(block)),
+    }
+}
+
+#[inline]
+fn find_ignore_ascii_case(haystack: &str, needle_lower: &str) -> Option<usize> {
+    let h = haystack.as_bytes();
+    let n = needle_lower.as_bytes();
+    if n.is_empty() {
+        return Some(0);
+    }
+    if h.len() < n.len() {
+        return None;
+    }
+    let first_l = n[0];
+    let first_u = first_l.to_ascii_uppercase();
+    let limit = h.len() - n.len();
+    let mut pos = 0;
+
+    while pos <= limit {
+        let found = if first_l == first_u {
+            memchr::memchr(first_l, &h[pos..=limit])
+        } else {
+            memchr::memchr2(first_l, first_u, &h[pos..=limit])
+        };
+        let Some(offset) = found else {
+            return None;
+        };
+        let idx = pos + offset;
+        if h[idx..idx + n.len()].eq_ignore_ascii_case(n) {
+            return Some(idx);
+        }
+        pos = idx + 1;
+    }
+    None
+}
+
 /// Searches all chapters in parallel (or single thread if small) and produces matching snippets.
 pub fn search_epub_chapters(
     chapters: &[crate::core::types::EpubChapterInfo],
@@ -127,12 +176,42 @@ pub fn search_epub_chapters(
         return Vec::new();
     }
 
+    let q_is_ascii = q.is_ascii();
     let mut all_matches = Vec::new();
 
     for (ch_idx, chapter) in chapters.iter().enumerate() {
         for (b_idx, block) in chapter.blocks.iter().enumerate() {
-            let text = block_to_searchable_text(block);
+            let text = block_to_searchable_text_cow(block);
             if text.is_empty() {
+                continue;
+            }
+
+            if text.is_ascii() {
+                if !q_is_ascii || text.len() < q.len() {
+                    continue;
+                }
+                let mut search_from = 0;
+                while let Some(found_idx) = find_ignore_ascii_case(&text[search_from..], &q) {
+                    let abs_match_byte = search_from + found_idx;
+                    let (snippet, relative_offset) =
+                        create_search_snippet(&text, abs_match_byte, q.len());
+
+                    all_matches.push(EpubSearchMatch {
+                        chapter_index: ch_idx,
+                        block_index: b_idx,
+                        snippet,
+                        match_char_offset: relative_offset,
+                    });
+
+                    if all_matches.len() >= MAX_SEARCH_RESULTS {
+                        return all_matches;
+                    }
+
+                    search_from = abs_match_byte + q.len();
+                    if search_from >= text.len() {
+                        break;
+                    }
+                }
                 continue;
             }
 
