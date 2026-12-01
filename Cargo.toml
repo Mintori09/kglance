@@ -260,3 +260,5 @@ incremental = false
 
 [patch.crates-io]
 iced_winit = { path = "vendor/iced_winit" }
+# Backports the mixed-font ASCII word fix from upstream cosmic-text (iced 0.14 pins 0.15).
+cosmic-text = { path = "vendor/cosmic-text" }
