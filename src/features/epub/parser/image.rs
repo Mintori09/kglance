@@ -146,8 +146,7 @@ pub fn extract_selective_images<R: Read + Seek>(
 
     for name in file_names {
         let filename_slice = name.rsplit_once('/').map_or(name.as_str(), |(_, f)| f);
-        let matches_target =
-            target_names.contains(&name) || target_names.contains(filename_slice);
+        let matches_target = target_names.contains(&name) || target_names.contains(filename_slice);
         let matches_cover = !matches_target && is_potential_cover_image(&name, found_cover);
 
         if (matches_target || matches_cover)
