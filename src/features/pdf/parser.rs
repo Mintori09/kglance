@@ -275,10 +275,29 @@ pub fn render_pdf_pages_batch(
     path: &Path,
     pages: &[usize],
 ) -> Vec<(usize, Result<PageData, ParseError>)> {
-    render_pdf_pages_batch_with_text(path, pages)
-        .into_iter()
-        .map(|(idx, res, _)| (idx, res))
-        .collect()
+    if pages.is_empty() {
+        return Vec::new();
+    }
+    let resolved = resolve_document_path(path);
+    let doc = match Document::open(resolved.as_ref()) {
+        Ok(d) => d,
+        Err(e) => {
+            return pages
+                .iter()
+                .map(|&p| (p, Err(ParseError::ParseFailed(e.to_string()))))
+                .collect();
+        }
+    };
+    let res: Vec<_> = pages
+        .iter()
+        .map(|&page_index| {
+            let res = render_page(&doc, page_index as i32)
+                .map_err(|e| ParseError::ParseFailed(e.to_string()));
+            (page_index, res)
+        })
+        .collect();
+    empty_mupdf_store();
+    res
 }
 
 pub fn render_pdf_pages_batch_at_dpi(
