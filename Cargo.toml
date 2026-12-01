@@ -258,6 +258,13 @@ codegen-units = 1
 panic = "abort"
 incremental = false
 
+[profile.release-fast]
+inherits = "release"
+opt-level = 2
+lto = "off"
+codegen-units = 16
+incremental = true
+
 [patch.crates-io]
 iced_winit = { path = "vendor/iced_winit" }
 # Backports the mixed-font ASCII word fix from upstream cosmic-text (iced 0.14 pins 0.15).

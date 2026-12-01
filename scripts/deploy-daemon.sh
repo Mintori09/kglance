@@ -5,12 +5,12 @@ sudo -v
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-TARGET_RELEASE="$PROJECT_ROOT/target/release/kglance"
+TARGET_RELEASE="$PROJECT_ROOT/target/release-fast/kglance"
 INSTALL_DEST="/usr/bin/kglance"
 
-echo "==> Building kglance (release mode)..."
+echo "==> Building kglance (release-fast mode)..."
 cd "$PROJECT_ROOT"
-just release
+just release-fast
 
 if [ ! -f "$TARGET_RELEASE" ]; then
     echo "Error: Release binary not found at $TARGET_RELEASE" >&2

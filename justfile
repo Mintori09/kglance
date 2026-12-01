@@ -59,6 +59,11 @@ release:
     -cargo sweep -m 25GB
     -notify-send "Build successfully!"
 
+release-fast:
+    cargo build --profile release-fast
+    -cargo sweep -m 25GB
+    -notify-send "Build successfully!"
+
 deploy:
     ./scripts/deploy-daemon.sh
 
