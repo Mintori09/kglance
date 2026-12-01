@@ -688,7 +688,7 @@ fn build_lazy_chapters_from_ncx<R: Read + Seek>(
         };
 
         let title = if let Some(ref html) = html_opt {
-            extract_chapter_title_from_html(&html, book_title)
+            extract_chapter_title_from_html(html, book_title)
                 .filter(|t| {
                     let lower = t.to_ascii_lowercase();
                     !item_path.to_ascii_lowercase().contains("cover")

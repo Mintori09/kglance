@@ -225,9 +225,7 @@ fn find_ignore_ascii_case(haystack: &str, needle_lower: &str) -> Option<usize> {
         } else {
             memchr::memchr2(first_l, first_u, &h[pos..=limit])
         };
-        let Some(offset) = found else {
-            return None;
-        };
+        let offset = found?;
         let idx = pos + offset;
         if h[idx..idx + n.len()].eq_ignore_ascii_case(n) {
             return Some(idx);
