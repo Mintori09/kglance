@@ -65,12 +65,16 @@ pub fn view_media<'a>(
     _wf_height: u32,
 ) -> Element<'a, Message> {
     let media_display = render_media_display(state, data, video);
-    let subtitles_layer = render_subtitles_overlay(state);
     let controls_layer = render_bottom_controls_layer(state);
 
-    let content = stack(vec![media_display, subtitles_layer, controls_layer]);
+    let mut layers = Vec::with_capacity(3);
+    layers.push(media_display);
+    if let Some(subtitles_layer) = render_subtitles_overlay(state) {
+        layers.push(subtitles_layer);
+    }
+    layers.push(controls_layer);
 
-    container(content)
+    container(stack(layers))
         .width(Length::Fill)
         .height(Length::Fill)
         .padding(0)
@@ -148,33 +152,22 @@ fn render_placeholder_text<'a>(_metadata: &str) -> Element<'a, Message> {
         .into()
 }
 
-fn render_subtitles_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
+fn render_subtitles_overlay<'a>(state: &'a MediaState) -> Option<Element<'a, Message>> {
     if !state.subtitles_enabled {
-        return Space::new()
-            .width(Length::Shrink)
-            .height(Length::Shrink)
-            .into();
+        return None;
     }
 
-    let Some(ref sub_text) = state.current_subtitle_text else {
-        return Space::new()
-            .width(Length::Shrink)
-            .height(Length::Shrink)
-            .into();
-    };
-
+    let sub_text = state.current_subtitle_text.as_deref()?;
     if sub_text.is_empty() {
-        return Space::new()
-            .width(Length::Shrink)
-            .height(Length::Shrink)
-            .into();
+        return None;
     }
 
-    // Place subtitle slightly higher if controls are showing to avoid overlap
-    let bottom_margin = if state.show_controls { 85.0 } else { 35.0 };
+    let controls_visible = state.show_controls || !state.playing || state.video_ended;
+    // Place subtitle above the floating controls pill when controls are visible
+    let bottom_margin = if controls_visible { 116.0 } else { 35.0 };
 
     let sub_box = container(
-        text(sub_text.as_str())
+        text(sub_text)
             .size(typography::TITLE)
             .align_x(iced::alignment::Horizontal::Center)
             .style(|theme: &iced::Theme| {
@@ -206,26 +199,25 @@ fn render_subtitles_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
     })
     .max_width(720.0);
 
-    container(
-        column![Space::new().height(Length::Fill), sub_box]
+    Some(
+        container(sub_box)
             .width(Length::Fill)
             .height(Length::Fill)
-            .align_x(Alignment::Center),
+            .padding(Padding {
+                top: 0.0,
+                right: spacing::XL,
+                bottom: bottom_margin,
+                left: spacing::XL,
+            })
+            .align_x(Alignment::Center)
+            .align_y(iced::alignment::Vertical::Bottom)
+            .into(),
     )
-    .width(Length::Fill)
-    .height(Length::Fill)
-    .padding(Padding {
-        top: 0.0,
-        right: spacing::XL,
-        bottom: bottom_margin,
-        left: spacing::XL,
-    })
-    .center_x(Length::Fill)
-    .into()
 }
 
 fn render_bottom_controls_layer<'a>(state: &'a MediaState) -> Element<'a, Message> {
-    let bottom_content: Element<'a, Message> = if state.show_controls {
+    let controls_visible = state.show_controls || !state.playing || state.video_ended;
+    let bottom_content: Element<'a, Message> = if controls_visible {
         render_controls_overlay(state)
     } else {
         Space::new()
