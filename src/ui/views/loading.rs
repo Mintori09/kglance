@@ -31,13 +31,13 @@ pub fn view_loading<'a>(
 
     let display_name = Path::new(file_name)
         .file_name()
-        .map(|n| n.to_string_lossy().into_owned())
-        .unwrap_or_else(|| file_name.to_string());
+        .map(|n| n.to_string_lossy())
+        .unwrap_or(std::borrow::Cow::Borrowed(file_name));
 
-    let label = if display_name.is_empty() {
-        "Loading preview...".to_string()
+    let label: std::borrow::Cow<'_, str> = if display_name.is_empty() {
+        "Loading preview...".into()
     } else {
-        format!("Loading \"{display_name}\"...")
+        format!("Loading \"{display_name}\"...").into()
     };
 
     let content = column![
