@@ -5,10 +5,16 @@
 
 use iced::Color;
 
-use super::palette::{DARK, LIGHT, ModernPalette};
+use super::palette::{
+    CATPPUCCIN_LATTE, CATPPUCCIN_MOCHA, DARK, DRACULA, GRUVBOX_DARK, LIGHT, ModernPalette, NORD,
+    PROPER_DARK, TOKYO_NIGHT,
+};
+use crate::ui::theme::AppTheme;
 use crate::ui::theme::color::{
-    AlertColors, AudioColors, BaseColors, ColorPalette, JsonColors, MarkdownColors, OverlayColors,
-    RoleColors, SidebarColors, SymbolColors,
+    AlertColors, AudioColors, BaseColors, CATPPUCCIN_LATTE_PALETTE, CATPPUCCIN_MOCHA_PALETTE,
+    ColorPalette, DRACULA_PALETTE, GRUVBOX_DARK_PALETTE, JsonColors, MarkdownColors, NORD_PALETTE,
+    OverlayColors, PROPER_DARK_PALETTE, RoleColors, SidebarColors, SymbolColors,
+    TOKYO_NIGHT_PALETTE,
 };
 
 const fn base(t: &ModernPalette, classic: BaseColors) -> BaseColors {
@@ -78,3 +84,40 @@ pub static MODERN_DARK_PALETTE: ColorPalette = ColorPalette {
     audio: AudioColors::DARK,
     overlay: OverlayColors::DARK,
 };
+
+const fn modern_color_palette(t: &ModernPalette, classic: ColorPalette) -> ColorPalette {
+    ColorPalette {
+        base: base(t, classic.base),
+        roles: roles(t, classic.roles),
+        markdown: markdown(t, classic.markdown),
+        ..classic
+    }
+}
+
+pub static MODERN_CATPPUCCIN_MOCHA_PALETTE: ColorPalette =
+    modern_color_palette(&CATPPUCCIN_MOCHA, CATPPUCCIN_MOCHA_PALETTE);
+pub static MODERN_CATPPUCCIN_LATTE_PALETTE: ColorPalette =
+    modern_color_palette(&CATPPUCCIN_LATTE, CATPPUCCIN_LATTE_PALETTE);
+pub static MODERN_TOKYO_NIGHT_PALETTE: ColorPalette =
+    modern_color_palette(&TOKYO_NIGHT, TOKYO_NIGHT_PALETTE);
+pub static MODERN_GRUVBOX_DARK_PALETTE: ColorPalette =
+    modern_color_palette(&GRUVBOX_DARK, GRUVBOX_DARK_PALETTE);
+pub static MODERN_NORD_PALETTE: ColorPalette = modern_color_palette(&NORD, NORD_PALETTE);
+pub static MODERN_DRACULA_PALETTE: ColorPalette = modern_color_palette(&DRACULA, DRACULA_PALETTE);
+pub static MODERN_PROPER_DARK_PALETTE: ColorPalette =
+    modern_color_palette(&PROPER_DARK, PROPER_DARK_PALETTE);
+
+/// Returns the full [`ColorPalette`] for the given [`AppTheme`] in Modern style.
+pub const fn color_palette_for(theme: AppTheme) -> &'static ColorPalette {
+    match theme {
+        AppTheme::Dark => &MODERN_DARK_PALETTE,
+        AppTheme::Light => &MODERN_LIGHT_PALETTE,
+        AppTheme::CatppuccinMocha => &MODERN_CATPPUCCIN_MOCHA_PALETTE,
+        AppTheme::CatppuccinLatte => &MODERN_CATPPUCCIN_LATTE_PALETTE,
+        AppTheme::TokyoNight => &MODERN_TOKYO_NIGHT_PALETTE,
+        AppTheme::GruvboxDark => &MODERN_GRUVBOX_DARK_PALETTE,
+        AppTheme::Nord => &MODERN_NORD_PALETTE,
+        AppTheme::Dracula => &MODERN_DRACULA_PALETTE,
+        AppTheme::ProperDark => &MODERN_PROPER_DARK_PALETTE,
+    }
+}

@@ -4,7 +4,8 @@ pub mod chrome;
 pub mod color_palette;
 pub mod palette;
 
-pub use palette::{ModernPalette, ModernTone};
+pub use color_palette::color_palette_for;
+pub use palette::{ModernPalette, ModernTone, palette_for};
 
 use crate::core::config::UiStyle;
 use crate::ui::theme::tokens::spacing;
@@ -18,7 +19,7 @@ pub const READER_MAX_WIDTH: f32 = 720.0 + 2.0 * spacing::XL;
 pub fn tokens_for(style: UiStyle, theme: AppTheme) -> Option<&'static ModernPalette> {
     match style {
         UiStyle::Classic => None,
-        UiStyle::Modern => Some(ModernTone::for_theme(theme).palette()),
+        UiStyle::Modern => Some(palette_for(theme)),
     }
 }
 
@@ -36,41 +37,49 @@ mod tests {
     use super::*;
 
     #[test]
-    fn tokens_follow_style_and_tone() {
+    fn tokens_follow_style_and_theme() {
         let tokens = |style, theme| tokens_for(style, theme).copied();
         assert_eq!(
             [
                 tokens(UiStyle::Classic, AppTheme::Light),
                 tokens(UiStyle::Modern, AppTheme::Light),
                 tokens(UiStyle::Modern, AppTheme::Nord),
+                tokens(UiStyle::Modern, AppTheme::CatppuccinLatte),
             ],
-            [None, Some(palette::LIGHT), Some(palette::DARK)]
+            [
+                None,
+                Some(palette::LIGHT),
+                Some(palette::NORD),
+                Some(palette::CATPPUCCIN_LATTE),
+            ]
         );
     }
 
     #[test]
-    fn modern_palette_maps_penpot_tokens() {
-        let t = &palette::LIGHT;
-        let p = ModernTone::Light.color_palette();
-        assert_eq!(
-            (
-                p.base.bg,
-                p.base.text,
-                p.base.text_dim,
-                p.base.border,
-                p.markdown.heading,
-                p.markdown.inline_code_bg,
-                p.roles.link,
-            ),
-            (
-                t.bg_canvas,
-                t.text_body,
-                t.text_muted,
-                t.border_hairline,
-                t.text_primary,
-                t.bg_code,
-                t.accent_link,
-            )
-        );
+    fn modern_palette_maps_tokens_for_every_theme() {
+        for theme in AppTheme::ALL {
+            let t = palette_for(theme);
+            let p = color_palette_for(theme);
+            assert_eq!(
+                (
+                    p.base.bg,
+                    p.base.text,
+                    p.base.text_dim,
+                    p.base.border,
+                    p.markdown.heading,
+                    p.markdown.inline_code_bg,
+                    p.roles.link,
+                ),
+                (
+                    t.bg_canvas,
+                    t.text_body,
+                    t.text_muted,
+                    t.border_hairline,
+                    t.text_primary,
+                    t.bg_code,
+                    t.accent_link,
+                )
+            );
+        }
     }
 }

@@ -1,6 +1,7 @@
 use iced::Color;
 
 use crate::ui::theme::AppTheme;
+use crate::ui::theme::color::primitive;
 
 /// Which of the two Modern colour tables applies to an [`AppTheme`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -147,6 +148,310 @@ pub const DARK: ModernPalette = ModernPalette {
     scrollbar_thumb: hex(0x3A414F),
     chip_bg: hex(0x1F242D),
     chip_active_bg: hex(0x2A303C),
+};
+
+/// Returns the Modern palette for the given [`AppTheme`].
+pub const fn palette_for(theme: AppTheme) -> &'static ModernPalette {
+    match theme {
+        AppTheme::Dark => &DARK,
+        AppTheme::Light => &LIGHT,
+        AppTheme::CatppuccinMocha => &CATPPUCCIN_MOCHA,
+        AppTheme::CatppuccinLatte => &CATPPUCCIN_LATTE,
+        AppTheme::TokyoNight => &TOKYO_NIGHT,
+        AppTheme::GruvboxDark => &GRUVBOX_DARK,
+        AppTheme::Nord => &NORD,
+        AppTheme::Dracula => &DRACULA,
+        AppTheme::ProperDark => &PROPER_DARK,
+    }
+}
+
+const fn mix(fg: Color, bg: Color, t: f32) -> Color {
+    Color {
+        r: bg.r + (fg.r - bg.r) * t,
+        g: bg.g + (fg.g - bg.g) * t,
+        b: bg.b + (fg.b - bg.b) * t,
+        a: 1.0,
+    }
+}
+
+const fn tinted_alert(accent: Color, title: Color, canvas: Color) -> AlertTone {
+    AlertTone {
+        accent,
+        title,
+        bg: mix(accent, canvas, 0.10),
+        border: mix(accent, canvas, 0.28),
+    }
+}
+
+struct AlertHues {
+    note: Color,
+    tip: Color,
+    important: Color,
+    warning: Color,
+    caution: Color,
+}
+
+const fn tinted_alerts(
+    canvas: Color,
+    hues: AlertHues,
+    title_mix: Color,
+    title_tint: f32,
+) -> ModernAlerts {
+    ModernAlerts {
+        note: tinted_alert(hues.note, mix(title_mix, hues.note, title_tint), canvas),
+        tip: tinted_alert(hues.tip, mix(title_mix, hues.tip, title_tint), canvas),
+        important: tinted_alert(
+            hues.important,
+            mix(title_mix, hues.important, title_tint),
+            canvas,
+        ),
+        warning: tinted_alert(
+            hues.warning,
+            mix(title_mix, hues.warning, title_tint),
+            canvas,
+        ),
+        caution: tinted_alert(
+            hues.caution,
+            mix(title_mix, hues.caution, title_tint),
+            canvas,
+        ),
+    }
+}
+
+pub const CATPPUCCIN_MOCHA: ModernPalette = ModernPalette {
+    bg_canvas: primitive::MOCHA_BASE,
+    bg_surface: primitive::MOCHA_MANTLE,
+    bg_code: primitive::MOCHA_SURFACE0,
+    border_hairline: primitive::MOCHA_SURFACE1,
+    text_primary: primitive::MOCHA_TEXT,
+    text_body: primitive::MOCHA_TEXT,
+    text_muted: primitive::MOCHA_SUBTEXT0,
+    accent_link: primitive::MOCHA_BLUE,
+    alerts: tinted_alerts(
+        primitive::MOCHA_BASE,
+        AlertHues {
+            note: primitive::MOCHA_BLUE,
+            tip: primitive::MOCHA_GREEN,
+            important: primitive::MOCHA_MAUVE,
+            warning: primitive::MOCHA_YELLOW,
+            caution: primitive::MOCHA_RED,
+        },
+        primitive::MOCHA_TEXT,
+        0.25,
+    ),
+    code_block_bg: primitive::MOCHA_MANTLE,
+    code_bar_bg: primitive::MOCHA_SURFACE0,
+    quote_bar: primitive::MOCHA_SURFACE1,
+    list_marker: primitive::MOCHA_SUBTEXT0,
+    task_done: primitive::MOCHA_GREEN,
+    task_border: primitive::MOCHA_SURFACE1,
+    scrollbar_thumb: primitive::MOCHA_SURFACE1,
+    chip_bg: primitive::MOCHA_SURFACE0,
+    chip_active_bg: primitive::MOCHA_SURFACE1,
+};
+
+pub const CATPPUCCIN_LATTE: ModernPalette = ModernPalette {
+    bg_canvas: primitive::LATTE_BASE,
+    bg_surface: primitive::LATTE_MANTLE,
+    bg_code: primitive::LATTE_SURFACE0,
+    border_hairline: primitive::LATTE_SURFACE1,
+    text_primary: primitive::LATTE_TEXT,
+    text_body: primitive::LATTE_TEXT,
+    text_muted: primitive::LATTE_SUBTEXT0,
+    accent_link: primitive::LATTE_BLUE,
+    alerts: tinted_alerts(
+        primitive::LATTE_BASE,
+        AlertHues {
+            note: primitive::LATTE_BLUE,
+            tip: primitive::LATTE_GREEN,
+            important: primitive::LATTE_LAVENDER,
+            warning: primitive::LATTE_YELLOW,
+            caution: primitive::LATTE_RED,
+        },
+        primitive::LATTE_TEXT,
+        0.20,
+    ),
+    code_block_bg: primitive::LATTE_MANTLE,
+    code_bar_bg: primitive::LATTE_SURFACE0,
+    quote_bar: primitive::LATTE_SURFACE1,
+    list_marker: primitive::LATTE_SUBTEXT0,
+    task_done: primitive::LATTE_GREEN,
+    task_border: primitive::LATTE_SURFACE1,
+    scrollbar_thumb: primitive::LATTE_SURFACE1,
+    chip_bg: primitive::LATTE_MANTLE,
+    chip_active_bg: primitive::LATTE_SURFACE0,
+};
+
+pub const TOKYO_NIGHT: ModernPalette = ModernPalette {
+    bg_canvas: primitive::TOKYO_BG,
+    bg_surface: primitive::TOKYO_SURFACE,
+    bg_code: primitive::TOKYO_SURFACE_RAISED,
+    border_hairline: primitive::TOKYO_BORDER,
+    text_primary: primitive::TOKYO_TEXT,
+    text_body: primitive::TOKYO_TEXT,
+    text_muted: primitive::TOKYO_TEXT_DIM,
+    accent_link: primitive::TOKYO_BLUE,
+    alerts: tinted_alerts(
+        primitive::TOKYO_BG,
+        AlertHues {
+            note: primitive::TOKYO_BLUE,
+            tip: primitive::TOKYO_GREEN,
+            important: primitive::TOKYO_PURPLE,
+            warning: primitive::TOKYO_YELLOW,
+            caution: primitive::TOKYO_RED,
+        },
+        primitive::TOKYO_TEXT,
+        0.25,
+    ),
+    code_block_bg: primitive::TOKYO_SURFACE,
+    code_bar_bg: primitive::TOKYO_SURFACE_RAISED,
+    quote_bar: primitive::TOKYO_BORDER,
+    list_marker: primitive::TOKYO_TEXT_DIM,
+    task_done: primitive::TOKYO_GREEN,
+    task_border: primitive::TOKYO_BORDER,
+    scrollbar_thumb: primitive::TOKYO_BORDER,
+    chip_bg: primitive::TOKYO_SURFACE,
+    chip_active_bg: primitive::TOKYO_SURFACE_RAISED,
+};
+
+pub const GRUVBOX_DARK: ModernPalette = ModernPalette {
+    bg_canvas: primitive::GRUVBOX_BG,
+    bg_surface: primitive::GRUVBOX_SURFACE,
+    bg_code: primitive::GRUVBOX_SURFACE_RAISED,
+    border_hairline: primitive::GRUVBOX_BORDER,
+    text_primary: primitive::GRUVBOX_TEXT,
+    text_body: primitive::GRUVBOX_TEXT,
+    text_muted: primitive::GRUVBOX_TEXT_DIM,
+    accent_link: primitive::GRUVBOX_AQUA,
+    alerts: tinted_alerts(
+        primitive::GRUVBOX_BG,
+        AlertHues {
+            note: primitive::GRUVBOX_AQUA,
+            tip: primitive::GRUVBOX_GREEN,
+            important: primitive::GRUVBOX_PURPLE,
+            warning: primitive::GRUVBOX_YELLOW,
+            caution: primitive::GRUVBOX_RED,
+        },
+        primitive::GRUVBOX_TEXT,
+        0.25,
+    ),
+    code_block_bg: primitive::GRUVBOX_SURFACE,
+    code_bar_bg: primitive::GRUVBOX_SURFACE_RAISED,
+    quote_bar: primitive::GRUVBOX_BORDER,
+    list_marker: primitive::GRUVBOX_TEXT_DIM,
+    task_done: primitive::GRUVBOX_GREEN,
+    task_border: primitive::GRUVBOX_BORDER,
+    scrollbar_thumb: primitive::GRUVBOX_BORDER,
+    chip_bg: primitive::GRUVBOX_SURFACE,
+    chip_active_bg: primitive::GRUVBOX_SURFACE_RAISED,
+};
+
+pub const NORD: ModernPalette = ModernPalette {
+    bg_canvas: primitive::NORD0,
+    bg_surface: primitive::NORD1,
+    bg_code: primitive::NORD2,
+    border_hairline: primitive::NORD3,
+    text_primary: primitive::NORD4,
+    text_body: primitive::NORD4,
+    text_muted: primitive::NORD_TEXT_DIM,
+    accent_link: primitive::NORD8,
+    alerts: tinted_alerts(
+        primitive::NORD0,
+        AlertHues {
+            note: primitive::NORD8,
+            tip: primitive::NORD14,
+            important: primitive::NORD15,
+            warning: primitive::NORD13,
+            caution: primitive::NORD11,
+        },
+        primitive::NORD4,
+        0.25,
+    ),
+    code_block_bg: primitive::NORD1,
+    code_bar_bg: primitive::NORD2,
+    quote_bar: primitive::NORD3,
+    list_marker: primitive::NORD_TEXT_DIM,
+    task_done: primitive::NORD14,
+    task_border: primitive::NORD3,
+    scrollbar_thumb: primitive::NORD3,
+    chip_bg: primitive::NORD1,
+    chip_active_bg: primitive::NORD2,
+};
+
+pub const DRACULA: ModernPalette = ModernPalette {
+    bg_canvas: primitive::DRACULA_BG,
+    bg_surface: primitive::DRACULA_SURFACE,
+    bg_code: primitive::DRACULA_SURFACE_RAISED,
+    border_hairline: primitive::DRACULA_BORDER,
+    text_primary: primitive::DRACULA_TEXT,
+    text_body: primitive::DRACULA_TEXT,
+    text_muted: primitive::DRACULA_TEXT_DIM,
+    accent_link: primitive::DRACULA_CYAN,
+    alerts: tinted_alerts(
+        primitive::DRACULA_BG,
+        AlertHues {
+            note: primitive::DRACULA_CYAN,
+            tip: primitive::DRACULA_GREEN,
+            important: primitive::DRACULA_PURPLE,
+            warning: primitive::DRACULA_YELLOW,
+            caution: primitive::DRACULA_RED,
+        },
+        primitive::DRACULA_TEXT,
+        0.25,
+    ),
+    code_block_bg: primitive::DRACULA_SURFACE,
+    code_bar_bg: primitive::DRACULA_SURFACE_RAISED,
+    quote_bar: primitive::DRACULA_BORDER,
+    list_marker: primitive::DRACULA_TEXT_DIM,
+    task_done: primitive::DRACULA_GREEN,
+    task_border: primitive::DRACULA_BORDER,
+    scrollbar_thumb: primitive::DRACULA_BORDER,
+    chip_bg: primitive::DRACULA_SURFACE,
+    chip_active_bg: primitive::DRACULA_SURFACE_RAISED,
+};
+
+pub const PROPER_DARK: ModernPalette = ModernPalette {
+    bg_canvas: primitive::PROPER_DARK_BG,
+    bg_surface: primitive::PROPER_DARK_SURFACE,
+    bg_code: primitive::PROPER_DARK_SURFACE_RAISED,
+    border_hairline: primitive::PROPER_DARK_BORDER,
+    text_primary: primitive::PROPER_DARK_TEXT,
+    text_body: primitive::PROPER_DARK_TEXT,
+    text_muted: primitive::PROPER_DARK_TEXT_DIM,
+    accent_link: primitive::PROPER_DARK_LAVENDER,
+    alerts: tinted_alerts(
+        primitive::PROPER_DARK_BG,
+        AlertHues {
+            note: primitive::PROPER_DARK_BLUE,
+            tip: primitive::PROPER_DARK_GREEN,
+            important: primitive::PROPER_DARK_LAVENDER,
+            warning: primitive::PROPER_DARK_AMBER,
+            caution: primitive::PROPER_DARK_RED,
+        },
+        primitive::PROPER_DARK_TEXT,
+        0.25,
+    ),
+    code_block_bg: primitive::PROPER_DARK_SURFACE,
+    code_bar_bg: primitive::PROPER_DARK_SURFACE_RAISED,
+    quote_bar: mix(
+        primitive::PROPER_DARK_TEXT_DIM,
+        primitive::PROPER_DARK_BG,
+        0.35,
+    ),
+    list_marker: primitive::PROPER_DARK_TEXT_DIM,
+    task_done: primitive::PROPER_DARK_GREEN,
+    task_border: mix(
+        primitive::PROPER_DARK_TEXT_DIM,
+        primitive::PROPER_DARK_BG,
+        0.45,
+    ),
+    scrollbar_thumb: mix(
+        primitive::PROPER_DARK_TEXT_DIM,
+        primitive::PROPER_DARK_BG,
+        0.35,
+    ),
+    chip_bg: primitive::PROPER_DARK_SURFACE,
+    chip_active_bg: primitive::PROPER_DARK_SURFACE_RAISED,
 };
 
 #[cfg(test)]

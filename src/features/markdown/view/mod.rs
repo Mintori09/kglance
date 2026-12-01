@@ -158,18 +158,13 @@ pub fn view_markdown<'a>(
         state.sidebar_width,
     );
 
-    // Modern renders on top of the Light/Dark base theme so syntax highlighting
-    // and the outline sidebar match its two palettes.
     let (theme, palette, modern) = match ui_style {
         crate::core::config::UiStyle::Classic => (theme, theme.palette(), None),
-        crate::core::config::UiStyle::Modern => {
-            let tone = crate::ui::theme::modern::ModernTone::for_theme(theme);
-            (
-                tone.base_theme(),
-                tone.color_palette(),
-                Some(tone.palette()),
-            )
-        }
+        crate::core::config::UiStyle::Modern => (
+            theme,
+            crate::ui::theme::modern::color_palette_for(theme),
+            Some(crate::ui::theme::modern::palette_for(theme)),
+        ),
     };
 
     let ctx = RenderContext {
