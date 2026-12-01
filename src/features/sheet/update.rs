@@ -3,7 +3,7 @@ use crate::app::messages::Message;
 use crate::core::types::KglanceState;
 use crate::features::sheet::parser::try_parse_date_or_datetime;
 use crate::features::sheet::types::{ColumnMeta, ColumnType, SheetInfo};
-use crate::features::sheet::view::{COL_SPACING, ROWS_LIST_SPACING, estimate_row_height};
+use crate::features::sheet::view::{COL_SPACING, ROWS_LIST_SPACING, RowHeightMetrics};
 use iced::Task;
 
 pub use crate::features::sheet::font::{
@@ -123,11 +123,12 @@ pub fn compute_height_structures(
     let mut prefix_heights = Vec::with_capacity(display_indices.len() + 1);
     prefix_heights.push(0.0);
 
-    let min_h = min_row_height(font_size);
+    let metrics = RowHeightMetrics::new(&sheet.columns, font_size);
+    let min_h = metrics.min_row_h;
     let mut acc = 0.0;
     for &orig_idx in display_indices {
         let h = if let Some(row_data) = sheet.rows.get(orig_idx) {
-            estimate_row_height(row_data, &sheet.columns, font_size)
+            metrics.estimate_row(row_data)
         } else {
             min_h
         };
