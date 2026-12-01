@@ -1,5 +1,4 @@
 use crate::parsers::markdown::{Block, Inline};
-use std::borrow::Cow;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct EpubSearchMatch {
@@ -34,45 +33,111 @@ impl EpubSearchState {
     }
 }
 
-/// Extracts a clean searchable plain-text representation from a Block.
-pub fn block_to_searchable_text(block: &Block) -> String {
+fn append_inlines_visual_into(inlines: &[Inline], out: &mut String) {
+    for inline in inlines {
+        match inline {
+            Inline::Text(t) => {
+                if !t.contains('<') {
+                    out.push_str(t);
+                } else {
+                    out.push_str(&crate::parsers::markdown::strip_anchor_tags(t));
+                }
+            }
+            Inline::Bold(c)
+            | Inline::Italic(c)
+            | Inline::Strikethrough(c)
+            | Inline::Underline(c)
+            | Inline::Link { text: c, .. }
+            | Inline::Styled { content: c, .. } => append_inlines_visual_into(c, out),
+            Inline::Code(t) | Inline::Ruby { text: t, .. } => out.push_str(t),
+            Inline::SoftBreak => out.push(' '),
+            Inline::Image { alt, .. } => {
+                out.push('[');
+                out.push_str(alt);
+                out.push(']');
+            }
+            Inline::InlineMath(_) | Inline::DisplayMath(_) | Inline::FootnoteReference(_) => {
+                out.push_str(&crate::parsers::markdown::flatten_inlines_visual(
+                    std::slice::from_ref(inline),
+                ));
+            }
+        }
+    }
+}
+
+fn append_block_searchable_text(block: &Block, out: &mut String) {
     match block {
         Block::Heading { content, .. } | Block::Paragraph(content) => {
-            crate::parsers::markdown::flatten_inlines_visual(content)
+            append_inlines_visual_into(content, out);
         }
-        Block::CodeBlock { code, .. } | Block::Math(code) => code.clone(),
-        Block::Quote(inner) => inner
-            .iter()
-            .map(block_to_searchable_text)
-            .filter(|s| !s.is_empty())
-            .collect::<Vec<_>>()
-            .join(" "),
-        Block::List { items, .. } => items
-            .iter()
-            .flat_map(|item| {
-                let own = crate::parsers::markdown::flatten_inlines_visual(&item.content);
-                let sub = item
-                    .sub_blocks
-                    .iter()
-                    .map(block_to_searchable_text)
-                    .filter(|s| !s.is_empty())
-                    .collect::<Vec<_>>()
-                    .join(" ");
-                vec![own, sub]
-            })
-            .filter(|s| !s.is_empty())
-            .collect::<Vec<_>>()
-            .join(" "),
-        Block::Table(tbl) => tbl
-            .rows
-            .iter()
-            .flat_map(|r| r.iter())
-            .map(|cell| crate::parsers::markdown::flatten_inlines_visual(&cell.content))
-            .filter(|s| !s.is_empty())
-            .collect::<Vec<_>>()
-            .join(" "),
-        _ => String::new(),
+        Block::CodeBlock { code, .. } | Block::Math(code) => {
+            out.push_str(code);
+        }
+        Block::Quote(inner) => {
+            let start_len = out.len();
+            for b in inner {
+                let before = out.len();
+                append_block_searchable_text(b, out);
+                if out.len() > before && before > start_len {
+                    // Insert separator only when a prior segment was non-empty
+                    let added = out.split_off(before);
+                    if !out.ends_with(' ') {
+                        out.push(' ');
+                    }
+                    out.push_str(&added);
+                }
+            }
+        }
+        Block::List { items, .. } => {
+            let start_len = out.len();
+            for item in items {
+                let before = out.len();
+                append_inlines_visual_into(&item.content, out);
+                if out.len() > before && before > start_len {
+                    let added = out.split_off(before);
+                    if !out.ends_with(' ') {
+                        out.push(' ');
+                    }
+                    out.push_str(&added);
+                }
+                for sb in &item.sub_blocks {
+                    let sb_before = out.len();
+                    append_block_searchable_text(sb, out);
+                    if out.len() > sb_before && sb_before > start_len {
+                        let added = out.split_off(sb_before);
+                        if !out.ends_with(' ') {
+                            out.push(' ');
+                        }
+                        out.push_str(&added);
+                    }
+                }
+            }
+        }
+        Block::Table(tbl) => {
+            let start_len = out.len();
+            for row in &tbl.rows {
+                for cell in row {
+                    let before = out.len();
+                    append_inlines_visual_into(&cell.content, out);
+                    if out.len() > before && before > start_len {
+                        let added = out.split_off(before);
+                        if !out.ends_with(' ') {
+                            out.push(' ');
+                        }
+                        out.push_str(&added);
+                    }
+                }
+            }
+        }
+        _ => {}
     }
+}
+
+/// Extracts a clean searchable plain-text representation from a Block.
+pub fn block_to_searchable_text(block: &Block) -> String {
+    let mut out = String::new();
+    append_block_searchable_text(block, &mut out);
+    out
 }
 
 /// Creates a 1-2 line context snippet around a match index in text.
@@ -118,18 +183,24 @@ pub fn create_search_snippet(text: &str, match_start: usize, match_len: usize) -
 
 pub const MAX_SEARCH_RESULTS: usize = 200;
 
-fn block_to_searchable_text_cow(block: &Block) -> Cow<'_, str> {
+fn block_to_searchable_text_cow<'a>(block: &'a Block, buf: &'a mut String) -> &'a str {
     match block {
         Block::Heading { content, .. } | Block::Paragraph(content) => {
             if let [Inline::Text(t)] = content.as_slice()
                 && !t.contains('<')
             {
-                return Cow::Borrowed(t.as_str());
+                return t.as_str();
             }
-            Cow::Owned(crate::parsers::markdown::flatten_inlines_visual(content))
+            buf.clear();
+            append_inlines_visual_into(content, buf);
+            buf.as_str()
         }
-        Block::CodeBlock { code, .. } | Block::Math(code) => Cow::Borrowed(code.as_str()),
-        _ => Cow::Owned(block_to_searchable_text(block)),
+        Block::CodeBlock { code, .. } | Block::Math(code) => code.as_str(),
+        _ => {
+            buf.clear();
+            append_block_searchable_text(block, buf);
+            buf.as_str()
+        }
     }
 }
 
@@ -178,10 +249,12 @@ pub fn search_epub_chapters(
 
     let q_is_ascii = q.is_ascii();
     let mut all_matches = Vec::new();
+    let mut text_buf = String::with_capacity(512);
+    let mut lower_buf = String::with_capacity(512);
 
     for (ch_idx, chapter) in chapters.iter().enumerate() {
         for (b_idx, block) in chapter.blocks.iter().enumerate() {
-            let text = block_to_searchable_text_cow(block);
+            let text = block_to_searchable_text_cow(block, &mut text_buf);
             if text.is_empty() {
                 continue;
             }
@@ -194,7 +267,7 @@ pub fn search_epub_chapters(
                 while let Some(found_idx) = find_ignore_ascii_case(&text[search_from..], &q) {
                     let abs_match_byte = search_from + found_idx;
                     let (snippet, relative_offset) =
-                        create_search_snippet(&text, abs_match_byte, q.len());
+                        create_search_snippet(text, abs_match_byte, q.len());
 
                     all_matches.push(EpubSearchMatch {
                         chapter_index: ch_idx,
@@ -215,13 +288,19 @@ pub fn search_epub_chapters(
                 continue;
             }
 
-            let text_lower = text.to_lowercase();
+            lower_buf.clear();
+            lower_buf.reserve(text.len());
+            for ch in text.chars() {
+                for lc in ch.to_lowercase() {
+                    lower_buf.push(lc);
+                }
+            }
             let mut search_from = 0;
 
-            while let Some(found_idx) = text_lower[search_from..].find(&q) {
+            while let Some(found_idx) = lower_buf[search_from..].find(&q) {
                 let abs_match_byte = search_from + found_idx;
                 let (snippet, relative_offset) =
-                    create_search_snippet(&text, abs_match_byte, q.len());
+                    create_search_snippet(text, abs_match_byte, q.len());
 
                 all_matches.push(EpubSearchMatch {
                     chapter_index: ch_idx,
@@ -235,7 +314,7 @@ pub fn search_epub_chapters(
                 }
 
                 search_from = abs_match_byte + q.len();
-                if search_from >= text_lower.len() {
+                if search_from >= lower_buf.len() {
                     break;
                 }
             }
