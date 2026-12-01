@@ -3,7 +3,7 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
-static ICON_CACHE: Mutex<Option<HashMap<String, svg::Handle>>> = Mutex::new(None);
+static ICON_CACHE: Mutex<Option<HashMap<String, Option<svg::Handle>>>> = Mutex::new(None);
 
 const CATEGORIES: &[&str] = &[
     "actions",
@@ -43,40 +43,50 @@ fn detect_current_theme() -> String {
 }
 
 fn find_icon_in_dir(theme_dir: &Path, icon_name: &str) -> Option<PathBuf> {
+    let svg_name = format!("{icon_name}.svg");
+    let mut path = theme_dir.to_path_buf();
+
     // Breeze-style: <theme>/<category>/<size>/<icon>.svg
     for category in CATEGORIES {
+        path.push(category);
         for size in SIZES {
-            let path = theme_dir
-                .join(category)
-                .join(size)
-                .join(format!("{icon_name}.svg"));
+            path.push(size);
+            path.push(&svg_name);
             if path.exists() {
                 return Some(path);
             }
+            path.pop();
+            path.pop();
         }
+        path.pop();
     }
 
     // hicolor-style: <theme>/scalable/<category>/<icon>.svg
+    path.push("scalable");
     for category in CATEGORIES {
-        let path = theme_dir
-            .join("scalable")
-            .join(category)
-            .join(format!("{icon_name}.svg"));
+        path.push(category);
+        path.push(&svg_name);
         if path.exists() {
             return Some(path);
         }
+        path.pop();
+        path.pop();
     }
+    path.pop();
 
     // hicolor-style: <theme>/<size>x<size>/<category>/<icon>.png
+    let png_name = format!("{icon_name}.png");
     for category in CATEGORIES {
         for size in SIZES {
-            let path = theme_dir
-                .join(format!("{size}x{size}"))
-                .join(category)
-                .join(format!("{icon_name}.png"));
+            path.push(format!("{size}x{size}"));
+            path.push(category);
+            path.push(&png_name);
             if path.exists() {
                 return Some(path);
             }
+            path.pop();
+            path.pop();
+            path.pop();
         }
     }
 
@@ -97,13 +107,8 @@ fn icon_base_dirs() -> [PathBuf; 4] {
 }
 
 fn available_themes() -> Vec<String> {
-    let mut themes = Vec::new();
-
-    let detected = detect_current_theme();
-    themes.push(detected.clone());
-
+    let mut themes = vec![detect_current_theme()];
     let base_dirs = icon_base_dirs();
-
     let mut candidates = Vec::new();
 
     for base in &base_dirs {
@@ -112,11 +117,10 @@ fn available_themes() -> Vec<String> {
         }
         if let Ok(entries) = std::fs::read_dir(base) {
             for entry in entries.flatten() {
-                let name = entry.file_name().to_string_lossy().to_string();
                 if entry.file_type().map(|t| t.is_dir()).unwrap_or(false)
                     && entry.path().join("index.theme").exists()
                 {
-                    candidates.push(name);
+                    candidates.push(entry.file_name().to_string_lossy().into_owned());
                 }
             }
         }
@@ -126,15 +130,14 @@ fn available_themes() -> Vec<String> {
     candidates.dedup();
 
     // Prioritize: detected → breeze → Adwaita → Qogir → rest (including hicolor)
-    let fallback_order = ["breeze", "Adwaita", "Qogir", "hicolor"];
-    for fallback in &fallback_order {
-        if *fallback != detected && candidates.contains(&fallback.to_string()) {
-            themes.push(fallback.to_string());
+    for fallback in ["breeze", "Adwaita", "Qogir", "hicolor"] {
+        if fallback != themes[0] && candidates.iter().any(|c| c == fallback) {
+            themes.push(fallback.to_owned());
         }
     }
-    for t in &candidates {
-        if !themes.contains(t) {
-            themes.push(t.clone());
+    for t in candidates {
+        if !themes.contains(&t) {
+            themes.push(t);
         }
     }
 
@@ -183,21 +186,24 @@ pub fn resolve_icon_path(icon_name: &str) -> Option<PathBuf> {
 
 pub fn get_icon_handle(icon_name: &str) -> Option<svg::Handle> {
     {
-        let cache = ICON_CACHE.lock().unwrap();
+        let cache = ICON_CACHE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
         if let Some(ref map) = *cache
-            && let Some(handle) = map.get(icon_name)
+            && let Some(cached) = map.get(icon_name)
         {
-            return Some(handle.clone());
+            return cached.clone();
         }
     }
 
-    let path = resolve_icon_path(icon_name)?;
-    let handle = svg::Handle::from_path(path);
-    let mut cache = ICON_CACHE.lock().unwrap();
+    let handle = resolve_icon_path(icon_name).map(svg::Handle::from_path);
+    let mut cache = ICON_CACHE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
     cache
         .get_or_insert_with(HashMap::new)
         .insert(icon_name.to_string(), handle.clone());
-    Some(handle)
+    handle
 }
 
 pub fn icon_for_entry(name: &str, is_dir: bool) -> &'static str {
