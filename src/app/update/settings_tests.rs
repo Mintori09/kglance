@@ -51,9 +51,13 @@ fn test_remember_window_size_changed() {
 
     let _ = handle_settings_message(&mut app, SettingsMsg::RememberWindowSizeChanged(true));
     assert!(app.state.remember_window_size);
-    assert_eq!(app.state.window_default_size, Size::new(1366.0, 768.0));
+    assert_eq!(
+        app.state.remembered_window_size,
+        Some(Size::new(1366.0, 768.0))
+    );
     assert!(app.current_config().ui.remember_window_size);
-    assert_eq!(app.current_config().ui.default_width, 1366);
+    // The remembered size lives in window.json, not in the config default.
+    assert_eq!(app.current_config().ui.default_width, 1024);
 
     let _ = handle_settings_message(&mut app, SettingsMsg::RememberWindowSizeChanged(false));
     assert!(!app.state.remember_window_size);
@@ -84,7 +88,10 @@ fn test_remember_window_size_clamps_to_min_size() {
     app.state.current_window_size = Size::new(500.0, 400.0);
 
     let _ = handle_settings_message(&mut app, SettingsMsg::RememberWindowSizeChanged(true));
-    assert_eq!(app.state.window_default_size, Size::new(800.0, 600.0));
+    assert_eq!(
+        app.state.remembered_window_size,
+        Some(Size::new(800.0, 600.0))
+    );
 }
 
 #[test]

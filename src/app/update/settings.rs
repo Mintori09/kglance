@@ -374,7 +374,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 && app.state.current_window_size.width > 0.0
                 && app.state.current_window_size.height > 0.0
             {
-                app.state.window_default_size = iced::Size::new(
+                app.state.remembered_window_size = Some(iced::Size::new(
                     app.state
                         .current_window_size
                         .width
@@ -383,7 +383,9 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                         .current_window_size
                         .height
                         .max(app.state.window_min_size.height),
-                );
+                ));
+                app.state.window_size_dirty = true;
+                app.flush_window_size();
             }
             app.save_current_config_logged("remember window size changed");
             app.sync_global_menu_view_states();

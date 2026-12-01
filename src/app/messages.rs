@@ -373,6 +373,8 @@ pub enum SystemMsg {
     ActiveFileDeleted(String),
     DirectoryChanged(std::path::PathBuf),
     WindowResized(f32, f32),
+    /// Debounced save of the remembered window size, tagged with its resize generation.
+    WindowSizeSaveDue(u64),
     ReadPositionsTick,
     SpinnerTick,
     FrameRendered(std::time::Instant),

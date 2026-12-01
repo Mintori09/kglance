@@ -58,9 +58,7 @@ impl KglanceApp {
             self.state.read_positions_dirty = false;
         }
 
-        if self.state.remember_window_size {
-            self.save_current_config_logged("close");
-        }
+        self.flush_window_size();
 
         if let Some(ref watcher) = self.file_watcher {
             let _ = watcher
@@ -186,7 +184,7 @@ impl KglanceApp {
             .filter(|c| c.supports_custom_initial_size())
             .map(|c| c.initial_window_size(&self.state))
             .filter(|size| size.width > 0.0 && size.height > 0.0)
-            .unwrap_or(self.state.window_default_size);
+            .unwrap_or_else(|| self.state.open_window_size());
 
         let settings = WindowSettings {
             size: initial_size,
@@ -261,7 +259,7 @@ impl KglanceApp {
         } else if self.state.window_width > 0.0 {
             self.state.window_width
         } else {
-            self.state.window_default_size.width
+            self.state.open_window_size().width
         };
 
         let height = if size.height > 0.0 {
@@ -269,7 +267,7 @@ impl KglanceApp {
         } else if self.state.window_height > 0.0 {
             self.state.window_height
         } else {
-            self.state.window_default_size.height
+            self.state.open_window_size().height
         };
 
         self.update_grid_cols(width, height);
@@ -338,9 +336,7 @@ impl KglanceApp {
 
         self.clear_media();
         if self.is_daemon {
-            if self.state.remember_window_size {
-                self.save_current_config_logged("close");
-            }
+            self.flush_window_size();
             if let Some(ref watcher) = self.file_watcher {
                 let _ = watcher
                     .cmd_tx

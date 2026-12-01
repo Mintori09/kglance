@@ -41,6 +41,7 @@ pub struct KglanceApp {
     pub file_watcher: Option<crate::core::file_watcher::FileWatcher>,
     pub config_path: Option<std::path::PathBuf>,
     pub read_positions_path: Option<std::path::PathBuf>,
+    pub window_state_path: Option<std::path::PathBuf>,
     pub bench_start_time: Option<std::time::Instant>,
     pub is_bench_mode: bool,
     pub perf_tx: Option<tokio::sync::mpsc::Sender<crate::dbus::PreviewDisplayedEvent>>,
@@ -70,6 +71,7 @@ impl Default for KglanceApp {
             file_watcher: None,
             config_path: None,
             read_positions_path: None,
+            window_state_path: None,
             bench_start_time: None,
             is_bench_mode: false,
             perf_tx: None,
@@ -249,6 +251,21 @@ impl KglanceApp {
         }
     }
 
+    /// Writes the remembered window size now if it changed. Runs on the
+    /// calling thread so the write finishes before a standalone exit.
+    pub fn flush_window_size(&mut self) {
+        if !self.state.window_size_dirty {
+            return;
+        }
+        self.state.window_size_dirty = false;
+        if let (Some(path), Some(size)) =
+            (&self.window_state_path, self.state.remembered_window_size)
+            && let Err(e) = crate::core::window_state::save(path, size)
+        {
+            crate::log_error!("Failed to save window size: {e}");
+        }
+    }
+
     pub fn save_read_positions(&self) -> Result<(), String> {
         match &self.read_positions_path {
             Some(path) => {
@@ -282,6 +299,10 @@ impl KglanceApp {
         let app_theme = crate::core::config::ConfigManager::resolve_theme(&theme_setting);
         let read_positions_path = crate::core::read_positions::ReadPositions::file_path();
         let read_positions = crate::core::ReadPositions::load_from_path(&read_positions_path);
+        let window_state_path = crate::core::window_state::file_path();
+        let remembered_window_size = window_state_path
+            .as_deref()
+            .and_then(crate::core::window_state::load);
 
         let mut state = KglanceState {
             app_theme,
@@ -310,6 +331,7 @@ impl KglanceApp {
             json_tree_view: config.ui.json_tree_view,
             remember_window_size: config.ui.remember_window_size,
             ui_style: config.ui.style,
+            remembered_window_size,
             cache_config: config.cache.clone(),
             selection_menu_config: config.selection_menu.clone(),
             trash_config: config.trash.clone(),
@@ -368,6 +390,7 @@ impl KglanceApp {
             file_watcher,
             config_path: Some(config_path),
             read_positions_path: Some(read_positions_path),
+            window_state_path,
             bench_start_time: None,
             is_bench_mode: false,
             perf_tx: None,
@@ -1791,6 +1814,7 @@ pub(crate) mod test_util {
             file_watcher: None,
             config_path: None,
             read_positions_path: None,
+            window_state_path: None,
             bench_start_time: None,
             is_bench_mode: false,
             perf_tx: None,

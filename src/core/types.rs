@@ -153,6 +153,12 @@ pub struct KglanceState {
     pub json_tree_view: bool,
     pub remember_window_size: bool,
     pub ui_style: crate::core::config::UiStyle,
+    /// Last window size, loaded from and saved to `window.json`.
+    pub remembered_window_size: Option<Size>,
+    /// `remembered_window_size` changed and is not yet written to disk.
+    pub window_size_dirty: bool,
+    /// Bumped on every resize so only the last debounced save writes.
+    pub window_size_save_gen: u64,
     pub current_window_size: Size,
 
     pub read_positions: crate::core::ReadPositions,
@@ -244,6 +250,9 @@ impl Default for KglanceState {
             json_tree_view: false,
             remember_window_size: false,
             ui_style: crate::core::config::UiStyle::default(),
+            remembered_window_size: None,
+            window_size_dirty: false,
+            window_size_save_gen: 0,
             current_window_size: Size::new(1024.0, 768.0),
 
             read_positions: crate::core::ReadPositions::default(),
@@ -370,6 +379,15 @@ impl KglanceState {
             crate::core::config::UiStyle::Modern => self
                 .max_text_width
                 .or(Some(crate::ui::theme::modern::READER_MAX_WIDTH)),
+        }
+    }
+
+    /// Size for a newly opened window: the remembered size when that feature
+    /// is on and a size was saved, otherwise the configured default.
+    pub fn open_window_size(&self) -> Size {
+        match (self.remember_window_size, self.remembered_window_size) {
+            (true, Some(size)) => size,
+            (true, None) | (false, _) => self.window_default_size,
         }
     }
 

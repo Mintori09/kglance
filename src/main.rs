@@ -228,10 +228,18 @@ fn run_standalone_internal(
 
     let primary = &paths[0];
     let resolved = std::path::Path::new(primary);
-    let mut initial_size = Size::new(
+    let default_size = Size::new(
         config.ui.default_width as f32,
         config.ui.default_height as f32,
     );
+    let remembered_size = config
+        .ui
+        .remember_window_size
+        .then(kglance::core::window_state::file_path)
+        .flatten()
+        .as_deref()
+        .and_then(kglance::core::window_state::load);
+    let mut initial_size = remembered_size.unwrap_or(default_size);
 
     let mut is_unsupported = false;
     if let Ok(kglance::core::preview::PreviewData::Unsupported(_)) =
@@ -296,7 +304,7 @@ fn run_standalone_internal(
         size: initial_size,
         resizable,
         icon: window_icon,
-        exit_on_close_request: true,
+        exit_on_close_request: false,
         decorations: true,
         ..Default::default()
     })
