@@ -65,19 +65,79 @@ pub fn view_media<'a>(
     _wf_height: u32,
 ) -> Element<'a, Message> {
     let media_display = render_media_display(state, data, video);
+    let center_badge = render_center_status_badge(state);
+    let metadata_badge = render_metadata_badge(state);
+    let subtitles_layer = render_subtitles_overlay(state);
     let controls_layer = render_bottom_controls_layer(state);
 
-    let mut layers = Vec::with_capacity(4);
-    layers.push(media_display);
-    if let Some(center_badge) = render_center_status_badge(state) {
-        layers.push(center_badge);
+    match (center_badge, metadata_badge, subtitles_layer) {
+        (None, None, None) => stack([media_display, controls_layer])
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into(),
+        (None, None, Some(sub)) => stack([media_display, sub, controls_layer])
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into(),
+        (center, meta, sub) => {
+            let mut layers = Vec::with_capacity(5);
+            layers.push(media_display);
+            if let Some(m) = meta {
+                layers.push(m);
+            }
+            if let Some(c) = center {
+                layers.push(c);
+            }
+            if let Some(s) = sub {
+                layers.push(s);
+            }
+            layers.push(controls_layer);
+            stack(layers)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .into()
+        }
     }
-    if let Some(subtitles_layer) = render_subtitles_overlay(state) {
-        layers.push(subtitles_layer);
-    }
-    layers.push(controls_layer);
+}
 
-    stack(layers).width(Length::Fill).height(Length::Fill).into()
+fn render_metadata_badge<'a>(state: &'a MediaState) -> Option<Element<'a, Message>> {
+    let controls_visible = state.show_controls || !state.playing || state.video_ended;
+    if !controls_visible || !state.has_video || state.metadata.is_empty() || state.error.is_some() {
+        return None;
+    }
+
+    let badge = container(
+        text(state.metadata.as_str())
+            .size(typography::CAPTION)
+            .style(|theme: &iced::Theme| {
+                let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
+                iced::widget::text::Style {
+                    color: Some(overlay.floating_text_dim),
+                }
+            }),
+    )
+    .style(video_controls_pill)
+    .padding(Padding {
+        top: spacing::XS,
+        right: spacing::S,
+        bottom: spacing::XS,
+        left: spacing::S,
+    });
+
+    Some(
+        container(badge)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .padding(Padding {
+                top: spacing::M,
+                right: spacing::M,
+                bottom: 0.0,
+                left: spacing::M,
+            })
+            .align_x(Alignment::Start)
+            .align_y(iced::alignment::Vertical::Top)
+            .into(),
+    )
 }
 
 fn render_center_status_badge<'a>(state: &'a MediaState) -> Option<Element<'a, Message>> {
@@ -405,18 +465,33 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
     .width(Length::Fixed(60.0))
     .style(video_slider);
 
+    let vol_pct = if state.muted || state.volume == 0.0 {
+        0u8
+    } else {
+        (state.volume * 100.0).round().clamp(0.0, 100.0) as u8
+    };
+    let vol_pct_text = text(format!("{vol_pct}%"))
+        .size(typography::CAPTION)
+        .style(|theme: &iced::Theme| {
+            let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
+            iced::widget::text::Style {
+                color: Some(overlay.floating_text_dim),
+            }
+        });
+
     let time_label = if state.time.is_empty() {
         "0:00 / 0:00"
     } else {
         state.time.as_str()
     };
 
-    let mut action_items: Vec<Element<'a, Message>> = Vec::with_capacity(9);
+    let mut action_items: Vec<Element<'a, Message>> = Vec::with_capacity(10);
     action_items.push(rewind_btn.into());
     action_items.push(play_pause_btn.into());
     action_items.push(fast_forward_btn.into());
     action_items.push(mute_btn.into());
     action_items.push(volume_slider.into());
+    action_items.push(vol_pct_text.into());
     action_items.push(Space::new().width(Length::Fill).into());
 
     // Subtitle button if tracks exist
@@ -453,7 +528,7 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
         action_items.push(
             iced::widget::tooltip(
                 cc_btn,
-                text("Cycle subtitle track").size(typography::CAPTION),
+                text("Cycle subtitle track (C)").size(typography::CAPTION),
                 iced::widget::tooltip::Position::Top,
             )
             .style(crate::ui::theme::default_tooltip)
