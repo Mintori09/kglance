@@ -9,6 +9,24 @@ use crate::features::pdf::types::PageData;
 const TARGET_PAGE_RENDER_WIDTH: f32 = 1400.0;
 const TARGET_THUMB_RENDER_WIDTH: f32 = 160.0;
 
+fn pixmap_rgb_to_rgba(pixmap: &mupdf::Pixmap) -> PageData {
+    let w = pixmap.width();
+    let h = pixmap.height();
+    let rgb = pixmap.samples();
+    let pixel_count = (w as usize) * (h as usize);
+    let mut data = vec![255u8; pixel_count * 4];
+    for (dst, src) in data.chunks_exact_mut(4).zip(rgb.chunks_exact(3)) {
+        dst[0] = src[0];
+        dst[1] = src[1];
+        dst[2] = src[2];
+    }
+    PageData {
+        width: w,
+        height: h,
+        data,
+    }
+}
+
 fn render_page(doc: &Document, page_index: i32) -> Result<PageData, Error> {
     let page = doc.load_page(page_index)?;
     let bounds = page.bounds().unwrap_or(mupdf::Rect {
@@ -26,21 +44,7 @@ fn render_page(doc: &Document, page_index: i32) -> Result<PageData, Error> {
         false,
         true,
     )?;
-    let w = pixmap.width();
-    let h = pixmap.height();
-    let rgb = pixmap.samples();
-    let mut data = Vec::with_capacity((w * h * 4) as usize);
-    for chunk in rgb.chunks(3) {
-        data.push(chunk[0]);
-        data.push(chunk[1]);
-        data.push(chunk[2]);
-        data.push(255);
-    }
-    Ok(PageData {
-        width: w,
-        height: h,
-        data,
-    })
+    Ok(pixmap_rgb_to_rgba(&pixmap))
 }
 
 fn render_page_at_dpi(doc: &Document, page_index: i32, _dpi: f32) -> Result<PageData, Error> {
@@ -60,21 +64,7 @@ fn render_page_at_dpi(doc: &Document, page_index: i32, _dpi: f32) -> Result<Page
         false,
         true,
     )?;
-    let w = pixmap.width();
-    let h = pixmap.height();
-    let rgb = pixmap.samples();
-    let mut data = Vec::with_capacity((w * h * 4) as usize);
-    for chunk in rgb.chunks(3) {
-        data.push(chunk[0]);
-        data.push(chunk[1]);
-        data.push(chunk[2]);
-        data.push(255);
-    }
-    Ok(PageData {
-        width: w,
-        height: h,
-        data,
-    })
+    Ok(pixmap_rgb_to_rgba(&pixmap))
 }
 
 fn is_office_document(path: &Path) -> bool {
