@@ -1,13 +1,13 @@
-use iced::widget::{Space, button, column, container, pick_list, row, slider, text, toggler};
+use iced::widget::{Space, button, column, container, pick_list, row, text, toggler};
 use iced::{Alignment, Element, Font, Theme};
 
-use super::build_setting_row;
+use super::{build_setting_row, slider_row};
 use crate::app::messages::{Message, SettingsMsg};
 use crate::core::config::{ConfigManager, UiConfig, UiStyle};
 use crate::ui::theme::color::{AppTheme, BaseColors};
 use crate::ui::theme::default_row_button;
 use crate::ui::theme::tokens::{spacing, typography};
-use crate::ui::theme::{default_card, default_pick_list, default_slider, default_toggler};
+use crate::ui::theme::{default_card, default_pick_list, default_toggler};
 
 const THEMES_PER_ROW: usize = 4;
 
@@ -20,7 +20,6 @@ const MAX_READER_WIDTH: f32 = 1600.0;
 const READER_WIDTH_STEP: f32 = 20.0;
 const DEFAULT_MAX_READER_WIDTH: f32 = 820.0;
 
-const SLIDER_WIDTH: f32 = 170.0;
 const PICKER_WIDTH: f32 = 240.0;
 
 pub fn appearance_tab<'a>(
@@ -36,29 +35,14 @@ pub fn appearance_tab<'a>(
 
     // --- CARD 2: TYPOGRAPHY ---
     let font_size = config.font_size;
-    let size_control = row![
-        slider(MIN_FONT_SIZE..=MAX_FONT_SIZE, font_size, |size| {
-            Message::Settings(SettingsMsg::FontSizeChanged(size))
-        })
-        .step(FONT_SIZE_STEP)
-        .width(SLIDER_WIDTH)
-        .style(default_slider),
-        text(format!("{font_size:.1} px"))
-            .size(typography::CAPTION)
-            .font(main_font)
-            .width(58.0)
-            .align_x(iced::alignment::Horizontal::Right)
-            .style(move |_| iced::widget::text::Style {
-                color: Some(base_colors.text)
-            }),
-    ]
-    .align_y(Alignment::Center)
-    .spacing(spacing::S);
-
-    let size_row = build_setting_row(
+    let size_row = slider_row(
         "Base font size",
         "Default reading text scale for Markdown, EPUB and source code",
-        size_control,
+        MIN_FONT_SIZE..=MAX_FONT_SIZE,
+        font_size,
+        FONT_SIZE_STEP,
+        format!("{font_size:.1} px"),
+        |size| Message::Settings(SettingsMsg::FontSizeChanged(size)),
         main_font,
         base_colors.text,
         base_colors.text_dim,
@@ -76,55 +60,48 @@ pub fn appearance_tab<'a>(
     .width(iced::Length::Fill)
     .style(default_card);
 
-    let main_font_picker = pick_list(available_fonts, config.font_family.clone(), |font| {
-        Message::Settings(SettingsMsg::FontFamilySelected(font))
-    })
-    .placeholder("Default system font")
-    .font(main_font)
-    .width(PICKER_WIDTH)
-    .style(default_pick_list);
+    let font_picker_row = |title: &'static str,
+                           desc: &'static str,
+                           placeholder: &'static str,
+                           selected: Option<String>,
+                           on_select: fn(String) -> SettingsMsg| {
+        let picker = pick_list(available_fonts, selected, move |font| {
+            Message::Settings(on_select(font))
+        })
+        .placeholder(placeholder)
+        .font(main_font)
+        .width(PICKER_WIDTH)
+        .style(default_pick_list);
+        build_setting_row(
+            title,
+            desc,
+            picker,
+            main_font,
+            base_colors.text,
+            base_colors.text_dim,
+        )
+    };
 
-    let main_font_row = build_setting_row(
+    let main_font_row = font_picker_row(
         "Main font family",
         "System proportional typeface for headings and interface reading",
-        main_font_picker,
-        main_font,
-        base_colors.text,
-        base_colors.text_dim,
+        "Default system font",
+        config.font_family.clone(),
+        SettingsMsg::FontFamilySelected,
     );
-
-    let mono_picker = pick_list(available_fonts, config.font_family_mono.clone(), |font| {
-        Message::Settings(SettingsMsg::FontFamilyMonoSelected(font))
-    })
-    .placeholder("Default monospace font")
-    .font(main_font)
-    .width(PICKER_WIDTH)
-    .style(default_pick_list);
-
-    let mono_row = build_setting_row(
+    let mono_row = font_picker_row(
         "Monospace font family",
         "Fixed-pitch font for syntax highlighting and plain text viewers",
-        mono_picker,
-        main_font,
-        base_colors.text,
-        base_colors.text_dim,
+        "Default monospace font",
+        config.font_family_mono.clone(),
+        SettingsMsg::FontFamilyMonoSelected,
     );
-
-    let epub_picker = pick_list(available_fonts, config.epub_font_family.clone(), |font| {
-        Message::Settings(SettingsMsg::EpubFontFamilySelected(font))
-    })
-    .placeholder("Default reader font")
-    .font(main_font)
-    .width(PICKER_WIDTH)
-    .style(default_pick_list);
-
-    let epub_font_row = build_setting_row(
+    let epub_font_row = font_picker_row(
         "EPUB reader font",
         "Book typography font for digitized publications and articles",
-        epub_picker,
-        main_font,
-        base_colors.text,
-        base_colors.text_dim,
+        "Default reader font",
+        config.epub_font_family.clone(),
+        SettingsMsg::EpubFontFamilySelected,
     );
 
     let override_book_font_cb = toggler(config.epub_override_book_font)
@@ -145,29 +122,14 @@ pub fn appearance_tab<'a>(
         UiStyle::Modern => crate::ui::theme::modern::READER_MAX_WIDTH,
     };
     let reader_width = config.max_text_width.unwrap_or(default_reader_width);
-    let width_control = row![
-        slider(MIN_READER_WIDTH..=MAX_READER_WIDTH, reader_width, |val| {
-            Message::Settings(SettingsMsg::MaxTextWidthChanged(Some(val)))
-        })
-        .step(READER_WIDTH_STEP)
-        .width(SLIDER_WIDTH)
-        .style(default_slider),
-        text(format!("{reader_width:.0} px"))
-            .size(typography::CAPTION)
-            .font(main_font)
-            .width(58.0)
-            .align_x(iced::alignment::Horizontal::Right)
-            .style(move |_| iced::widget::text::Style {
-                color: Some(base_colors.text)
-            }),
-    ]
-    .align_y(Alignment::Center)
-    .spacing(spacing::S);
-
-    let width_row = build_setting_row(
+    let width_row = slider_row(
         "Max text reader width",
         "Column width boundary for comfortable long-form document reading",
-        width_control,
+        MIN_READER_WIDTH..=MAX_READER_WIDTH,
+        reader_width,
+        READER_WIDTH_STEP,
+        format!("{reader_width:.0} px"),
+        |val| Message::Settings(SettingsMsg::MaxTextWidthChanged(Some(val))),
         main_font,
         base_colors.text,
         base_colors.text_dim,

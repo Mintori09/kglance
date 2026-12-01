@@ -1,12 +1,12 @@
-use iced::widget::{column, container, row, slider, text, toggler};
-use iced::{Alignment, Element, Font, Theme};
+use iced::widget::{column, container, text, toggler};
+use iced::{Element, Font, Theme};
 
-use super::build_setting_row;
+use super::{build_setting_row, slider_row};
 use crate::app::messages::{Message, SettingsMsg};
 use crate::core::config::{CacheConfig, ScrollConfigOptions};
 use crate::ui::theme::color::BaseColors;
 use crate::ui::theme::tokens::{spacing, typography};
-use crate::ui::theme::{default_card, default_slider, default_toggler};
+use crate::ui::theme::{default_card, default_toggler};
 
 const MIN_MEMORY_MB: usize = 128;
 const MAX_MEMORY_MB: usize = 2048;
@@ -24,9 +24,6 @@ const MIN_SPRING: f32 = 50.0;
 const MAX_SPRING: f32 = 400.0;
 const STEP_SPRING: f32 = 10.0;
 
-const SLIDER_WIDTH: f32 = 170.0;
-const VALUE_BADGE_WIDTH: f32 = 58.0;
-
 pub fn cache_scroll_tab<'a>(
     theme: &Theme,
     cache_config: &CacheConfig,
@@ -37,62 +34,28 @@ pub fn cache_scroll_tab<'a>(
 
     // --- CARD 1: STORAGE & MEMORY CACHE ---
     let mem_mb = cache_config.max_memory_mb;
-    let mem_control = row![
-        slider(
-            (MIN_MEMORY_MB as f32)..=(MAX_MEMORY_MB as f32),
-            mem_mb as f32,
-            |val| Message::Settings(SettingsMsg::MaxMemoryMbChanged(val as usize)),
-        )
-        .step(STEP_MEMORY_MB as f32)
-        .width(SLIDER_WIDTH)
-        .style(default_slider),
-        text(format!("{mem_mb} MB"))
-            .size(typography::CAPTION)
-            .font(main_font)
-            .width(VALUE_BADGE_WIDTH)
-            .align_x(iced::alignment::Horizontal::Right)
-            .style(move |_| iced::widget::text::Style {
-                color: Some(base_colors.text)
-            }),
-    ]
-    .align_y(Alignment::Center)
-    .spacing(spacing::S);
-
-    let mem_row = build_setting_row(
+    let mem_row = slider_row(
         "Memory cache (RAM)",
         "Ceiling for in-memory parsed documents and decoded image bitmaps",
-        mem_control,
+        (MIN_MEMORY_MB as f32)..=(MAX_MEMORY_MB as f32),
+        mem_mb as f32,
+        STEP_MEMORY_MB as f32,
+        format!("{mem_mb} MB"),
+        |val| Message::Settings(SettingsMsg::MaxMemoryMbChanged(val as usize)),
         main_font,
         base_colors.text,
         base_colors.text_dim,
     );
 
     let disk_mb = cache_config.max_disk_cache_mb;
-    let disk_control = row![
-        slider(
-            (MIN_DISK_MB as f32)..=(MAX_DISK_MB as f32),
-            disk_mb as f32,
-            |val| Message::Settings(SettingsMsg::MaxDiskCacheMbChanged(val as usize)),
-        )
-        .step(STEP_DISK_MB as f32)
-        .width(SLIDER_WIDTH)
-        .style(default_slider),
-        text(format!("{disk_mb} MB"))
-            .size(typography::CAPTION)
-            .font(main_font)
-            .width(VALUE_BADGE_WIDTH)
-            .align_x(iced::alignment::Horizontal::Right)
-            .style(move |_| iced::widget::text::Style {
-                color: Some(base_colors.text)
-            }),
-    ]
-    .align_y(Alignment::Center)
-    .spacing(spacing::S);
-
-    let disk_row = build_setting_row(
+    let disk_row = slider_row(
         "Disk cache storage",
         "Storage limit for persistent PDF pages and thumbnails in ~/.cache/kglance",
-        disk_control,
+        (MIN_DISK_MB as f32)..=(MAX_DISK_MB as f32),
+        disk_mb as f32,
+        STEP_DISK_MB as f32,
+        format!("{disk_mb} MB"),
+        |val| Message::Settings(SettingsMsg::MaxDiskCacheMbChanged(val as usize)),
         main_font,
         base_colors.text,
         base_colors.text_dim,
@@ -129,58 +92,28 @@ pub fn cache_scroll_tab<'a>(
     );
 
     let friction = scroll_config.friction;
-    let friction_control = row![
-        slider(MIN_FRICTION..=MAX_FRICTION, friction, |val| {
-            Message::Settings(SettingsMsg::ScrollFrictionChanged(val))
-        })
-        .step(STEP_FRICTION)
-        .width(SLIDER_WIDTH)
-        .style(default_slider),
-        text(format!("{friction:.1}"))
-            .size(typography::CAPTION)
-            .font(main_font)
-            .width(VALUE_BADGE_WIDTH)
-            .align_x(iced::alignment::Horizontal::Right)
-            .style(move |_| iced::widget::text::Style {
-                color: Some(base_colors.text)
-            }),
-    ]
-    .align_y(Alignment::Center)
-    .spacing(spacing::S);
-
-    let friction_row = build_setting_row(
+    let friction_row = slider_row(
         "Kinetic scroll friction",
         "Deceleration rate for inertia glide gestures (lower = longer slide)",
-        friction_control,
+        MIN_FRICTION..=MAX_FRICTION,
+        friction,
+        STEP_FRICTION,
+        format!("{friction:.1}"),
+        |val| Message::Settings(SettingsMsg::ScrollFrictionChanged(val)),
         main_font,
         base_colors.text,
         base_colors.text_dim,
     );
 
     let spring = scroll_config.spring_stiffness;
-    let spring_control = row![
-        slider(MIN_SPRING..=MAX_SPRING, spring, |val| {
-            Message::Settings(SettingsMsg::ScrollSpringStiffnessChanged(val))
-        })
-        .step(STEP_SPRING)
-        .width(SLIDER_WIDTH)
-        .style(default_slider),
-        text(format!("{spring:.0}"))
-            .size(typography::CAPTION)
-            .font(main_font)
-            .width(VALUE_BADGE_WIDTH)
-            .align_x(iced::alignment::Horizontal::Right)
-            .style(move |_| iced::widget::text::Style {
-                color: Some(base_colors.text)
-            }),
-    ]
-    .align_y(Alignment::Center)
-    .spacing(spacing::S);
-
-    let spring_row = build_setting_row(
+    let spring_row = slider_row(
         "Spring stiffness",
         "Rubber-band bounce resistance coefficient at viewport boundaries",
-        spring_control,
+        MIN_SPRING..=MAX_SPRING,
+        spring,
+        STEP_SPRING,
+        format!("{spring:.0}"),
+        |val| Message::Settings(SettingsMsg::ScrollSpringStiffnessChanged(val)),
         main_font,
         base_colors.text,
         base_colors.text_dim,

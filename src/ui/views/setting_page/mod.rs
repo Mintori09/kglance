@@ -1,4 +1,4 @@
-use iced::widget::{button, column, container, row, text};
+use iced::widget::{button, column, container, row, slider, text};
 use iced::{Alignment, Element, Font, Theme};
 use std::process::Command;
 use std::sync::OnceLock;
@@ -9,12 +9,57 @@ use crate::core::config::{CacheConfig, ScrollConfigOptions, UiConfig};
 use crate::ui::theme::color::BaseColors;
 use crate::ui::theme::font::get_main_font;
 use crate::ui::theme::tokens::{spacing, typography};
-use crate::ui::theme::{default_button, default_card, default_inset, default_row_button};
+use crate::ui::theme::{
+    default_button, default_card, default_inset, default_row_button, default_slider,
+};
 
 pub mod appearance;
 pub mod cache_scroll;
 pub mod previews;
 pub mod window;
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn slider_row<'a, F>(
+    title: &'static str,
+    description: &'static str,
+    range: std::ops::RangeInclusive<f32>,
+    value: f32,
+    step: f32,
+    badge: String,
+    on_change: F,
+    main_font: Font,
+    text_color: iced::Color,
+    dim_color: iced::Color,
+) -> Element<'a, Message>
+where
+    F: Fn(f32) -> Message + 'a,
+{
+    let control = row![
+        slider(range, value, on_change)
+            .step(step)
+            .width(170.0)
+            .style(default_slider),
+        text(badge)
+            .size(typography::CAPTION)
+            .font(main_font)
+            .width(58.0)
+            .align_x(iced::alignment::Horizontal::Right)
+            .style(move |_| iced::widget::text::Style {
+                color: Some(text_color)
+            }),
+    ]
+    .align_y(Alignment::Center)
+    .spacing(spacing::S);
+
+    build_setting_row(
+        title,
+        description,
+        control,
+        main_font,
+        text_color,
+        dim_color,
+    )
+}
 
 pub(super) fn build_setting_row<'a>(
     title: &'static str,
