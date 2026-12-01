@@ -239,8 +239,8 @@ pub fn view_window_with_options<'a>(
         let main_font = crate::ui::theme::font::get_main_font(state.font_family.as_deref());
         let file_name = std::path::Path::new(&state.file_name)
             .file_name()
-            .map(|f| f.to_string_lossy().into_owned())
-            .unwrap_or_else(|| state.file_name.clone());
+            .map(|f| f.to_string_lossy())
+            .unwrap_or(std::borrow::Cow::Borrowed(&state.file_name));
 
         let title = text("Move to Trash?")
             .size(typography::TITLE)

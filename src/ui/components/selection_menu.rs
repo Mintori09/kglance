@@ -135,12 +135,12 @@ pub fn render_selection_menu_layer<'a>(state: &'a KglanceState) -> Option<Elemen
             is_dragging,
             ..
         } => {
-            let display_title = if action_name.chars().count() > 20 {
+            let display_title: std::borrow::Cow<'_, str> = if action_name.chars().count() > 20 {
                 let mut s: String = action_name.chars().take(18).collect();
                 s.push_str("...");
-                s
+                s.into()
             } else {
-                action_name.clone()
+                action_name.as_str().into()
             };
             let title_text = container(
                 text(display_title)
