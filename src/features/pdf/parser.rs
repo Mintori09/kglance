@@ -170,11 +170,9 @@ pub fn extract_page_text_from_doc(
                     max_y = max_y.max(line_y1);
                 }
 
-                chars.sort_by(|a, b| {
-                    let a_x = a.rect[0].min(a.rect[2]);
-                    let b_x = b.rect[0].min(b.rect[2]);
-                    a_x.total_cmp(&b_x)
-                });
+                if chars.windows(2).any(|w| w[0].rect[0] > w[1].rect[0]) {
+                    chars.sort_by(|a, b| a.rect[0].total_cmp(&b.rect[0]));
+                }
 
                 lines.push(crate::features::pdf::selection::PdfLine {
                     text: line.text,
