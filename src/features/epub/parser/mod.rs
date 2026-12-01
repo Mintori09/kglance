@@ -633,12 +633,19 @@ fn read_archive_entry_string<R: Read + Seek>(
         .by_name(entry_name)
         .map_err(|_| ParseError::ParseFailed(format!("Missing file in archive: {entry_name}")))?;
 
-    let mut bytes = Vec::new();
+    let mut bytes = Vec::with_capacity(entry.size() as usize);
     entry
         .read_to_end(&mut bytes)
         .map_err(|e| ParseError::ParseFailed(e.to_string()))?;
 
-    Ok(read_bytes_to_string(&bytes))
+    if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {
+        bytes.drain(..3);
+    }
+
+    Ok(match String::from_utf8(bytes) {
+        Ok(s) => s,
+        Err(e) => String::from_utf8_lossy(e.as_bytes()).into_owned(),
+    })
 }
 
 fn build_lazy_chapters_from_ncx<R: Read + Seek>(
@@ -671,15 +678,16 @@ fn build_lazy_chapters_from_ncx<R: Read + Seek>(
     for (idx, item_path) in preamble_items.into_iter().enumerate() {
         let is_first = idx == 0;
         let resolved_path = resolve_relative_path(opf_path, &item_path);
+        let html_opt = read_archive_entry_string(archive, &resolved_path).ok();
         let blocks = if is_first {
-            let html = read_archive_entry_string(archive, &resolved_path).unwrap_or_default();
-            let md = convert_html_to_markdown(&html);
+            let html = html_opt.as_deref().unwrap_or_default();
+            let md = convert_html_to_markdown(html);
             parse_to_blocks(&md)
         } else {
             Vec::new()
         };
 
-        let title = if let Ok(html) = read_archive_entry_string(archive, &resolved_path) {
+        let title = if let Some(ref html) = html_opt {
             extract_chapter_title_from_html(&html, book_title)
                 .filter(|t| {
                     let lower = t.to_ascii_lowercase();
@@ -1098,16 +1106,6 @@ fn create_fallback_chapter() -> ParsedEpubChapter {
             "[No readable content found in EPUB]".to_string(),
         )])],
     )
-}
-
-fn read_bytes_to_string(bytes: &[u8]) -> String {
-    let data = if bytes.starts_with(&[0xEF, 0xBB, 0xBF]) {
-        &bytes[3..]
-    } else {
-        bytes
-    };
-
-    String::from_utf8_lossy(data).into_owned()
 }
 
 #[test]

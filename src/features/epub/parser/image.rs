@@ -140,29 +140,30 @@ pub fn extract_selective_images<R: Read + Seek>(
     let file_names: Vec<String> = archive
         .file_names()
         .flatten()
+        .filter(|name| is_image_extension(name))
         .map(|name| name.into_owned())
         .collect();
 
     for name in file_names {
-        let filename = extract_filename(&name);
-        let matches_target = target_names.contains(&name) || target_names.contains(&filename);
-        let matches_cover = is_potential_cover_image(&name, found_cover);
+        let filename_slice = name.rsplit_once('/').map_or(name.as_str(), |(_, f)| f);
+        let matches_target =
+            target_names.contains(&name) || target_names.contains(filename_slice);
+        let matches_cover = !matches_target && is_potential_cover_image(&name, found_cover);
 
-        if is_image_extension(&name)
-            && (matches_target || matches_cover)
+        if (matches_target || matches_cover)
             && let Ok(mut file) = archive.by_name(&name)
         {
-            let mut buffer = Vec::new();
+            let mut buffer = Vec::with_capacity(file.size() as usize);
             if file.read_to_end(&mut buffer).is_ok() {
                 if matches_cover && !found_cover {
                     found_cover = true;
                 }
-                if filename != name {
-                    images.insert(filename.clone(), buffer.clone());
+                if filename_slice != name {
+                    images.insert(filename_slice.to_string(), buffer.clone());
                 }
                 if let Some(origs) = target_to_orig.get(&name) {
                     for orig in origs {
-                        if orig != &name && orig != &filename {
+                        if orig != &name && orig != filename_slice {
                             images.insert(orig.clone(), buffer.clone());
                         }
                     }
@@ -180,14 +181,15 @@ pub fn is_potential_cover_image(name: &str, already_found_cover: bool) -> bool {
 }
 
 pub fn is_image_extension(filename: &str) -> bool {
-    let lower = filename.to_lowercase();
-    lower.ends_with(".jpg")
-        || lower.ends_with(".jpeg")
-        || lower.ends_with(".png")
-        || lower.ends_with(".gif")
-        || lower.ends_with(".webp")
-        || lower.ends_with(".bmp")
-        || lower.ends_with(".svg")
+    filename.rsplit_once('.').is_some_and(|(_, ext)| {
+        ext.eq_ignore_ascii_case("jpg")
+            || ext.eq_ignore_ascii_case("jpeg")
+            || ext.eq_ignore_ascii_case("png")
+            || ext.eq_ignore_ascii_case("gif")
+            || ext.eq_ignore_ascii_case("webp")
+            || ext.eq_ignore_ascii_case("bmp")
+            || ext.eq_ignore_ascii_case("svg")
+    })
 }
 
 pub fn extract_filename(path: &str) -> String {
