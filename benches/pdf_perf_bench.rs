@@ -22,7 +22,7 @@ fn generate_synthetic_pdf(path: &Path, num_pages: usize, lines_per_page: usize) 
 
     let push_obj = |buf: &mut Vec<u8>, offs: &mut Vec<usize>, id: usize, body: &[u8]| {
         offs.push(buf.len());
-        let _ = write!(buf, "{id} 0 obj\n");
+        let _ = writeln!(buf, "{id} 0 obj");
         buf.extend_from_slice(body);
         buf.extend_from_slice(b"\nendobj\n");
     };
