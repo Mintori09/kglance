@@ -43,17 +43,16 @@ pub fn compress_rgba_to_png(data: &[u8], width: u32, height: u32) -> Option<Vec<
     use image::ImageEncoder;
     use image::codecs::png::{CompressionType, FilterType, PngEncoder};
 
-    let expected_len = (width as usize).checked_mul(height as usize)?.checked_mul(4)?;
+    let expected_len = (width as usize)
+        .checked_mul(height as usize)?
+        .checked_mul(4)?;
     if data.len() != expected_len {
         return None;
     }
 
     let mut png_bytes = Vec::with_capacity(expected_len / 8);
-    let encoder = PngEncoder::new_with_quality(
-        &mut png_bytes,
-        CompressionType::Fast,
-        FilterType::Sub,
-    );
+    let encoder =
+        PngEncoder::new_with_quality(&mut png_bytes, CompressionType::Fast, FilterType::Sub);
     encoder
         .write_image(data, width, height, image::ExtendedColorType::Rgba8)
         .ok()?;
