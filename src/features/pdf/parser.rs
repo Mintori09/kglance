@@ -15,7 +15,12 @@ fn pixmap_rgb_to_rgba(pixmap: &mupdf::Pixmap) -> PageData {
     let rgb = pixmap.samples();
     let pixel_count = (w as usize) * (h as usize);
     let mut data = vec![255u8; pixel_count * 4];
-    for (dst, src) in data.chunks_exact_mut(4).zip(rgb.chunks_exact(3)) {
+    for (dst, src) in data
+        .as_chunks_mut::<4>()
+        .0
+        .iter_mut()
+        .zip(rgb.as_chunks::<3>().0.iter())
+    {
         dst[0] = src[0];
         dst[1] = src[1];
         dst[2] = src[2];
