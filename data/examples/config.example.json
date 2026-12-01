@@ -14,7 +14,8 @@
     "prefer_mermaid_cli": false,
     "word_wrap": false,
     "json_tree_view": true,
-    "ruby_display_mode": "stacked" // stacked | tooltip | parentheses | hidden
+    "ruby_display_mode": "stacked", // stacked | tooltip | parentheses | hidden
+    "style": "classic" // classic | modern
   },
   "cache": {
     "max_memory_mb": 512,

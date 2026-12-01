@@ -13,7 +13,7 @@ pub(crate) fn render_footnote_definition<'a>(
     state: &'a crate::core::MarkdownState,
     ctx: &RenderContext<'_>,
 ) -> Element<'a, Message> {
-    let base_color = ctx.theme.palette().base;
+    let base_color = ctx.palette.base;
     let label_str = format!("[{label}]");
     let footnote_font_size = (ctx.font_size * 0.88).round();
     let label_widget = text(label_str)
@@ -22,7 +22,7 @@ pub(crate) fn render_footnote_definition<'a>(
             weight: Weight::Bold,
             ..Default::default()
         })
-        .color(ctx.theme.palette().roles.link);
+        .color(ctx.palette.roles.link);
 
     let inner_ctx = RenderContext {
         font_size: footnote_font_size,

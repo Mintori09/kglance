@@ -130,6 +130,7 @@ pub fn view_markdown<'a>(
     max_text_width: Option<f32>,
     ruby_display_mode: crate::core::config::RubyDisplayMode,
     window_width: f32,
+    ui_style: crate::core::config::UiStyle,
 ) -> Element<'a, Message> {
     let search_counter = Cell::new(0);
     let block_counter = Cell::new(0);
@@ -157,6 +158,20 @@ pub fn view_markdown<'a>(
         state.sidebar_width,
     );
 
+    // Modern renders on top of the Light/Dark base theme so syntax highlighting
+    // and the outline sidebar match its two palettes.
+    let (theme, palette, modern) = match ui_style {
+        crate::core::config::UiStyle::Classic => (theme, theme.palette(), None),
+        crate::core::config::UiStyle::Modern => {
+            let tone = crate::ui::theme::modern::ModernTone::for_theme(theme);
+            (
+                tone.base_theme(),
+                tone.color_palette(),
+                Some(tone.palette()),
+            )
+        }
+    };
+
     let ctx = RenderContext {
         next_block_index: &block_counter,
         selection_range: state.selection_range,
@@ -165,19 +180,35 @@ pub fn view_markdown<'a>(
         active_match: state.search_match_index,
         counter: &search_counter,
         theme,
+        palette,
+        modern,
         font_size,
         font_family,
         font_family_mono,
         ruby_display_mode,
         footnotes: Some(&footnotes),
         result_popup: false,
-        show_heading_divider: true,
+        show_heading_divider: modern.is_none(),
         is_epub: false,
         epub_override_book_font: false,
         content_width,
     };
     let scroll = build_scrollable_content(blocks, state, &ctx, max_text_width);
-    build_content_area(state, scroll, &ctx)
+    let content = build_content_area(state, scroll, &ctx);
+    match ui_style {
+        crate::core::config::UiStyle::Classic => content,
+        crate::core::config::UiStyle::Modern => {
+            let canvas = ctx.palette.base.bg;
+            container(content)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .style(move |_: &iced::Theme| container::Style {
+                    background: Some(canvas.into()),
+                    ..Default::default()
+                })
+                .into()
+        }
+    }
 }
 
 fn build_scrollable_content<'a>(
@@ -190,14 +221,7 @@ fn build_scrollable_content<'a>(
         return container(
             iced::widget::text("Document is empty")
                 .size(crate::ui::theme::tokens::typography::BODY_LG)
-                .style(|theme: &iced::Theme| iced::widget::text::Style {
-                    color: Some(
-                        crate::ui::theme::AppTheme::from(theme)
-                            .palette()
-                            .base
-                            .text_dim,
-                    ),
-                }),
+                .color(ctx.palette.base.text_dim),
         )
         .width(Length::Fill)
         .height(Length::Fill)
@@ -344,6 +368,7 @@ fn build_scrollable_content<'a>(
     };
 
     scrollable_content(elements, max_text_width, content_padding, SCROLL_PANE_ID)
+        .modern_scrollbar(ctx.modern)
         .filter_wheel(true)
         .on_wheel(|delta| crate::app::messages::MarkdownMsg::SmoothWheelScrolled(delta).into())
         .on_scroll(|v| {

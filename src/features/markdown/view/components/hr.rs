@@ -1,15 +1,15 @@
 use super::style::STYLE;
 use crate::app::Message;
-use crate::ui::theme::AppTheme;
+use crate::ui::theme::ColorPalette;
 use iced::alignment;
 use iced::widget::{container, text};
 use iced::{Element, Length};
 
 pub(crate) fn render_horizontal_rule(
-    theme: AppTheme,
+    palette: &'static ColorPalette,
     is_scene_break: bool,
 ) -> Element<'static, Message> {
-    let p = theme.palette().base;
+    let p = palette.base;
 
     if is_scene_break {
         let mut dim = p.text_dim;

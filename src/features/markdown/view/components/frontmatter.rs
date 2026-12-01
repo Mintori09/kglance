@@ -10,7 +10,7 @@ pub(crate) fn render_frontmatter<'a>(
     entries: &'a [(String, String)],
     ctx: &RenderContext<'_>,
 ) -> Element<'a, Message> {
-    let base_color = ctx.theme.palette().base;
+    let base_color = ctx.palette.base;
 
     let rows: Vec<Element<'a, Message>> = entries
         .iter()

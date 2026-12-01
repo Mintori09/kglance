@@ -32,7 +32,7 @@ fn measure_intrinsic_block_height(
         search_query: "",
         active_match: 0,
         counter: &span_counter,
-        theme: AppTheme::Light,
+        palette: AppTheme::Light.palette(),
         base_weight: None,
         base_style: None,
         base_color: None,

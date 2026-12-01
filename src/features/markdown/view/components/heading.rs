@@ -17,16 +17,21 @@ pub(crate) fn render_heading<'a>(
     ctx: &RenderContext<'_>,
 ) -> Element<'a, Message> {
     let layout = heading_layout(level, ctx.font_size);
-    let (default_weight, color) = match level {
-        1 => (Some(Weight::Bold), Some(ctx.theme.palette().base.text)),
-        2 => (Some(Weight::Bold), Some(ctx.theme.palette().base.text)),
-        3 => (Some(Weight::Semibold), Some(ctx.theme.palette().base.text)),
-        _ => (Some(Weight::Medium), Some(ctx.theme.palette().base.text)),
+    let color = Some(ctx.palette.markdown.heading);
+    // Penpot Modern: H1 700, H2-H6 600, line height rising with level.
+    let (default_weight, default_line_height) = match (ctx.modern, level) {
+        (None, 1 | 2) => (Weight::Bold, 1.25),
+        (None, 3) => (Weight::Semibold, 1.25),
+        (None, _) => (Weight::Medium, 1.25),
+        (Some(_), 1) => (Weight::Bold, 1.25),
+        (Some(_), 2) => (Weight::Semibold, 1.30),
+        (Some(_), 3) => (Weight::Semibold, 1.35),
+        (Some(_), _) => (Weight::Semibold, 1.40),
     };
     let weight = if style.is_some_and(|s| s.is_bold) {
         Some(Weight::Bold)
     } else {
-        default_weight
+        Some(default_weight)
     };
     let align_x = style
         .map(|s| s.align.to_horizontal_align())
@@ -58,7 +63,7 @@ pub(crate) fn render_heading<'a>(
     let heading_line_height = style
         .and_then(|s| s.line_height)
         .map(|lh| lh.clamp(1.15, 1.35))
-        .or(Some(1.25));
+        .or(Some(default_line_height));
 
     let opts = InlineStyleOptions {
         base_weight: weight,
@@ -94,9 +99,9 @@ pub(crate) fn render_heading<'a>(
         .width(Length::Fill);
 
     if (level == 1 || level == 2) && ctx.show_heading_divider {
-        let theme = ctx.theme;
+        let palette = ctx.palette;
         let divider = container(text(""))
-            .style(move |_: &iced::Theme| divider_line_style(theme))
+            .style(move |_: &iced::Theme| divider_line_style(palette))
             .height(STYLE.general.divider_height)
             .width(Length::Fill);
         column![heading, divider]

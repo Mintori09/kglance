@@ -68,6 +68,8 @@ pub fn view_epub<'a>(
         active_match: state.markdown_state.search_match_index,
         counter: &search_counter,
         theme,
+        palette: theme.palette(),
+        modern: None,
         font_size,
         font_family,
         font_family_mono,

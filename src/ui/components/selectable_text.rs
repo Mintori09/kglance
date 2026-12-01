@@ -238,6 +238,9 @@ struct State {
     hovered_tooltip: Option<HoveredTooltip>,
 }
 
+/// Horizontal padding drawn around highlights that have a border.
+const OUTLINED_HIGHLIGHT_PAD_X: f32 = 3.0;
+
 pub fn ruby_top_padding(font_size: f32) -> f32 {
     ruby_box_height(font_size) + 2.0
 }
@@ -956,15 +959,27 @@ where
 
         for (index, span) in self.spans.iter().enumerate() {
             if let Some(highlight) = span.highlight {
+                // Outlined highlights (inline code pills) get horizontal breathing
+                // room; text layout is untouched so selection offsets stay exact.
+                let pad_x = if highlight.border.width > 0.0 {
+                    OUTLINED_HIGHLIGHT_PAD_X
+                } else {
+                    0.0
+                };
                 let regions = paragraph.span_bounds(index);
                 for region in regions {
                     let quad_bounds = Rectangle {
-                        x: bounds.x + offset_x + region.x,
+                        x: bounds.x + offset_x + region.x - pad_x,
                         y: bounds.y + top_pad + region.y,
-                        width: region.width,
+                        width: region.width + 2.0 * pad_x,
                         height: region.height,
                     };
-                    if let Some(clipped_quad) = quad_bounds.intersection(&clip_bounds) {
+                    let highlight_clip = Rectangle {
+                        x: clip_bounds.x - pad_x,
+                        width: clip_bounds.width + 2.0 * pad_x,
+                        ..clip_bounds
+                    };
+                    if let Some(clipped_quad) = quad_bounds.intersection(&highlight_clip) {
                         renderer.fill_quad(
                             renderer::Quad {
                                 bounds: clipped_quad,

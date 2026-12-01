@@ -86,8 +86,8 @@ pub(crate) fn render_table<'a>(
     let total_table_w = plan.total_width;
     let overflows = plan.overflows;
 
-    let theme = ctx.theme;
-    let header_text_color = theme.palette().markdown.table_header_text;
+    let palette = ctx.palette;
+    let header_text_color = palette.markdown.table_header_text;
 
     // Header cells
     let header_cells: Vec<Element<'a, Message>> = table
@@ -119,7 +119,7 @@ pub(crate) fn render_table<'a>(
     let header_row_container = if overflows {
         container(row(header_cells).spacing(0))
             .width(Length::Fixed(total_table_w))
-            .style(move |_: &iced::Theme| table_header_style(theme, has_rows))
+            .style(move |_: &iced::Theme| table_header_style(palette, has_rows))
     } else {
         container(
             row(header_cells)
@@ -127,14 +127,14 @@ pub(crate) fn render_table<'a>(
                 .width(Length::Fixed(total_table_w)),
         )
         .width(Length::Fixed(total_table_w))
-        .style(move |_: &iced::Theme| table_header_style(theme, has_rows))
+        .style(move |_: &iced::Theme| table_header_style(palette, has_rows))
     };
 
     let mut children: Vec<Element<'a, Message>> = vec![header_row_container.into()];
 
     if has_rows {
         let separator = container(text(""))
-            .style(move |_: &iced::Theme| table_separator_style(theme))
+            .style(move |_: &iced::Theme| table_separator_style(palette))
             .height(STYLE.general.divider_height)
             .width(Length::Fixed(total_table_w));
         children.push(separator.into());
@@ -146,7 +146,7 @@ pub(crate) fn render_table<'a>(
     for (row_index, row_data) in table.rows.iter().take(visible_rows).enumerate() {
         if row_index > 0 {
             let separator = container(text(""))
-                .style(move |_: &iced::Theme| table_separator_style(theme))
+                .style(move |_: &iced::Theme| table_separator_style(palette))
                 .height(STYLE.general.divider_height)
                 .width(Length::Fixed(total_table_w));
             children.push(separator.into());
@@ -178,7 +178,7 @@ pub(crate) fn render_table<'a>(
                 .width(Length::Fixed(total_table_w)),
         )
         .width(Length::Fixed(total_table_w))
-        .style(move |_: &iced::Theme| table_row_background_style(theme, is_alternate, is_last));
+        .style(move |_: &iced::Theme| table_row_background_style(palette, is_alternate, is_last));
 
         children.push(row_container.into());
     }
@@ -188,7 +188,7 @@ pub(crate) fn render_table<'a>(
         let truncated_msg = format!(
             "Showing {MAX_VISIBLE_ROWS} of {total_rows} rows ({remaining} more rows - copy table to view all)"
         );
-        let dim_color = theme.palette().base.text_dim;
+        let dim_color = palette.base.text_dim;
         let footer_label = text(truncated_msg)
             .size(scale_size(typography::CAPTION, ctx.font_size))
             .style(move |_: &iced::Theme| text::Style {
@@ -198,7 +198,7 @@ pub(crate) fn render_table<'a>(
             .padding(STYLE.table.cell_padding)
             .width(Length::Fixed(total_table_w))
             .align_x(Horizontal::Center)
-            .style(move |_: &iced::Theme| table_row_background_style(theme, true, true));
+            .style(move |_: &iced::Theme| table_row_background_style(palette, true, true));
         children.push(footer.into());
     }
 
@@ -207,11 +207,11 @@ pub(crate) fn render_table<'a>(
     let table_border_box = if overflows {
         container(table_content)
             .width(Length::Fixed(total_table_w))
-            .style(move |_: &iced::Theme| table_border_style(theme))
+            .style(move |_: &iced::Theme| table_border_style(palette))
     } else {
         container(table_content)
             .width(Length::Fill)
-            .style(move |_: &iced::Theme| table_border_style(theme))
+            .style(move |_: &iced::Theme| table_border_style(palette))
     };
 
     // Table view: scrollable if overflowing, or plain container if fit
@@ -248,14 +248,14 @@ pub(crate) fn render_table<'a>(
             .size(scale_size(STYLE.code.label_button_font_size, ctx.font_size)),
     )
     .padding(STYLE.code.top_bar_padding)
-    .style(move |_: &iced::Theme| table_toolbar_badge_style(theme));
+    .style(move |_: &iced::Theme| table_toolbar_badge_style(palette));
 
     let copy_btn = copy_button(
         code_font,
         copy_content,
         ctx.font_size,
         "Copy table as Markdown",
-        theme,
+        palette,
     );
 
     let top_bar = row![

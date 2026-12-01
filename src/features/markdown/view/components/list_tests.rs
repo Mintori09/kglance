@@ -84,6 +84,8 @@ fn mock_render_context<'a>(
         active_match: 0,
         counter,
         theme: crate::ui::theme::AppTheme::default(),
+        palette: crate::ui::theme::AppTheme::default().palette(),
+        modern: None,
         font_size,
         font_family: None,
         font_family_mono: None,

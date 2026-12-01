@@ -21,7 +21,7 @@ pub(crate) fn render_quote<'a>(
     .spacing(STYLE.general.section_spacing)
     .into();
 
-    let mp = ctx.theme.palette().markdown;
+    let mp = ctx.palette.markdown;
 
     let content = container(inner)
         .padding(STYLE.quote.content_padding)

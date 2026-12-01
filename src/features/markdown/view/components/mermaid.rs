@@ -1,3 +1,4 @@
+use super::modern;
 use super::style::{STYLE, code_block_style, lightbox_button_style, mermaid_badge_style};
 use crate::app::Message;
 use crate::ui::theme::font::get_code_font;
@@ -18,12 +19,17 @@ pub(crate) fn render_mermaid<'a>(
     }
     let _fence_close = ctx.alloc_block_index();
 
-    let theme = ctx.theme;
+    let palette = ctx.palette;
+    let modern_tokens = ctx.modern;
+    let card_style = move |_: &iced::Theme| match modern_tokens {
+        Some(m) => modern::code_card_style(m),
+        None => code_block_style(palette),
+    };
     let badge = container(
         text("Mermaid diagram").size(scale_size(STYLE.mermaid.badge_font_size, ctx.font_size)),
     )
     .padding(STYLE.mermaid.badge_padding)
-    .style(move |_: &iced::Theme| mermaid_badge_style(theme));
+    .style(move |_: &iced::Theme| mermaid_badge_style(palette));
 
     if let Some(handle) = state.cached_mermaid_handles.get(&index) {
         let image_container = container(
@@ -34,7 +40,7 @@ pub(crate) fn render_mermaid<'a>(
         .center_x(Length::Fill)
         .width(Length::Fill)
         .padding(STYLE.mermaid.image_padding)
-        .style(move |_: &iced::Theme| code_block_style(theme));
+        .style(card_style);
 
         use crate::ui::theme::tokens::typography;
 
@@ -42,7 +48,11 @@ pub(crate) fn render_mermaid<'a>(
         let image_btn = button(image_container)
             .on_press(crate::app::messages::MarkdownMsg::OpenImageLightbox(mermaid_id).into())
             .style(move |_theme: &iced::Theme, status: button::Status| {
-                lightbox_button_style(theme, status, STYLE.code.border_radius)
+                let radius = match modern_tokens {
+                    Some(_) => modern::CARD_RADIUS,
+                    None => STYLE.code.border_radius,
+                };
+                lightbox_button_style(palette, status, radius)
             })
             .padding(0);
 
@@ -76,7 +86,7 @@ pub(crate) fn render_mermaid<'a>(
         let content = container(column(line_widgets).spacing(STYLE.general.item_spacing_small))
             .padding(STYLE.code.padding)
             .width(Length::Fill)
-            .style(move |_: &iced::Theme| code_block_style(theme));
+            .style(card_style);
 
         column![badge, content]
             .spacing(STYLE.general.section_spacing)

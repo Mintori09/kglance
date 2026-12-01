@@ -4,7 +4,7 @@ use crate::core::PreviewData;
 use crate::features::image::png_to_rgba_handle;
 use crate::features::markdown::Block;
 use crate::log_debug;
-use crate::ui::theme::AppTheme;
+use crate::ui::theme::ColorPalette;
 use crate::ui::theme::tokens::border;
 use iced::widget::{button, column, container, image};
 use iced::{Border, Element, Length, Task};
@@ -16,7 +16,7 @@ pub(crate) fn render_inline_image<'a>(
     explicit_height: Option<u32>,
     state: &'a crate::core::MarkdownState,
     is_epub: bool,
-    theme: AppTheme,
+    palette: &'static ColorPalette,
 ) -> Element<'a, Message> {
     let filename = std::path::Path::new(path)
         .file_name()
@@ -52,7 +52,7 @@ pub(crate) fn render_inline_image<'a>(
         None => img.width(Length::Shrink),
     };
 
-    let border_color = theme.palette().base.border;
+    let border_color = palette.base.border;
     let image_card = container(img).style(move |_theme: &iced::Theme| container::Style {
         border: Border {
             color: border_color,
@@ -74,7 +74,7 @@ pub(crate) fn render_inline_image<'a>(
     let btn = button(image_card)
         .on_press(on_press_msg)
         .style(move |_theme: &iced::Theme, status: button::Status| {
-            lightbox_button_style(theme, status, STYLE.image.border_radius)
+            lightbox_button_style(palette, status, STYLE.image.border_radius)
         })
         .padding(0);
 

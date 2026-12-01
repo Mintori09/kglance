@@ -123,6 +123,7 @@ fn test_load_existing_custom_config() {
             json_tree_view: false,
             remember_window_size: false,
             ruby_display_mode: RubyDisplayMode::default(),
+            style: UiStyle::Classic,
         },
         cache: CacheConfig {
             max_memory_mb: 1024,
@@ -415,4 +416,20 @@ fn test_no_migration_when_mermaid_renderer_already_present() {
 
     let loaded = ConfigManager::load_from_path(&config_path);
     assert_eq!(loaded.ui.mermaid_renderer, MermaidRenderer::Pele);
+}
+
+#[test]
+fn test_ui_style_config_serde() {
+    assert_eq!(AppConfig::default().ui.style, UiStyle::Classic);
+
+    let legacy: UiConfig = serde_json::from_str("{}").expect("parse config without style");
+    assert_eq!(legacy.style, UiStyle::Classic);
+
+    let modern: UiConfig =
+        serde_json::from_str(r#"{"style":"modern"}"#).expect("parse modern style");
+    assert_eq!(modern.style, UiStyle::Modern);
+    assert_eq!(
+        serde_json::to_string(&UiStyle::Classic).unwrap(),
+        "\"classic\""
+    );
 }

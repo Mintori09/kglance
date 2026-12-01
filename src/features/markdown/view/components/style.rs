@@ -175,8 +175,8 @@ pub(crate) struct TocStyle {
 
 pub(crate) use crate::parsers::markdown::layout_constants::heading_layout;
 
-pub(super) fn code_block_style(theme: AppTheme) -> container::Style {
-    let p = theme.palette().base;
+pub(super) fn code_block_style(palette: &'static ColorPalette) -> container::Style {
+    let p = palette.base;
     container::Style {
         background: Some(p.surface.into()),
         text_color: Some(p.text),
@@ -190,8 +190,11 @@ pub(super) fn code_block_style(theme: AppTheme) -> container::Style {
     }
 }
 
-pub(super) fn copy_button_style(theme: AppTheme, status: button::Status) -> button::Style {
-    let p = theme.palette().base;
+pub(super) fn copy_button_style(
+    palette: &'static ColorPalette,
+    status: button::Status,
+) -> button::Style {
+    let p = palette.base;
     button::Style {
         background: match status {
             button::Status::Hovered | button::Status::Pressed => {
@@ -218,7 +221,7 @@ pub(super) fn copy_button<'a>(
     copy_content: String,
     font_size: f32,
     tooltip_label: &'a str,
-    theme: AppTheme,
+    palette: &'static ColorPalette,
 ) -> Element<'a, Message> {
     let btn = button(
         text("⎘")
@@ -226,18 +229,18 @@ pub(super) fn copy_button<'a>(
             .size(scale_size(STYLE.code.label_button_font_size, font_size)),
     )
     .on_press(crate::app::messages::ActionMsg::CopyText(copy_content).into())
-    .style(move |_: &iced::Theme, status| copy_button_style(theme, status))
+    .style(move |_: &iced::Theme, status| copy_button_style(palette, status))
     .padding(STYLE.code.button_padding);
 
     tooltip(btn, tooltip_label, tooltip::Position::Left).into()
 }
 
 pub(super) fn lightbox_button_style(
-    theme: AppTheme,
+    palette: &'static ColorPalette,
     status: button::Status,
     corner_radius: f32,
 ) -> button::Style {
-    let accent = theme.palette().roles.accent;
+    let accent = palette.roles.accent;
     let border_color = match status {
         button::Status::Hovered => Color { a: 0.45, ..accent },
         button::Status::Pressed => Color { a: 0.75, ..accent },
@@ -256,8 +259,8 @@ pub(super) fn lightbox_button_style(
     }
 }
 
-pub(super) fn language_label_style(theme: AppTheme) -> container::Style {
-    let p = theme.palette().base;
+pub(super) fn language_label_style(palette: &'static ColorPalette) -> container::Style {
+    let p = palette.base;
     container::Style {
         background: Some(p.bg.into()),
         text_color: Some(p.text_dim),
@@ -265,18 +268,21 @@ pub(super) fn language_label_style(theme: AppTheme) -> container::Style {
     }
 }
 
-use crate::ui::theme::AppTheme;
+use crate::ui::theme::ColorPalette;
 
-pub(super) fn divider_line_style(theme: AppTheme) -> container::Style {
-    let p = theme.palette().base;
+pub(super) fn divider_line_style(palette: &'static ColorPalette) -> container::Style {
+    let p = palette.base;
     container::Style {
         background: Some(p.border.into()),
         ..Default::default()
     }
 }
 
-pub(super) fn table_header_style(theme: AppTheme, has_rows: bool) -> container::Style {
-    let mp = theme.palette().markdown;
+pub(super) fn table_header_style(
+    palette: &'static ColorPalette,
+    has_rows: bool,
+) -> container::Style {
+    let mp = palette.markdown;
     let r = STYLE.table.border_radius;
     let radius = if has_rows {
         iced::border::Radius {
@@ -299,8 +305,8 @@ pub(super) fn table_header_style(theme: AppTheme, has_rows: bool) -> container::
     }
 }
 
-pub(super) fn table_separator_style(theme: AppTheme) -> container::Style {
-    let mp = theme.palette().markdown;
+pub(super) fn table_separator_style(palette: &'static ColorPalette) -> container::Style {
+    let mp = palette.markdown;
     container::Style {
         background: Some(mp.table_separator.into()),
         ..Default::default()
@@ -308,12 +314,12 @@ pub(super) fn table_separator_style(theme: AppTheme) -> container::Style {
 }
 
 pub(super) fn table_row_background_style(
-    theme: AppTheme,
+    palette: &'static ColorPalette,
     is_alternate: bool,
     is_last: bool,
 ) -> container::Style {
     let bg = if is_alternate {
-        Some(theme.palette().base.surface_raised.into())
+        Some(palette.base.surface_raised.into())
     } else {
         None
     };
@@ -338,8 +344,8 @@ pub(super) fn table_row_background_style(
     }
 }
 
-pub(super) fn table_toolbar_badge_style(theme: AppTheme) -> container::Style {
-    let p = theme.palette().base;
+pub(super) fn table_toolbar_badge_style(palette: &'static ColorPalette) -> container::Style {
+    let p = palette.base;
     container::Style {
         background: Some(p.bg.into()),
         text_color: Some(p.text_dim),
@@ -351,9 +357,9 @@ pub(super) fn table_toolbar_badge_style(theme: AppTheme) -> container::Style {
     }
 }
 
-pub(super) fn table_border_style(theme: AppTheme) -> container::Style {
-    let p = theme.palette().base;
-    let mp = theme.palette().markdown;
+pub(super) fn table_border_style(palette: &'static ColorPalette) -> container::Style {
+    let p = palette.base;
+    let mp = palette.markdown;
     container::Style {
         background: Some(p.surface.into()),
         border: Border {
@@ -365,8 +371,8 @@ pub(super) fn table_border_style(theme: AppTheme) -> container::Style {
     }
 }
 
-pub(super) fn mermaid_badge_style(theme: AppTheme) -> container::Style {
-    let p = theme.palette().base;
+pub(super) fn mermaid_badge_style(palette: &'static ColorPalette) -> container::Style {
+    let p = palette.base;
     container::Style {
         background: Some(p.surface.into()),
         text_color: Some(p.text_dim),

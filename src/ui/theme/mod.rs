@@ -2,6 +2,7 @@ pub mod color;
 pub mod default;
 pub mod font;
 pub mod icon_theme;
+pub mod modern;
 pub mod tokens;
 
 const BASE_FONT_SIZE: f32 = 14.0;

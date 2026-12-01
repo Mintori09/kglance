@@ -94,7 +94,7 @@ pub fn render_inlines_with_options<'a>(
         search_query: ctx.search_query,
         active_match: ctx.active_match,
         counter: ctx.counter,
-        theme: ctx.theme,
+        palette: ctx.palette,
         base_weight: opts.base_weight,
         base_style: opts.base_style,
         base_color: opts.base_color,
@@ -104,7 +104,7 @@ pub fn render_inlines_with_options<'a>(
         ruby_display_mode: ctx.ruby_display_mode,
         footnotes: ctx.footnotes,
     };
-    let default_text_color = opts.base_color.unwrap_or(ctx.theme.palette().base.text);
+    let default_text_color = opts.base_color.unwrap_or(ctx.palette.base.text);
     let (mut spans, links, rubies, tooltips) = inlines_to_spans_with_links(inlines, &span_ctx);
 
     if let Some(prefix) = opts.prefix_text {

@@ -414,6 +414,11 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             app.sync_global_menu_context();
             Task::none()
         }
+        SettingsMsg::UiStyleChanged(style) => {
+            app.state.ui_style = style;
+            app.save_current_config_logged("ui style changed");
+            restyle_markdown(app)
+        }
         SettingsMsg::MermaidRendererChanged(renderer) => {
             app.state.mermaid_renderer = renderer;
             app.state.prefer_mermaid_cli =
@@ -639,6 +644,8 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 Task::none()
             };
             app.state.ruby_display_mode = default_config.ui.ruby_display_mode;
+            let style_changed = app.state.ui_style != default_config.ui.style;
+            app.state.ui_style = default_config.ui.style;
             app.state.max_text_width = default_config.ui.max_text_width;
             app.state.window_default_size = iced::Size::new(
                 default_config.ui.default_width as f32,
@@ -700,9 +707,35 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             );
 
             let _ = app.save_config(&default_config);
-            epub_task
+            if style_changed {
+                Task::batch([epub_task, restyle_markdown(app)])
+            } else {
+                epub_task
+            }
         }
     }
+}
+
+/// Re-estimates the open Markdown document after the interface style changed:
+/// the reading width and block shapes depend on it.
+fn restyle_markdown(app: &mut KglanceApp) -> Task<Message> {
+    let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content else {
+        return Task::none();
+    };
+    let content_width = app.state.markdown_content_width();
+    let new_scroll_y = crate::features::markdown::restyle_markdown_layout(
+        &mut app.state.markdown,
+        blocks,
+        app.state.font_size,
+        content_width,
+    );
+    iced::widget::operation::scroll_to(
+        "content_scroll",
+        iced::widget::operation::AbsoluteOffset {
+            x: 0.0,
+            y: new_scroll_y,
+        },
+    )
 }
 
 #[cfg(test)]

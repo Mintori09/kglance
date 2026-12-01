@@ -1,3 +1,4 @@
+use super::modern;
 use super::style::STYLE;
 use crate::app::Message;
 use crate::core::config::RubyDisplayMode;
@@ -7,6 +8,7 @@ use crate::features::markdown::view::components::inline::{
 };
 use crate::parsers::markdown::{Block, Inline, ListItem};
 use crate::ui::components::selectable_text::ruby_top_padding;
+use crate::ui::theme::font::get_main_font;
 use crate::ui::types::RenderContext;
 use iced::widget::{column, container, row, text};
 use iced::{Border, Color, Element, Length, Padding};
@@ -81,7 +83,7 @@ fn render_list_level<'a>(
             };
 
             let (base_weight, base_color) = if item.is_task == Some(true) {
-                (None, Some(ctx.theme.palette().base.text_dim))
+                (None, Some(ctx.palette.base.text_dim))
             } else {
                 (weight, color)
             };
@@ -208,15 +210,19 @@ fn create_list_prefix<'a>(
 ) -> Element<'a, Message> {
     let base_prefix: Element<'a, Message> = if let Some(checked) = args.item.is_task {
         let box_size = (args.font_size * 0.9).round().max(14.0);
-        let border_color = if checked {
-            ctx.theme.palette().roles.accent
-        } else {
-            ctx.theme.palette().base.border
+        let (done, unchecked_border, unchecked_bg, box_radius) = match ctx.modern {
+            Some(m) => (m.task_done, m.task_border, m.bg_canvas, modern::TASK_RADIUS),
+            None => (
+                ctx.palette.roles.accent,
+                ctx.palette.base.border,
+                Color::TRANSPARENT,
+                3.5,
+            ),
         };
-        let bg_color = if checked {
-            ctx.theme.palette().roles.accent
+        let (border_color, bg_color) = if checked {
+            (done, done)
         } else {
-            Color::TRANSPARENT
+            (unchecked_border, unchecked_bg)
         };
         let checkmark_color = if checked {
             Color::WHITE
@@ -239,7 +245,7 @@ fn create_list_prefix<'a>(
                 border: Border {
                     color: border_color,
                     width: 1.5,
-                    radius: 3.5.into(),
+                    radius: box_radius.into(),
                 },
                 ..Default::default()
             });
@@ -260,19 +266,27 @@ fn create_list_prefix<'a>(
             })
             .into()
     } else if args.ordered {
-        let color = ctx.theme.palette().roles.accent;
-        text(format!("{}. ", args.start_number + args.index as u64))
+        let marker = text(format!("{}. ", args.start_number + args.index as u64))
             .size(args.font_size)
-            .color(color)
-            .shaping(iced::widget::text::Shaping::Basic)
-            .into()
+            .shaping(iced::widget::text::Shaping::Basic);
+        match ctx.modern {
+            Some(m) => marker
+                .color(m.list_marker)
+                .font(iced::Font {
+                    weight: iced::font::Weight::Semibold,
+                    ..get_main_font(ctx.font_family)
+                })
+                .into(),
+            None => marker.color(ctx.palette.roles.accent).into(),
+        }
     } else {
         let bullet = match args.level % 3 {
-            0 => "• ",
-            1 => "◦ ",
-            _ => "▪ ",
+            0 | 1 => "• ",
+            _ => "- ",
         };
-        let color = ctx.theme.palette().roles.accent;
+        let color = ctx
+            .modern
+            .map_or(ctx.palette.roles.accent, |m| m.list_marker);
         text(bullet)
             .size(args.font_size)
             .color(color)

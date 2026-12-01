@@ -26,6 +26,27 @@ pub enum RubyDisplayMode {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum UiStyle {
+    #[default]
+    Classic,
+    Modern,
+}
+
+impl UiStyle {
+    pub const ALL: [UiStyle; 2] = [UiStyle::Classic, UiStyle::Modern];
+}
+
+impl std::fmt::Display for UiStyle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            UiStyle::Classic => write!(f, "Classic"),
+            UiStyle::Modern => write!(f, "Modern"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum MermaidRenderer {
     #[default]
     Mmdr,
@@ -74,6 +95,8 @@ pub struct UiConfig {
     pub json_tree_view: bool,
     #[serde(default)]
     pub remember_window_size: bool,
+    #[serde(default)]
+    pub style: UiStyle,
 }
 
 fn default_json_tree_view() -> bool {
@@ -111,6 +134,7 @@ impl Default for UiConfig {
             word_wrap: false,
             json_tree_view: default_json_tree_view(),
             remember_window_size: false,
+            style: UiStyle::default(),
         }
     }
 }

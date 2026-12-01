@@ -1,4 +1,5 @@
 use super::*;
+use crate::ui::theme::AppTheme;
 
 #[test]
 fn test_inlines_to_spans_caching() {
@@ -14,7 +15,7 @@ fn test_inlines_to_spans_caching() {
         search_query: "",
         active_match: 0,
         counter: &counter,
-        theme: AppTheme::Dark,
+        palette: AppTheme::Dark.palette(),
         base_weight: None,
         base_style: None,
         base_color: None,
@@ -49,7 +50,7 @@ fn test_inlines_to_spans_search_query_bypasses_cache() {
         search_query: "keyword",
         active_match: 0,
         counter: &counter,
-        theme: AppTheme::Dark,
+        palette: AppTheme::Dark.palette(),
         base_weight: None,
         base_style: None,
         base_color: None,
@@ -80,7 +81,7 @@ fn test_inlines_to_spans_ruby_display_modes() {
         search_query: "",
         active_match: 0,
         counter: &counter,
-        theme: AppTheme::Dark,
+        palette: AppTheme::Dark.palette(),
         base_weight: None,
         base_style: None,
         base_color: None,
@@ -101,7 +102,7 @@ fn test_inlines_to_spans_ruby_display_modes() {
         search_query: "",
         active_match: 0,
         counter: &counter,
-        theme: AppTheme::Dark,
+        palette: AppTheme::Dark.palette(),
         base_weight: None,
         base_style: None,
         base_color: None,
@@ -123,7 +124,7 @@ fn stacked_ctx<'a>(counter: &'a Cell<usize>) -> SpanCtx<'a> {
         search_query: "",
         active_match: 0,
         counter,
-        theme: AppTheme::Dark,
+        palette: AppTheme::Dark.palette(),
         base_weight: None,
         base_style: None,
         base_color: None,
@@ -254,7 +255,7 @@ fn test_extract_tooltips_all_inline_types() {
         search_query: "",
         active_match: 0,
         counter: &counter,
-        theme: AppTheme::Dark,
+        palette: AppTheme::Dark.palette(),
         base_weight: None,
         base_style: None,
         base_color: None,
@@ -288,7 +289,7 @@ fn test_italic_cjk_preserves_normal_font_style() {
         search_query: "",
         active_match: 0,
         counter: &counter,
-        theme: AppTheme::Dark,
+        palette: AppTheme::Dark.palette(),
         base_weight: None,
         base_style: None,
         base_color: None,
@@ -342,7 +343,7 @@ fn test_span_cache_key_includes_base_decorations() {
         search_query: "",
         active_match: 0,
         counter: &counter,
-        theme: AppTheme::Dark,
+        palette: AppTheme::Dark.palette(),
         base_weight: None,
         base_style: None,
         base_color: None,
@@ -359,7 +360,7 @@ fn test_span_cache_key_includes_base_decorations() {
         search_query: "",
         active_match: 0,
         counter: &counter,
-        theme: AppTheme::Dark,
+        palette: AppTheme::Dark.palette(),
         base_weight: None,
         base_style: None,
         base_color: None,
@@ -392,9 +393,9 @@ fn test_cross_inline_search_highlight_drop_cap() {
         Inline::Text("HÀNH PHỐ NOGALES bị cắt đôi... kết nối với các thành phố khác.".to_string()),
     ];
     let counter = Cell::new(0);
-    let theme = AppTheme::Dark;
-    let active_bg = theme.palette().markdown.search_active_bg;
-    let inactive_bg = theme.palette().markdown.search_inactive_bg;
+    let palette = AppTheme::Dark.palette();
+    let active_bg = palette.markdown.search_active_bg;
+    let inactive_bg = palette.markdown.search_inactive_bg;
 
     // Test active match #0 (first match: "THÀNH PHỐ" at the beginning spanning across Bold and Text)
     let ctx = SpanCtx {
@@ -403,7 +404,7 @@ fn test_cross_inline_search_highlight_drop_cap() {
         search_query: "Thành phố",
         active_match: 0,
         counter: &counter,
-        theme,
+        palette,
         base_weight: None,
         base_style: None,
         base_color: None,
@@ -456,4 +457,48 @@ fn test_cross_inline_search_highlight_drop_cap() {
     assert_eq!(iced_spans[1].text, "HÀNH PHỐ");
     assert_eq!(iced_spans[3].text, "thành phố");
     assert_eq!(iced_spans[4].text, " khác.");
+}
+
+#[test]
+fn test_inline_code_border_only_in_modern() {
+    use crate::ui::theme::modern::ModernTone;
+
+    let inlines = vec![Inline::Code("just test".to_string())];
+    let counter = Cell::new(0);
+    let code_border = |palette| {
+        let ctx = SpanCtx {
+            font_family: None,
+            font_family_mono: None,
+            search_query: "",
+            active_match: 0,
+            counter: &counter,
+            palette,
+            base_weight: None,
+            base_style: None,
+            base_color: None,
+            base_underline: false,
+            base_strikethrough: false,
+            font_size: 14.0,
+            ruby_display_mode: crate::core::config::RubyDisplayMode::Stacked,
+            footnotes: None,
+        };
+        inlines_to_spans(&inlines, &ctx)[0]
+            .highlight
+            .map(|h| h.border)
+    };
+
+    assert_eq!(
+        [
+            code_border(AppTheme::Light.palette()),
+            code_border(ModernTone::Light.color_palette()),
+        ],
+        [
+            Some(iced::Border::default()),
+            Some(iced::Border {
+                color: ModernTone::Light.palette().border_hairline,
+                width: 1.0,
+                radius: radius::SM.into(),
+            }),
+        ]
+    );
 }

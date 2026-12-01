@@ -13,6 +13,7 @@ pub(crate) mod latex_commands;
 pub(crate) mod list;
 pub(crate) mod math;
 pub(crate) mod mermaid;
+mod modern;
 pub(crate) mod paragraph;
 pub(crate) mod quote;
 pub(crate) mod style;

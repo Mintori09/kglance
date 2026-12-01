@@ -276,7 +276,7 @@ fn test_ruby_center_alignment() {
         search_query: "",
         active_match: 0,
         counter: &counter,
-        theme: crate::ui::theme::AppTheme::Dark,
+        palette: crate::ui::theme::AppTheme::Dark.palette(),
         base_weight: Some(iced::font::Weight::Bold),
         base_style: None,
         base_color: None,

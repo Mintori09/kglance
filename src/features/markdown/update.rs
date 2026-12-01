@@ -1652,7 +1652,10 @@ pub const PAGE_WIDTH_STEP: f32 = 40.0;
 pub const DEFAULT_PAGE_WIDTH: f32 = 820.0;
 
 pub fn zoom_markdown_page_width(app: &mut KglanceApp, delta: f32) -> Option<Task<Message>> {
-    let current_width = app.state.max_text_width.unwrap_or(DEFAULT_PAGE_WIDTH);
+    let current_width = app
+        .state
+        .markdown_max_text_width()
+        .unwrap_or(DEFAULT_PAGE_WIDTH);
     let target = (current_width + delta).clamp(MIN_PAGE_WIDTH, MAX_PAGE_WIDTH);
     rescale_markdown_page_width(app, target)
 }

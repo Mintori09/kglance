@@ -1,3 +1,4 @@
+use crate::ui::theme::modern::{ModernPalette, chrome};
 use crate::ui::theme::{default_root, default_scrollable};
 use iced::advanced::graphics::core::event::Event;
 use iced::advanced::graphics::core::layout::{self, Layout};
@@ -21,6 +22,7 @@ pub fn scroll_pane<'a, Message: 'static>(
         container_padding: None,
         filter_wheel: false,
         on_wheel: None,
+        modern: None,
         direction: scrollable::Direction::Vertical(
             scrollable::Scrollbar::new()
                 .width(6)
@@ -39,6 +41,7 @@ pub struct ScrollPaneBuilder<'a, Message> {
     container_padding: Option<Padding>,
     filter_wheel: bool,
     direction: scrollable::Direction,
+    modern: Option<&'static ModernPalette>,
 }
 
 impl<'a, Message: 'static> ScrollPaneBuilder<'a, Message> {
@@ -78,6 +81,20 @@ impl<'a, Message: 'static> ScrollPaneBuilder<'a, Message> {
         self
     }
 
+    /// Thin Modern scrollbar; keeps the Classic one when `tokens` is `None`.
+    pub fn modern_scrollbar(mut self, tokens: Option<&'static ModernPalette>) -> Self {
+        if tokens.is_some() {
+            self.direction = scrollable::Direction::Vertical(
+                scrollable::Scrollbar::new()
+                    .width(chrome::SCROLLBAR_WIDTH)
+                    .scroller_width(chrome::SCROLLBAR_WIDTH)
+                    .margin(chrome::SCROLLBAR_MARGIN),
+            );
+        }
+        self.modern = tokens;
+        self
+    }
+
     pub fn build(self) -> Element<'a, Message> {
         let inner = if let Some(padding) = self.container_padding {
             container(self.content)
@@ -93,9 +110,12 @@ impl<'a, Message: 'static> ScrollPaneBuilder<'a, Message> {
         let mut scroll = scrollable(inner)
             .id(self.id)
             .direction(self.direction)
-            .style(default_scrollable)
             .width(Length::Fill)
             .height(self.height);
+        scroll = match self.modern {
+            Some(m) => scroll.style(move |_, status| chrome::scrollable_style(m, status)),
+            None => scroll.style(default_scrollable),
+        };
 
         if let Some(f) = self.on_scroll {
             scroll = scroll.on_scroll(f);

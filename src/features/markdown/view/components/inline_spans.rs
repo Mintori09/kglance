@@ -4,14 +4,15 @@ use std::sync::{Mutex, OnceLock};
 use crate::features::markdown::view::components::style::STYLE;
 use crate::parsers::markdown::Inline;
 use crate::ui::theme::font::{get_code_font, get_main_font};
+use crate::ui::theme::tokens::radius;
 use iced::font::Weight;
 use iced::widget::text::Span;
-use iced::{Color, Font};
+use iced::{Border, Color, Font};
 use lru::LruCache;
 use rustc_hash::FxHasher;
 use std::hash::Hasher;
 
-use crate::ui::theme::AppTheme;
+use crate::ui::theme::ColorPalette;
 
 pub(crate) use super::latex::render_latex_to_text;
 
@@ -21,7 +22,7 @@ pub struct SpanCtx<'a> {
     pub search_query: &'a str,
     pub active_match: usize,
     pub counter: &'a Cell<usize>,
-    pub theme: AppTheme,
+    pub palette: &'static ColorPalette,
     pub base_weight: Option<Weight>,
     pub base_style: Option<iced::font::Style>,
     pub base_color: Option<Color>,
@@ -38,6 +39,7 @@ pub(crate) struct CachedSpan {
     pub font: Font,
     pub color: Option<Color>,
     pub background: Option<Color>,
+    pub border: Option<Border>,
     pub size: Option<f32>,
     pub strikethrough: bool,
     pub underline: bool,
@@ -55,6 +57,9 @@ impl CachedSpan {
         if let Some(bg) = self.background {
             span = span.background(bg);
         }
+        if let Some(border) = self.border {
+            span = span.border(border);
+        }
         if let Some(sz) = self.size {
             span = span.size(sz);
         }
@@ -70,7 +75,8 @@ impl CachedSpan {
 
 type SpanCacheKey = (
     u64,
-    AppTheme,
+    // Address of the static ColorPalette the spans were coloured with.
+    usize,
     Option<String>,
     Option<String>,
     Option<u16>,
@@ -185,8 +191,8 @@ fn hash_inlines_recursive(inlines: &[Inline], hasher: &mut FxHasher) {
     }
 }
 
-fn search_highlight_color(is_active: bool, theme: AppTheme) -> Color {
-    let mp = theme.palette().markdown;
+fn search_highlight_color(is_active: bool, palette: &ColorPalette) -> Color {
+    let mp = palette.markdown;
     if is_active {
         mp.search_active_bg
     } else {
@@ -234,7 +240,7 @@ fn apply_search_highlights_to_spans(spans: Vec<CachedSpan>, span_ctx: &SpanCtx) 
             };
 
             let is_active = span_ctx.counter.get() == span_ctx.active_match;
-            let bg = search_highlight_color(is_active, span_ctx.theme);
+            let bg = search_highlight_color(is_active, span_ctx.palette);
             matches.push((start_byte, end_byte, bg));
 
             span_ctx.counter.set(span_ctx.counter.get() + 1);
@@ -317,7 +323,7 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
     }
     let code_font = get_code_font(span_ctx.font_family_mono);
     let mut spans = Vec::new();
-    let mp = span_ctx.theme.palette().markdown;
+    let mp = span_ctx.palette.markdown;
     let inline_code_fg = mp.inline_code_fg;
     let inline_code_bg = mp.inline_code_bg;
     let inline_code_size = (span_ctx.font_size * 0.90).round();
@@ -333,6 +339,7 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
                         font: main_font,
                         color: span_ctx.base_color,
                         background: None,
+                        border: None,
                         size: None,
                         strikethrough: span_ctx.base_strikethrough,
                         underline: span_ctx.base_underline,
@@ -375,6 +382,11 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
                     font: code_font,
                     color: Some(inline_code_fg),
                     background: Some(inline_code_bg),
+                    border: mp.inline_code_border.map(|color| Border {
+                        color,
+                        width: 1.0,
+                        radius: radius::SM.into(),
+                    }),
                     size: if inline_code_size > 0.0 {
                         Some(inline_code_size)
                     } else {
@@ -391,7 +403,7 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
                 text: link_text,
                 url,
             } => {
-                let link_color = span_ctx.theme.palette().roles.link;
+                let link_color = span_ctx.palette.roles.link;
                 for mut s in inlines_to_spans_core(link_text, span_ctx) {
                     s.color = Some(link_color);
                     s.underline = true;
@@ -406,6 +418,7 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
                     font: main_font,
                     color: span_ctx.base_color,
                     background: None,
+                    border: None,
                     size: None,
                     strikethrough: span_ctx.base_strikethrough,
                     underline: span_ctx.base_underline,
@@ -420,6 +433,7 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
                     font: main_font,
                     color: Some(STYLE.inline.image_alt_color),
                     background: None,
+                    border: None,
                     size: None,
                     strikethrough: false,
                     underline: false,
@@ -430,7 +444,7 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
             }
             Inline::InlineMath(latex) | Inline::DisplayMath(latex) => {
                 let display_text = super::latex::render_latex_to_text(latex);
-                let math_color = span_ctx.theme.palette().markdown.math;
+                let math_color = span_ctx.palette.markdown.math;
                 let math_tooltip = match inline {
                     Inline::DisplayMath(_) => format!("$${latex}$$"),
                     _ => format!("${latex}$"),
@@ -440,6 +454,7 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
                     font: main_font,
                     color: Some(math_color),
                     background: None,
+                    border: None,
                     size: None,
                     strikethrough: false,
                     underline: false,
@@ -449,7 +464,7 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
                 });
             }
             Inline::FootnoteReference(label) => {
-                let link_color = span_ctx.theme.palette().roles.link;
+                let link_color = span_ctx.palette.roles.link;
                 let footnote_tooltip = span_ctx
                     .footnotes
                     .and_then(|m| m.get(label))
@@ -460,6 +475,7 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
                     font: main_font,
                     color: Some(link_color),
                     background: None,
+                    border: None,
                     size: Some((span_ctx.font_size * 0.8).round()),
                     strikethrough: false,
                     underline: false,
@@ -489,6 +505,7 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
                     font: main_font,
                     color: span_ctx.base_color,
                     background: None,
+                    border: None,
                     size: None,
                     strikethrough: false,
                     underline: is_underline,
@@ -507,7 +524,7 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
                 let fg_color = color
                     .map(|[r, g, b, a]| {
                         let text_color = Color::from_rgba8(r, g, b, a as f32 / 255.0);
-                        ensure_readable_contrast(text_color, span_ctx.theme.palette().base.bg)
+                        ensure_readable_contrast(text_color, span_ctx.palette.base.bg)
                     })
                     .or(span_ctx.base_color);
 
@@ -743,7 +760,7 @@ pub fn inlines_to_spans_with_links(
 
         let key: SpanCacheKey = (
             inline_hash,
-            span_ctx.theme,
+            std::ptr::from_ref(span_ctx.palette).addr(),
             span_ctx.font_family.map(ToString::to_string),
             span_ctx.font_family_mono.map(ToString::to_string),
             base_weight_val,

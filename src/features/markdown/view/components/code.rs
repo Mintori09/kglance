@@ -1,11 +1,12 @@
+use super::modern;
 use super::style::{STYLE, code_block_style, copy_button, language_label_style};
 use crate::app::Message;
 use crate::features::markdown::view::build_selectable;
 use crate::features::markdown::view::highlight::highlight_code;
 use crate::ui::theme::font::{get_code_font, get_main_font};
-use crate::ui::theme::{AppTheme, scale_size};
+use crate::ui::theme::{ColorPalette, scale_size};
 use crate::ui::types::RenderContext;
-use iced::widget::{column, container, row, text};
+use iced::widget::{Space, column, container, row, text};
 use iced::{Element, Length};
 
 fn is_circled_number(c: char) -> bool {
@@ -87,14 +88,15 @@ pub(crate) fn render_code_block<'a>(
     let code_font = get_code_font(ctx.font_family_mono);
     let mut badge_font = get_main_font(ctx.font_family);
     badge_font.weight = iced::font::Weight::Bold;
-    let badge_color = ctx.theme.palette().roles.link;
+    let badge_color = ctx.palette.roles.link;
     let language = lang.as_deref().unwrap_or("");
     let copy_content = code.to_string();
 
     let highlighted = highlight_code(lang, code, ctx.theme);
 
-    let theme = ctx.theme;
-    let default_text_color = ctx.theme.palette().base.text;
+    let palette = ctx.palette;
+    let modern_tokens = ctx.modern;
+    let default_text_color = ctx.palette.base.text;
 
     let is_plain = highlighted.is_empty()
         || highlighted
@@ -160,10 +162,16 @@ pub(crate) fn render_code_block<'a>(
                 .size(scale_size(STYLE.code.label_button_font_size, font_size)),
         )
         .padding(STYLE.code.top_bar_padding)
-        .style(move |_: &iced::Theme| language_label_style(theme));
+        .style(move |_: &iced::Theme| match modern_tokens {
+            Some(m) => container::Style {
+                text_color: Some(m.text_muted),
+                ..Default::default()
+            },
+            None => language_label_style(palette),
+        });
         row![
             language_label,
-            copy_button_inline(code_font, copy_content, font_size, theme),
+            copy_button_inline(code_font, copy_content, font_size, palette),
         ]
         .into()
     } else {
@@ -171,34 +179,51 @@ pub(crate) fn render_code_block<'a>(
             code_font,
             copy_content,
             font_size,
-            theme
+            palette
         ),]
         .into()
     };
 
-    column![
-        top_bar,
-        container(code_content)
-            .padding(STYLE.code.padding)
-            .width(Length::Fill)
-            .style(move |_: &iced::Theme| code_block_style(theme)),
-    ]
-    .spacing(0)
-    .into()
+    let body = container(code_content)
+        .padding(STYLE.code.padding)
+        .width(Length::Fill);
+
+    match modern_tokens {
+        None => column![
+            top_bar,
+            body.style(move |_: &iced::Theme| code_block_style(palette)),
+        ]
+        .spacing(0)
+        .into(),
+        Some(m) => {
+            let bar = container(top_bar)
+                .width(Length::Fill)
+                .style(move |_: &iced::Theme| modern::code_bar_style(m));
+            let divider = container(Space::new())
+                .width(Length::Fill)
+                .height(STYLE.general.divider_height)
+                .style(move |_: &iced::Theme| modern::fill_style(m.border_hairline));
+            container(column![bar, divider, body].spacing(0))
+                .padding(modern::CARD_INSET)
+                .width(Length::Fill)
+                .style(move |_: &iced::Theme| modern::code_card_style(m))
+                .into()
+        }
+    }
 }
 
 fn copy_button_inline<'a>(
     code_font: iced::Font,
     copy_content: String,
     font_size: f32,
-    theme: AppTheme,
+    palette: &'static ColorPalette,
 ) -> Element<'a, Message> {
     container(copy_button(
         code_font,
         copy_content,
         font_size,
         "Copy code",
-        theme,
+        palette,
     ))
     .padding(0)
     .width(Length::Fill)

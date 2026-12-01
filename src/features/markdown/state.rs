@@ -309,6 +309,51 @@ fn recompute_markdown_layout_internal(
     state.layout_font_size = font_size;
 }
 
+/// Block index at the top of the viewport and how far into it the viewport is.
+fn scroll_anchor(state: &MarkdownState, blocks: &[Block]) -> Option<(usize, f32)> {
+    if state.block_y_offsets.is_empty()
+        || state.block_y_offsets.len() != blocks.len()
+        || state.scroll_y <= 0.0
+    {
+        return None;
+    }
+    let idx = state
+        .block_y_offsets
+        .partition_point(|&y| y <= state.scroll_y)
+        .saturating_sub(1);
+    let old_anchor_y = state.block_y_offsets[idx];
+    let old_block_h = if idx + 1 < state.block_y_offsets.len() {
+        state.block_y_offsets[idx + 1] - old_anchor_y
+    } else {
+        state
+            .block_layouts
+            .get(idx)
+            .map_or(0.0, BlockLayout::effective_height)
+    };
+    let progress = if old_block_h > 0.0 {
+        ((state.scroll_y - old_anchor_y) / old_block_h).clamp(0.0, 1.0)
+    } else {
+        0.0
+    };
+    Some((idx, progress))
+}
+
+fn anchored_scroll_y(state: &MarkdownState, idx: usize, progress: f32) -> f32 {
+    let new_anchor_y = state.block_y_offsets.get(idx).copied().unwrap_or(0.0);
+    let new_block_h = state
+        .block_layouts
+        .get(idx)
+        .map_or(0.0, BlockLayout::effective_height);
+    (new_anchor_y + progress * new_block_h).max(0.0)
+}
+
+fn set_scroll_y(state: &mut MarkdownState, y: f32) -> f32 {
+    state.scroll_y = y;
+    state.scroll_controller.stop(y);
+    state.smooth_scroll.stop(y);
+    y
+}
+
 pub fn rescale_and_update_markdown_layout(
     state: &mut MarkdownState,
     blocks: &[Block],
@@ -320,42 +365,12 @@ pub fn rescale_and_update_markdown_layout(
         return 0.0;
     }
 
-    let (anchor_idx, progress) = if !state.block_y_offsets.is_empty()
-        && state.block_y_offsets.len() == blocks.len()
-        && state.scroll_y > 0.0
-    {
-        let idx = state
-            .block_y_offsets
-            .partition_point(|&y| y <= state.scroll_y)
-            .saturating_sub(1);
-        let old_anchor_y = state.block_y_offsets[idx];
-        let old_block_h = if idx + 1 < state.block_y_offsets.len() {
-            state.block_y_offsets[idx + 1] - old_anchor_y
-        } else {
-            state
-                .block_layouts
-                .get(idx)
-                .map_or(0.0, BlockLayout::effective_height)
-        };
-        let prog = if old_block_h > 0.0 {
-            ((state.scroll_y - old_anchor_y) / old_block_h).clamp(0.0, 1.0)
-        } else {
-            0.0
-        };
-        (Some(idx), prog)
-    } else {
-        (None, 0.0)
-    };
+    let anchor = scroll_anchor(state, blocks);
 
     recompute_markdown_layout(state, blocks, new_size, content_width);
 
-    let new_scroll_y = if let Some(idx) = anchor_idx {
-        let new_anchor_y = state.block_y_offsets.get(idx).copied().unwrap_or(0.0);
-        let new_block_h = state
-            .block_layouts
-            .get(idx)
-            .map_or(0.0, BlockLayout::effective_height);
-        (new_anchor_y + progress * new_block_h).max(0.0)
+    let new_scroll_y = if let Some((idx, progress)) = anchor {
+        anchored_scroll_y(state, idx, progress)
     } else if state.scroll_y <= 0.0 {
         0.0
     } else {
@@ -369,10 +384,28 @@ pub fn rescale_and_update_markdown_layout(
         )
     };
 
-    state.scroll_y = new_scroll_y;
-    state.scroll_controller.stop(new_scroll_y);
-    state.smooth_scroll.stop(new_scroll_y);
-    new_scroll_y
+    set_scroll_y(state, new_scroll_y)
+}
+
+/// Re-estimates every block after a change that alters rendered block shapes
+/// without changing font size (e.g. switching the interface style). Measured
+/// heights are discarded so blocks get re-measured; the reading position is kept.
+pub fn restyle_markdown_layout(
+    state: &mut MarkdownState,
+    blocks: &[Block],
+    font_size: f32,
+    content_width: f32,
+) -> f32 {
+    if blocks.is_empty() {
+        return 0.0;
+    }
+    let anchor = scroll_anchor(state, blocks);
+    invalidate_markdown_geometry(state);
+    force_recompute_markdown_layout(state, blocks, font_size, content_width);
+    let new_scroll_y = anchor.map_or(0.0, |(idx, progress)| {
+        anchored_scroll_y(state, idx, progress)
+    });
+    set_scroll_y(state, new_scroll_y)
 }
 
 pub fn compute_block_y_offsets(
@@ -441,7 +474,7 @@ pub fn populate_state(state: &mut KglanceState, blocks: &[Block]) {
         220.0
     };
     let content_width = effective_content_width(
-        state.max_text_width,
+        state.markdown_max_text_width(),
         state.window_width,
         old_toc_visible,
         sidebar_w,
@@ -698,6 +731,29 @@ mod tests {
         recompute_markdown_layout(&mut state, &blocks, 14.0, 810.0);
         assert_eq!(state.block_layouts[0].measured_height, None);
         assert_eq!(state.layout_content_width, 810.0);
+    }
+
+    #[test]
+    fn test_restyle_discards_measurements_at_same_width() {
+        let blocks: Vec<Block> = (0..3)
+            .map(|i| {
+                Block::Paragraph(vec![crate::parsers::markdown::Inline::Text(format!(
+                    "Paragraph {i}"
+                ))])
+            })
+            .collect();
+        let mut state = MarkdownState::default();
+        recompute_markdown_layout(&mut state, &blocks, 14.0, 800.0);
+        let estimated = (state.block_layouts.clone(), state.block_y_offsets.clone());
+
+        apply_measured_block_heights(&mut state, &[(0, 500.0)], 14.0);
+        assert_ne!(state.block_y_offsets, estimated.1);
+
+        restyle_markdown_layout(&mut state, &blocks, 14.0, 800.0);
+        assert_eq!(
+            (state.block_layouts.clone(), state.block_y_offsets.clone()),
+            estimated
+        );
     }
 
     #[test]

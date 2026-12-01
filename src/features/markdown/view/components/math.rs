@@ -329,7 +329,7 @@ pub(crate) fn render_math_block<'a>(
     ctx: &RenderContext<'_>,
 ) -> Element<'a, Message> {
     let _math_idx = ctx.alloc_block_index();
-    let text_color = ctx.theme.palette().base.text;
+    let text_color = ctx.palette.base.text;
     let r = (text_color.r * 255.0).round() as u8;
     let g = (text_color.g * 255.0).round() as u8;
     let b = (text_color.b * 255.0).round() as u8;
@@ -345,14 +345,14 @@ pub(crate) fn render_math_block<'a>(
                 .into(),
             CachedMathResult::Error(sanitized) => text::Text::new(sanitized)
                 .font(iced::Font::MONOSPACE)
-                .color(ctx.theme.palette().roles.danger)
+                .color(ctx.palette.roles.danger)
                 .into(),
         };
 
     if let Some(tag_text) = tag {
         let tag_element = text::Text::new(tag_text)
             .size(math_font_size)
-            .color(ctx.theme.palette().base.text_dim);
+            .color(ctx.palette.base.text_dim);
 
         // Three-column row: Left spacer, centered formula container, right-aligned equation tag
         let formula_container = container(math_element).center_x(Length::Fill);

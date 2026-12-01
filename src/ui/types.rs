@@ -10,6 +10,10 @@ pub(crate) struct RenderContext<'a> {
     pub(crate) active_match: usize,
     pub(crate) counter: &'a Cell<usize>,
     pub(crate) theme: AppTheme,
+    /// Colours for content; differs from `theme.palette()` in the Modern style.
+    pub(crate) palette: &'static crate::ui::theme::ColorPalette,
+    /// Modern-only tokens; `None` renders the Classic component shapes.
+    pub(crate) modern: Option<&'static crate::ui::theme::modern::ModernPalette>,
     pub(crate) font_size: f32,
     pub(crate) font_family: Option<&'a str>,
     pub(crate) font_family_mono: Option<&'a str>,

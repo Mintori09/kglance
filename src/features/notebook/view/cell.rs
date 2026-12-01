@@ -41,6 +41,8 @@ pub fn render_cell<'a>(
                 active_match: 0,
                 counter: &counter,
                 theme,
+                palette: theme.palette(),
+                modern: None,
                 font_size,
                 font_family,
                 font_family_mono,

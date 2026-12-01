@@ -42,7 +42,7 @@ pub(crate) fn render_block<'a>(
             *height,
             state,
             ctx.is_epub,
-            ctx.theme,
+            ctx.palette,
         ),
         Block::List {
             ordered,
@@ -54,7 +54,7 @@ pub(crate) fn render_block<'a>(
         Block::FootnoteDefinition { label, content } => {
             render_footnote_definition(label, content, state, ctx)
         }
-        Block::HorizontalRule => render_horizontal_rule(ctx.theme, ctx.is_epub),
+        Block::HorizontalRule => render_horizontal_rule(ctx.palette, ctx.is_epub),
         Block::Html(html) => {
             if crate::parsers::markdown::is_empty_anchor_html(html) {
                 iced::widget::Space::new().into()

@@ -13,7 +13,7 @@ pub(crate) fn render_html<'a>(html: &'a str, ctx: &RenderContext<'_>) -> Element
         return iced::widget::Space::new().into();
     }
 
-    let default_text_color = ctx.theme.palette().base.text;
+    let default_text_color = ctx.palette.base.text;
     let span = iced::widget::text::Span::new(html.to_string()).color(default_text_color);
     let blk = ctx.alloc_block_index();
     let selectable = build_selectable(
