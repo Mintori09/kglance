@@ -181,6 +181,7 @@ pub struct KglanceState {
     pub trash_history: crate::core::trash::TrashHistory,
     pub show_trash_confirm_dialog: bool,
     pub recently_trashed: std::collections::HashSet<String>,
+    pub font_combos: crate::ui::views::setting_page::FontComboStates,
 }
 
 impl Default for KglanceState {
@@ -275,6 +276,7 @@ impl Default for KglanceState {
             trash_history: crate::core::trash::TrashHistory::default(),
             show_trash_confirm_dialog: false,
             recently_trashed: std::collections::HashSet::new(),
+            font_combos: crate::ui::views::setting_page::FontComboStates::default(),
         }
     }
 }

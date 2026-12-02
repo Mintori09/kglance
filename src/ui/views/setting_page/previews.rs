@@ -8,8 +8,8 @@ use crate::core::selection_action::{CustomActionEditorState, SelectionMenuConfig
 use crate::ui::theme::color::BaseColors;
 use crate::ui::theme::tokens::{spacing, typography};
 use crate::ui::theme::{
-    default_button, default_card, default_inset, default_pick_list, default_text_input,
-    default_toggler,
+    default_button, default_card, default_inset, default_menu, default_pick_list,
+    default_text_input, default_toggler,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -91,7 +91,8 @@ pub fn previews_tab<'a>(
     })
     .font(main_font)
     .width(240)
-    .style(default_pick_list);
+    .style(default_pick_list)
+    .menu_style(default_menu);
 
     let epub_row = build_setting_row(
         "EPUB reading mode",
@@ -127,7 +128,8 @@ pub fn previews_tab<'a>(
     })
     .font(main_font)
     .width(240)
-    .style(default_pick_list);
+    .style(default_pick_list)
+    .menu_style(default_menu);
 
     let ruby_row = build_setting_row(
         "Furigana / ruby text",
@@ -166,7 +168,8 @@ pub fn previews_tab<'a>(
     })
     .font(main_font)
     .width(240)
-    .style(default_pick_list);
+    .style(default_pick_list)
+    .menu_style(default_menu);
 
     let mermaid_row = build_setting_row(
         "Mermaid renderer",

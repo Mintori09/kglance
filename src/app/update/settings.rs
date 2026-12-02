@@ -186,7 +186,13 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             app.sync_global_menu_context();
             Task::none()
         }
-        SettingsMsg::SystemFontsLoaded => Task::none(),
+        SettingsMsg::SystemFontsLoaded => {
+            let fonts = crate::ui::views::setting_page::get_system_fonts();
+            if !fonts.is_empty() {
+                app.state.font_combos.populate(fonts);
+            }
+            Task::none()
+        }
         SettingsMsg::EpubOverrideBookFontToggled(enabled) => {
             app.state.epub_override_book_font = enabled;
             if matches!(
@@ -615,6 +621,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             app.state.font_family = default_config.ui.font_family.clone();
             app.state.font_family_mono = default_config.ui.font_family_mono.clone();
             app.state.epub_font_family = default_config.ui.epub_font_family.clone();
+            app.state.font_combos.reset();
             app.state.epub_override_book_font = default_config.ui.epub_override_book_font;
             let epub_task = if matches!(
                 app.current_content,

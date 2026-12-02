@@ -196,7 +196,6 @@ pub fn view_window_with_options<'a>(
             remember_window_size: state.remember_window_size,
         };
 
-        let static_fonts = crate::ui::views::setting_page::get_system_fonts();
         let theme = iced::Theme::from(state.app_theme);
 
         let settings_content = crate::ui::views::setting_page::settings_page(
@@ -210,7 +209,7 @@ pub fn view_window_with_options<'a>(
                 trash_config: &state.trash_config,
                 keybinding_config: &state.keybinding_config,
                 active_tab: state.settings_tab,
-                available_fonts: static_fonts,
+                font_combos: &state.font_combos,
             },
         );
 
