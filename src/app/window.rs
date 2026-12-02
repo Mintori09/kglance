@@ -52,11 +52,7 @@ impl KglanceApp {
     }
 
     pub(crate) fn close_current(&mut self) -> Task<Message> {
-        self.record_read_position();
-        if self.state.read_positions_dirty {
-            let _ = self.save_read_positions();
-            self.state.read_positions_dirty = false;
-        }
+        self.save_current_read_position();
 
         self.flush_window_size();
 
@@ -336,12 +332,8 @@ impl KglanceApp {
 
         self.clear_media();
         if self.is_daemon {
+            self.save_current_read_position();
             self.flush_window_size();
-            if let Some(ref watcher) = self.file_watcher {
-                let _ = watcher
-                    .cmd_tx
-                    .send(crate::core::file_watcher::WatchCommand::Unwatch);
-            }
             self.current_content = None;
             self.state.reset_content_state();
             self.sync_global_menu_context();
@@ -492,5 +484,25 @@ mod tests {
         let _task = app.handle_file_loaded("/tmp/sample.mp3".to_string(), audio_content);
         assert_eq!(app.state.file_name, "/tmp/sample.mp3");
         assert!(app.current_content.is_some());
+    }
+
+    #[test]
+    fn test_daemon_window_close_requested_records_read_position() {
+        let mut app = test_app(Some(crate::app::test_util::markdown_content("# Hello")));
+        app.is_daemon = true;
+        let window_id = iced::window::Id::unique();
+        app.window_id = Some(window_id);
+        app.state.file_name = "/tmp/readme.md".to_string();
+        app.state.markdown.scroll_y = 240.0;
+
+        let _task = app.handle_window_close_requested(window_id);
+
+        assert_eq!(
+            app.state
+                .read_positions
+                .get("/tmp/readme.md")
+                .map(|p| p.scroll_y),
+            Some(240.0)
+        );
     }
 }

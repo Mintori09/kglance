@@ -222,7 +222,7 @@ fn load_video_thumbnail(path: &str) -> Option<iced::widget::image::Handle> {
 pub fn handle_grid_search_query_changed(app: &mut KglanceApp, query: String) -> Task<Message> {
     app.state.grid_search_query = query;
     app.state.grid_scroll_y = 0.0;
-    Task::none()
+    load_visible_grid_thumbnails(app)
 }
 
 pub fn handle_grid_search_closed(app: &mut KglanceApp) -> Task<Message> {
@@ -260,5 +260,36 @@ mod tests {
         assert_eq!(synced[1].path, "/tmp/c.png");
         // /tmp/b.png was already present (even if is_loading), so only /tmp/c.png creates a thumbnail task
         assert_eq!(tasks.len(), 1);
+    }
+
+    #[test]
+    fn test_grid_search_query_changed_triggers_thumbnail_loading() {
+        let mut app = crate::app::test_util::test_app(None);
+        app.state.window_width = 800.0;
+        app.state.window_height = 600.0;
+        app.state.view_mode = crate::core::ViewMode::Grid(vec![
+            crate::core::GridThumbnail {
+                path: "/tmp/alpha.png".to_string(),
+                name: "alpha.png".to_string(),
+                thumbnail_handle: None,
+                is_loading: false,
+            },
+            crate::core::GridThumbnail {
+                path: "/tmp/beta.png".to_string(),
+                name: "beta.png".to_string(),
+                thumbnail_handle: None,
+                is_loading: false,
+            },
+        ]);
+
+        let _ = handle_grid_search_query_changed(&mut app, "beta".to_string());
+
+        match &app.state.view_mode {
+            crate::core::ViewMode::Grid(thumbs) => {
+                assert!(!thumbs[0].is_loading);
+                assert!(thumbs[1].is_loading);
+            }
+            other => panic!("Expected Grid view mode, got {other:?}"),
+        }
     }
 }

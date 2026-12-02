@@ -130,6 +130,15 @@ fn handle_trash_completed(
     }
 }
 
+fn sync_grid_view_if_active(app: &mut KglanceApp, tasks: &mut Vec<Task<Message>>) {
+    if let crate::core::ViewMode::Grid(old_thumbnails) = &app.state.view_mode {
+        let (updated_thumbnails, thumb_tasks) =
+            crate::app::update::grid::sync_grid_thumbnails(old_thumbnails, &app.state.playlist);
+        app.state.view_mode = crate::core::ViewMode::Grid(updated_thumbnails);
+        tasks.extend(thumb_tasks);
+    }
+}
+
 fn advance_or_close_after_delete(app: &mut KglanceApp, deleted_path: &str) -> Task<Message> {
     // Remove from playlist and update index
     if let Some(pos) = app.state.playlist.iter().position(|p| p == deleted_path) {
@@ -142,13 +151,20 @@ fn advance_or_close_after_delete(app: &mut KglanceApp, deleted_path: &str) -> Ta
     // Evict from memory cache
     app.state.cache.remove(deleted_path);
 
+    let mut tasks = Vec::new();
+    sync_grid_view_if_active(app, &mut tasks);
+
     if app.state.playlist.is_empty() {
         app.state.current_index = 0;
         app.state.file_name.clear();
         app.current_content = None;
         app.state.content_ready = false;
         app.state.is_loading = false;
-        Task::none()
+        if tasks.is_empty() {
+            Task::none()
+        } else {
+            Task::batch(tasks)
+        }
     } else {
         // Move to the next available file (clamp to new bounds: if deleting the last item, stay at new last item)
         let new_len = app.state.playlist.len();
@@ -158,17 +174,8 @@ fn advance_or_close_after_delete(app: &mut KglanceApp, deleted_path: &str) -> Ta
 
         let next_path = app.state.playlist[app.state.current_index].clone();
         app.state.file_name = next_path.clone();
-
-        if let crate::core::ViewMode::Grid(old_thumbnails) = &app.state.view_mode {
-            let (updated_thumbnails, thumb_tasks) =
-                crate::app::update::grid::sync_grid_thumbnails(old_thumbnails, &app.state.playlist);
-            app.state.view_mode = crate::core::ViewMode::Grid(updated_thumbnails);
-            let mut tasks = thumb_tasks;
-            tasks.push(load_file_after_delete(app, next_path));
-            Task::batch(tasks)
-        } else {
-            load_file_after_delete(app, next_path)
-        }
+        tasks.push(load_file_after_delete(app, next_path));
+        Task::batch(tasks)
     }
 }
 
@@ -261,10 +268,13 @@ fn handle_restore_completed(
             }
             app.state.file_name = path_str.clone();
 
-            let toast_task = app.show_toast(format!("Restored \"{file_name_display}\""));
-            let load_task = load_file_after_delete(app, path_str);
+            let mut tasks = vec![
+                app.show_toast(format!("Restored \"{file_name_display}\"")),
+                load_file_after_delete(app, path_str),
+            ];
+            sync_grid_view_if_active(app, &mut tasks);
 
-            Task::batch(vec![toast_task, load_task])
+            Task::batch(tasks)
         }
         Err(err) => app.show_toast(format!("Failed to restore: {err}")),
     }

@@ -96,8 +96,7 @@ impl KglanceApp {
 
     pub(super) fn handle_search_close(&mut self) -> Task<Message> {
         if self.is_grid_search_active() {
-            self.close_grid_search();
-            return Task::none();
+            return crate::app::update::grid::handle_grid_search_closed(self);
         }
 
         match &self.current_content {
@@ -223,9 +222,10 @@ impl KglanceApp {
         };
 
         self.state.grid_search_visible = true;
-        self.state.grid_search_query = character.to_string();
-
-        iced::widget::operation::focus(GRID_SEARCH_INPUT_ID)
+        let query_task =
+            crate::app::update::grid::handle_grid_search_query_changed(self, character.to_string());
+        let focus_task = iced::widget::operation::focus(GRID_SEARCH_INPUT_ID);
+        Task::batch([query_task, focus_task])
     }
 
     fn open_spreadsheet_search_without_query(&mut self) -> Task<Message> {
@@ -255,11 +255,6 @@ impl KglanceApp {
     fn open_json_search(&mut self) -> Task<Message> {
         self.state.json.search_visible = true;
         iced::widget::operation::focus(JSON_SEARCH_INPUT_ID)
-    }
-
-    fn close_grid_search(&mut self) {
-        self.state.grid_search_visible = false;
-        self.state.grid_search_query.clear();
     }
 
     fn close_text_search(&mut self) {
@@ -311,6 +306,84 @@ impl KglanceApp {
             ) => true,
             iced::keyboard::Key::Character(character) => character == " ",
             _ => false,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::app::test_util::test_app;
+
+    #[test]
+    fn test_type_to_search_in_grid_resets_scroll_and_loads_thumbnails() {
+        let mut app = test_app(None);
+        app.state.window_width = 800.0;
+        app.state.window_height = 600.0;
+        app.state.grid_scroll_y = 250.0;
+        app.state.view_mode = crate::core::ViewMode::Grid(vec![
+            crate::core::GridThumbnail {
+                path: "/tmp/alpha.png".to_string(),
+                name: "alpha.png".to_string(),
+                thumbnail_handle: None,
+                is_loading: false,
+            },
+            crate::core::GridThumbnail {
+                path: "/tmp/beta.png".to_string(),
+                name: "beta.png".to_string(),
+                thumbnail_handle: None,
+                is_loading: false,
+            },
+        ]);
+
+        let key = iced::keyboard::Key::Character("b".into());
+        let _ = app.handle_type_to_search(&key, iced::keyboard::Modifiers::empty());
+
+        assert!(app.state.grid_search_visible);
+        assert_eq!(app.state.grid_search_query, "b");
+        assert_eq!(app.state.grid_scroll_y, 0.0);
+        match &app.state.view_mode {
+            crate::core::ViewMode::Grid(thumbs) => {
+                assert!(!thumbs[0].is_loading);
+                assert!(thumbs[1].is_loading);
+            }
+            other => panic!("Expected Grid view mode, got {other:?}"),
+        }
+    }
+
+    #[test]
+    fn test_escape_closes_grid_search_resets_scroll_and_loads_thumbnails() {
+        let mut app = test_app(None);
+        app.state.window_width = 800.0;
+        app.state.window_height = 600.0;
+        app.state.grid_search_visible = true;
+        app.state.grid_search_query = "beta".to_string();
+        app.state.grid_scroll_y = 120.0;
+        app.state.view_mode = crate::core::ViewMode::Grid(vec![
+            crate::core::GridThumbnail {
+                path: "/tmp/alpha.png".to_string(),
+                name: "alpha.png".to_string(),
+                thumbnail_handle: None,
+                is_loading: false,
+            },
+            crate::core::GridThumbnail {
+                path: "/tmp/beta.png".to_string(),
+                name: "beta.png".to_string(),
+                thumbnail_handle: None,
+                is_loading: false,
+            },
+        ]);
+
+        let _ = app.handle_search_close();
+
+        assert!(!app.state.grid_search_visible);
+        assert!(app.state.grid_search_query.is_empty());
+        assert_eq!(app.state.grid_scroll_y, 0.0);
+        match &app.state.view_mode {
+            crate::core::ViewMode::Grid(thumbs) => {
+                assert!(thumbs[0].is_loading);
+                assert!(thumbs[1].is_loading);
+            }
+            other => panic!("Expected Grid view mode, got {other:?}"),
         }
     }
 }

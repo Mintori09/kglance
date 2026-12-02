@@ -120,7 +120,10 @@ pub fn handle_daemon_open_loading(
     app.state.apply_scroll_config(&config.scroll);
     app.state.file_tree.update_external_path(Path::new(&path));
     app.state.selection_menu_config = config.selection_menu;
+    app.state.trash_config = config.trash;
+    app.state.keybinding_config = config.keybindings;
 
+    app.clear_media();
     app.current_content = None;
     app.state.reset_content_state_for_loading(path.clone());
 
@@ -310,6 +313,7 @@ pub fn handle_directory_sync_completed(
                 .current_index
                 .min(app.state.playlist.len().saturating_sub(1));
             app.state.current_index = clamped_idx;
+            app.state.active_dir = Some(dir.to_path_buf());
             if let Some(candidate) = app.state.playlist.get(clamped_idx) {
                 app.state.file_name = candidate.clone();
                 file_to_load = Some(candidate.clone());
@@ -606,5 +610,29 @@ mod tests {
         );
 
         assert!(!app.state.is_loading);
+    }
+
+    #[test]
+    fn test_daemon_open_loading_applies_trash_and_keybinding_config() {
+        let temp_dir = tempfile::tempdir().expect("create temp dir");
+        let cfg_path = temp_dir.path().join("config.toml");
+        let mut cfg = crate::core::config::AppConfig::default();
+        cfg.trash.enabled = false;
+        cfg.trash.confirm_on_delete = false;
+        cfg.keybindings.trash_file = "Backspace".to_string();
+        crate::core::config::ConfigManager::save_to_path(&cfg_path, &cfg).expect("save config");
+
+        let mut app = test_app(None);
+        app.is_daemon = true;
+        app.config_path = Some(cfg_path);
+
+        let _task = handle_daemon_open_loading(
+            &mut app,
+            "/tmp/test.pdf".to_string(),
+            vec!["/tmp/test.pdf".to_string()],
+        );
+
+        assert_eq!(app.state.trash_config, cfg.trash);
+        assert_eq!(app.state.keybinding_config, cfg.keybindings);
     }
 }

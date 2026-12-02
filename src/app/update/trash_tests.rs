@@ -1,4 +1,5 @@
 use std::fs::File;
+use std::path::PathBuf;
 use tempfile::tempdir;
 
 use crate::app::messages::TrashMsg;
@@ -320,4 +321,65 @@ fn test_real_file_trash_and_restore_cycle() {
 
     assert_eq!(app.state.playlist.len(), 2);
     assert_eq!(app.state.file_name, f1_str);
+}
+
+#[test]
+fn test_trash_last_file_clears_grid_thumbnails() {
+    let mut app = test_app(None);
+    app.state.playlist = vec!["/tmp/only.png".to_string()];
+    app.state.current_index = 0;
+    app.state.file_name = "/tmp/only.png".to_string();
+    app.state.view_mode = crate::core::ViewMode::Grid(vec![crate::core::GridThumbnail {
+        path: "/tmp/only.png".to_string(),
+        name: "only.png".to_string(),
+        thumbnail_handle: None,
+        is_loading: false,
+    }]);
+
+    let _ = handle_trash_msg(&mut app, TrashMsg::ConfirmTrashCurrent);
+
+    assert!(app.state.playlist.is_empty());
+    match &app.state.view_mode {
+        crate::core::ViewMode::Grid(thumbs) => assert!(thumbs.is_empty()),
+        other => panic!("Expected Grid view mode, got {other:?}"),
+    }
+}
+
+#[test]
+fn test_restore_trashed_file_syncs_grid_thumbnails() {
+    let mut app = test_app(None);
+    app.state.active_dir = Some(PathBuf::from("/tmp"));
+    app.state.playlist = vec!["/tmp/b.png".to_string()];
+    app.state.current_index = 0;
+    app.state.file_name = "/tmp/b.png".to_string();
+    app.state.view_mode = crate::core::ViewMode::Grid(vec![crate::core::GridThumbnail {
+        path: "/tmp/b.png".to_string(),
+        name: "b.png".to_string(),
+        thumbnail_handle: None,
+        is_loading: false,
+    }]);
+
+    let restored_item = crate::core::trash::TrashedItem {
+        original_path: PathBuf::from("/tmp/a.png"),
+        original_index: 0,
+    };
+    let _ = handle_trash_msg(
+        &mut app,
+        TrashMsg::RestoreCompleted {
+            restored_item,
+            result: Ok(()),
+        },
+    );
+
+    assert_eq!(
+        app.state.playlist,
+        vec!["/tmp/a.png".to_string(), "/tmp/b.png".to_string()]
+    );
+    match &app.state.view_mode {
+        crate::core::ViewMode::Grid(thumbs) => {
+            let paths: Vec<&str> = thumbs.iter().map(|t| t.path.as_str()).collect();
+            assert_eq!(paths, vec!["/tmp/a.png", "/tmp/b.png"]);
+        }
+        other => panic!("Expected Grid view mode, got {other:?}"),
+    }
 }

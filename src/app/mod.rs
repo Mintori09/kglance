@@ -729,7 +729,7 @@ impl KglanceApp {
             .fetch_add(1, Ordering::Relaxed);
     }
 
-    fn save_current_read_position(&mut self) {
+    pub(crate) fn save_current_read_position(&mut self) {
         self.record_read_position();
 
         if self.state.read_positions_dirty {

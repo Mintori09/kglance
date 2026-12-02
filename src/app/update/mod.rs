@@ -672,9 +672,7 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
         },
         Message::Grid(msg) => match msg {
             crate::app::messages::GridMsg::SearchQueryChanged(q) => {
-                let task = grid::handle_grid_search_query_changed(app, q);
-                let load_task = grid::load_visible_grid_thumbnails(app);
-                Task::batch([task, load_task])
+                grid::handle_grid_search_query_changed(app, q)
             }
             crate::app::messages::GridMsg::SearchClosed => grid::handle_grid_search_closed(app),
             crate::app::messages::GridMsg::Scrolled(viewport) => {
