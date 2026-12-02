@@ -65,16 +65,132 @@ pub fn view_media<'a>(
     _wf_height: u32,
 ) -> Element<'a, Message> {
     let media_display = render_media_display(state, data, video);
+    let center_badge = render_center_status_badge(state);
+    let metadata_badge = render_metadata_badge(state);
     let subtitles_layer = render_subtitles_overlay(state);
     let controls_layer = render_bottom_controls_layer(state);
 
-    let content = stack(vec![media_display, subtitles_layer, controls_layer]);
+    match (center_badge, metadata_badge, subtitles_layer) {
+        (None, None, None) => stack([media_display, controls_layer])
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into(),
+        (None, None, Some(sub)) => stack([media_display, sub, controls_layer])
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into(),
+        (center, meta, sub) => {
+            let mut layers = Vec::with_capacity(5);
+            layers.push(media_display);
+            if let Some(m) = meta {
+                layers.push(m);
+            }
+            if let Some(c) = center {
+                layers.push(c);
+            }
+            if let Some(s) = sub {
+                layers.push(s);
+            }
+            layers.push(controls_layer);
+            stack(layers)
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .into()
+        }
+    }
+}
 
-    container(content)
+fn render_metadata_badge<'a>(state: &'a MediaState) -> Option<Element<'a, Message>> {
+    let controls_visible = state.show_controls || !state.playing || state.video_ended;
+    if !controls_visible || !state.has_video || state.metadata.is_empty() || state.error.is_some() {
+        return None;
+    }
+
+    let badge = container(
+        text(state.metadata.as_str())
+            .size(typography::CAPTION)
+            .style(|theme: &iced::Theme| {
+                let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
+                iced::widget::text::Style {
+                    color: Some(overlay.floating_text_dim),
+                }
+            }),
+    )
+    .style(video_controls_pill)
+    .padding(Padding {
+        top: spacing::XS,
+        right: spacing::S,
+        bottom: spacing::XS,
+        left: spacing::S,
+    });
+
+    Some(
+        container(badge)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .padding(Padding {
+                top: spacing::M,
+                right: spacing::M,
+                bottom: 0.0,
+                left: spacing::M,
+            })
+            .align_x(Alignment::Start)
+            .align_y(iced::alignment::Vertical::Top)
+            .into(),
+    )
+}
+
+fn render_center_status_badge<'a>(state: &'a MediaState) -> Option<Element<'a, Message>> {
+    if !state.has_video || state.playing || state.error.is_some() {
+        return None;
+    }
+
+    let label = if state.video_ended {
+        "Replay"
+    } else {
+        "Paused"
+    };
+    let badge = container(
+        row![
+            svg(HANDLE_PLAY.clone())
+                .width(Length::Fixed(typography::TITLE))
+                .height(Length::Fixed(typography::TITLE))
+                .style(|theme: &iced::Theme, _status| {
+                    let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
+                    svg::Style {
+                        color: Some(overlay.floating_fg),
+                    }
+                }),
+            text(label)
+                .size(typography::BODY)
+                .style(|theme: &iced::Theme| {
+                    let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
+                    iced::widget::text::Style {
+                        color: Some(overlay.floating_fg),
+                    }
+                }),
+        ]
+        .spacing(spacing::XS)
+        .align_y(Alignment::Center),
+    )
+    .style(video_controls_pill)
+    .padding(Padding {
+        top: spacing::S,
+        right: spacing::M,
+        bottom: spacing::S,
+        left: spacing::M,
+    });
+
+    Some(
+        container(
+            mouse_area(badge).on_press(crate::app::messages::MediaMsg::PlayPauseClicked.into()),
+        )
         .width(Length::Fill)
         .height(Length::Fill)
-        .padding(0)
-        .into()
+        .center_x(Length::Fill)
+        .center_y(Length::Fill)
+        .into(),
+    )
 }
 
 fn render_media_display<'a>(
@@ -148,33 +264,22 @@ fn render_placeholder_text<'a>(_metadata: &str) -> Element<'a, Message> {
         .into()
 }
 
-fn render_subtitles_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
+fn render_subtitles_overlay<'a>(state: &'a MediaState) -> Option<Element<'a, Message>> {
     if !state.subtitles_enabled {
-        return Space::new()
-            .width(Length::Shrink)
-            .height(Length::Shrink)
-            .into();
+        return None;
     }
 
-    let Some(ref sub_text) = state.current_subtitle_text else {
-        return Space::new()
-            .width(Length::Shrink)
-            .height(Length::Shrink)
-            .into();
-    };
-
+    let sub_text = state.current_subtitle_text.as_deref()?;
     if sub_text.is_empty() {
-        return Space::new()
-            .width(Length::Shrink)
-            .height(Length::Shrink)
-            .into();
+        return None;
     }
 
-    // Place subtitle slightly higher if controls are showing to avoid overlap
-    let bottom_margin = if state.show_controls { 85.0 } else { 35.0 };
+    let controls_visible = state.show_controls || !state.playing || state.video_ended;
+    // Place subtitle above the floating controls pill when controls are visible
+    let bottom_margin = if controls_visible { 116.0 } else { 35.0 };
 
     let sub_box = container(
-        text(sub_text.as_str())
+        text(sub_text)
             .size(typography::TITLE)
             .align_x(iced::alignment::Horizontal::Center)
             .style(|theme: &iced::Theme| {
@@ -206,26 +311,25 @@ fn render_subtitles_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
     })
     .max_width(720.0);
 
-    container(
-        column![Space::new().height(Length::Fill), sub_box]
+    Some(
+        container(sub_box)
             .width(Length::Fill)
             .height(Length::Fill)
-            .align_x(Alignment::Center),
+            .padding(Padding {
+                top: 0.0,
+                right: spacing::XL,
+                bottom: bottom_margin,
+                left: spacing::XL,
+            })
+            .align_x(Alignment::Center)
+            .align_y(iced::alignment::Vertical::Bottom)
+            .into(),
     )
-    .width(Length::Fill)
-    .height(Length::Fill)
-    .padding(Padding {
-        top: 0.0,
-        right: spacing::XL,
-        bottom: bottom_margin,
-        left: spacing::XL,
-    })
-    .center_x(Length::Fill)
-    .into()
 }
 
 fn render_bottom_controls_layer<'a>(state: &'a MediaState) -> Element<'a, Message> {
-    let bottom_content: Element<'a, Message> = if state.show_controls {
+    let controls_visible = state.show_controls || !state.playing || state.video_ended;
+    let bottom_content: Element<'a, Message> = if controls_visible {
         render_controls_overlay(state)
     } else {
         Space::new()
@@ -234,17 +338,14 @@ fn render_bottom_controls_layer<'a>(state: &'a MediaState) -> Element<'a, Messag
             .into()
     };
 
-    let bottom_hover_area = mouse_area(
-        container(bottom_content)
-            .width(Length::Fill)
-            .height(Length::Fixed(BOTTOM_TRIGGER_ZONE_HEIGHT)),
-    )
-    .on_enter(crate::app::messages::MediaMsg::MouseEnter.into())
-    .on_exit(crate::app::messages::MediaMsg::MouseLeave.into());
+    let bottom_hover_area = mouse_area(bottom_content)
+        .on_enter(crate::app::messages::MediaMsg::MouseEnter.into())
+        .on_exit(crate::app::messages::MediaMsg::MouseLeave.into());
 
-    column![Space::new().height(Length::Fill), bottom_hover_area,]
+    container(bottom_hover_area)
         .width(Length::Fill)
         .height(Length::Fill)
+        .align_y(iced::alignment::Vertical::Bottom)
         .into()
 }
 
@@ -299,15 +400,17 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
             )
             .style(video_pill_button)
             .padding([spacing::XS as u16, spacing::S as u16]),
-        text("Rewind 10 seconds").size(typography::CAPTION),
+        text("Rewind 10s (J)").size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
     )
     .style(crate::ui::theme::default_tooltip);
 
-    let play_tooltip = if state.playing {
-        "Pause (Space)"
+    let play_tooltip = if state.video_ended {
+        "Replay (Space / K)"
+    } else if state.playing {
+        "Pause (Space / K)"
     } else {
-        "Play (Space)"
+        "Play (Space / K)"
     };
     let play_pause_btn = iced::widget::tooltip(
         button(play_pause_icon)
@@ -324,7 +427,7 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
             .on_press(crate::app::messages::MediaMsg::SeekRelativeClicked(SEEK_SKIP_SECONDS).into())
             .style(video_pill_button)
             .padding([spacing::XS as u16, spacing::S as u16]),
-        text("Fast forward 10 seconds").size(typography::CAPTION),
+        text("Forward 10s (L)").size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
     )
     .style(crate::ui::theme::default_tooltip);
@@ -366,20 +469,35 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
     .width(Length::Fixed(60.0))
     .style(video_slider);
 
+    let vol_pct = if state.muted || state.volume == 0.0 {
+        0u8
+    } else {
+        (state.volume * 100.0).round().clamp(0.0, 100.0) as u8
+    };
+    let vol_pct_text =
+        text(format!("{vol_pct}%"))
+            .size(typography::CAPTION)
+            .style(|theme: &iced::Theme| {
+                let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
+                iced::widget::text::Style {
+                    color: Some(overlay.floating_text_dim),
+                }
+            });
+
     let time_label = if state.time.is_empty() {
         "0:00 / 0:00"
     } else {
         state.time.as_str()
     };
 
-    let mut action_items: Vec<Element<'a, Message>> = vec![
-        rewind_btn.into(),
-        play_pause_btn.into(),
-        fast_forward_btn.into(),
-        mute_btn.into(),
-        volume_slider.into(),
-        Space::new().width(Length::Fill).into(),
-    ];
+    let mut action_items: Vec<Element<'a, Message>> = Vec::with_capacity(10);
+    action_items.push(rewind_btn.into());
+    action_items.push(play_pause_btn.into());
+    action_items.push(fast_forward_btn.into());
+    action_items.push(mute_btn.into());
+    action_items.push(volume_slider.into());
+    action_items.push(vol_pct_text.into());
+    action_items.push(Space::new().width(Length::Fill).into());
 
     // Subtitle button if tracks exist
     if !state.subtitle_tracks.is_empty() {
@@ -415,7 +533,7 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
         action_items.push(
             iced::widget::tooltip(
                 cc_btn,
-                text("Cycle subtitle track").size(typography::CAPTION),
+                text("Cycle subtitle track (C)").size(typography::CAPTION),
                 iced::widget::tooltip::Position::Top,
             )
             .style(crate::ui::theme::default_tooltip)

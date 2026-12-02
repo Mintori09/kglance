@@ -12,60 +12,69 @@ use crate::ui::theme::tokens::{spacing, typography};
 use crate::ui::theme::{
     default_button_primary, default_button_secondary, default_raised, default_tooltip,
 };
+use std::fmt::Write;
 use std::path::Path;
 
 fn left_metadata_text(state: &KglanceState) -> String {
-    let mut parts = Vec::new();
+    let separator = match state.ui_style {
+        crate::core::config::UiStyle::Classic => " • ",
+        crate::core::config::UiStyle::Modern => " · ",
+    };
+    let mut out = String::with_capacity(96);
+    let push_sep = |buf: &mut String| {
+        if !buf.is_empty() {
+            buf.push_str(separator);
+        }
+    };
 
     if let Some(name) = Path::new(&state.file_name)
         .parent()
         .and_then(|p| p.file_name())
         .filter(|name| !name.is_empty())
     {
-        parts.push(name.to_string_lossy().into_owned());
+        out.push_str(&name.to_string_lossy());
     }
 
     if !state.file_type_text.is_empty() {
-        parts.push(state.file_type_text.clone());
+        push_sep(&mut out);
+        out.push_str(&state.file_type_text);
     }
 
     if !state.file_modified_text.is_empty() {
-        parts.push(state.file_modified_text.clone());
+        push_sep(&mut out);
+        out.push_str(&state.file_modified_text);
     }
 
     let is_markdown = file_has_extension(state, "md") || file_has_extension(state, "markdown");
     let is_txt = file_has_extension(state, "txt");
 
     if is_markdown && state.markdown.word_count > 0 {
+        push_sep(&mut out);
         let mins = state.markdown.reading_time_mins.max(1);
-        parts.push(format!(
-            "{} words · {mins} min read",
-            state.markdown.word_count
-        ));
+        let _ = write!(out, "{} words · {mins} min read", state.markdown.word_count);
     } else if is_txt && state.text.word_count > 0 {
+        push_sep(&mut out);
         let mins = state.text.reading_time_mins.max(1);
-        parts.push(format!("{} words · {mins} min read", state.text.word_count));
+        let _ = write!(out, "{} words · {mins} min read", state.text.word_count);
     } else if !state.text.document.as_str().is_empty() {
-        let lines = state.text.document.total_lines();
-        parts.push(format!("{lines} lines"));
+        push_sep(&mut out);
+        let _ = write!(out, "{} lines", state.text.document.total_lines());
     } else if let Some(sheet) = state.spreadsheet.sheets.get(state.spreadsheet.active_sheet) {
         let rows = sheet.rows.len();
         let cols = sheet.columns.len();
         if rows > 0 || cols > 0 {
-            parts.push(format!("{rows} rows × {cols} cols"));
+            push_sep(&mut out);
+            let _ = write!(out, "{rows} rows × {cols} cols");
         }
         if let Some(stats) = state.spreadsheet.selection_stats()
             && let Some(summary) = stats.format_summary()
         {
-            parts.push(summary);
+            push_sep(&mut out);
+            out.push_str(&summary);
         }
     }
 
-    let separator = match state.ui_style {
-        crate::core::config::UiStyle::Classic => " • ",
-        crate::core::config::UiStyle::Modern => " · ",
-    };
-    parts.join(separator)
+    out
 }
 
 fn metadata_style(theme: &iced::Theme) -> iced::widget::text::Style {

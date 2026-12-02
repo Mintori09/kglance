@@ -393,6 +393,14 @@ impl super::KglanceApp {
                 {
                     return self.update(crate::app::messages::MediaMsg::PlayPauseClicked.into());
                 }
+                iced::keyboard::Key::Character(c) if c.eq_ignore_ascii_case("j") => {
+                    return self
+                        .update(crate::app::messages::MediaMsg::SeekRelativeClicked(-10.0).into());
+                }
+                iced::keyboard::Key::Character(c) if c.eq_ignore_ascii_case("l") => {
+                    return self
+                        .update(crate::app::messages::MediaMsg::SeekRelativeClicked(10.0).into());
+                }
                 iced::keyboard::Key::Character(c) if c.eq_ignore_ascii_case("m") => {
                     return self.update(crate::app::messages::MediaMsg::ToggleMuteClicked.into());
                 }

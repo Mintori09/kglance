@@ -1,4 +1,4 @@
-use iced::widget::{button, column, container, row, text};
+use iced::widget::{button, column, container, row, slider, text, toggler};
 use iced::{Alignment, Element, Font, Theme};
 use std::process::Command;
 use std::sync::OnceLock;
@@ -9,12 +9,84 @@ use crate::core::config::{CacheConfig, ScrollConfigOptions, UiConfig};
 use crate::ui::theme::color::BaseColors;
 use crate::ui::theme::font::get_main_font;
 use crate::ui::theme::tokens::{spacing, typography};
-use crate::ui::theme::{default_button, default_card, default_inset, default_row_button};
+use crate::ui::theme::{
+    default_button, default_card, default_inset, default_row_button, default_slider,
+    default_toggler,
+};
 
 pub mod appearance;
 pub mod cache_scroll;
 pub mod previews;
 pub mod window;
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn slider_row<'a, F>(
+    title: &'static str,
+    description: &'static str,
+    range: std::ops::RangeInclusive<f32>,
+    value: f32,
+    step: f32,
+    badge: String,
+    on_change: F,
+    main_font: Font,
+    text_color: iced::Color,
+    dim_color: iced::Color,
+) -> Element<'a, Message>
+where
+    F: Fn(f32) -> Message + 'a,
+{
+    let control = row![
+        slider(range, value, on_change)
+            .step(step)
+            .width(170.0)
+            .style(default_slider),
+        text(badge)
+            .size(typography::CAPTION)
+            .font(main_font)
+            .width(58.0)
+            .align_x(iced::alignment::Horizontal::Right)
+            .style(move |_| iced::widget::text::Style {
+                color: Some(text_color)
+            }),
+    ]
+    .align_y(Alignment::Center)
+    .spacing(spacing::S);
+
+    build_setting_row(
+        title,
+        description,
+        control,
+        main_font,
+        text_color,
+        dim_color,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn toggler_row<'a, F>(
+    title: &'static str,
+    description: &'static str,
+    is_checked: bool,
+    on_toggle: F,
+    main_font: Font,
+    text_color: iced::Color,
+    dim_color: iced::Color,
+) -> Element<'a, Message>
+where
+    F: Fn(bool) -> Message + 'a,
+{
+    let control = toggler(is_checked)
+        .on_toggle(on_toggle)
+        .style(default_toggler);
+    build_setting_row(
+        title,
+        description,
+        control,
+        main_font,
+        text_color,
+        dim_color,
+    )
+}
 
 pub(super) fn build_setting_row<'a>(
     title: &'static str,
@@ -95,10 +167,7 @@ pub fn settings_page<'a>(ctx: SettingsPageContext<'a, '_>) -> Element<'a, Messag
                 .align_x(iced::alignment::Horizontal::Center),
         )
         .on_press(Message::Settings(SettingsMsg::TabChanged(tab)))
-        .style({
-            let theme_clone = ctx.theme.clone();
-            move |_, status| default_row_button(&theme_clone, status, is_selected)
-        })
+        .style(move |t, status| default_row_button(t, status, is_selected))
         .padding([spacing::S, spacing::M])
         .width(iced::Length::Fill)
     };
@@ -164,9 +233,14 @@ pub fn settings_page<'a>(ctx: SettingsPageContext<'a, '_>) -> Element<'a, Messag
         .into()
 }
 
+static SYSTEM_FONTS_CACHE: OnceLock<Vec<String>> = OnceLock::new();
+
 pub fn get_system_fonts() -> &'static [String] {
-    static CACHE: OnceLock<Vec<String>> = OnceLock::new();
-    CACHE.get_or_init(|| {
+    SYSTEM_FONTS_CACHE.get().map(Vec::as_slice).unwrap_or(&[])
+}
+
+pub fn load_system_fonts() {
+    let _ = SYSTEM_FONTS_CACHE.get_or_init(|| {
         let output = Command::new("fc-match")
             .args(["-a", "-f", "%{family}\n"])
             .output();
@@ -187,5 +261,5 @@ pub fn get_system_fonts() -> &'static [String] {
             }
             _ => vec!["Sans-Serif".to_string()],
         }
-    })
+    });
 }

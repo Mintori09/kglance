@@ -112,17 +112,17 @@ pub fn view_unsupported<'a>(
     // Metadata Grid Rows
     let formatted_size = format_file_size_with_bytes(info.file_size);
 
-    let modified_str = info
+    let modified_str: std::borrow::Cow<'_, str> = info
         .modified
-        .map(crate::core::utils::human_time)
-        .unwrap_or_else(|| "Unknown".to_string());
+        .map(|m| std::borrow::Cow::Owned(crate::core::utils::human_time(m)))
+        .unwrap_or(std::borrow::Cow::Borrowed("Unknown"));
 
     let shortened_location = shorten_path(&info.location, 36);
 
     let grid_content = column![
         info_row(
             "File type",
-            info.file_type.clone(),
+            info.file_type.as_str(),
             false,
             main_font,
             mono_font,
@@ -261,7 +261,7 @@ pub fn view_unsupported<'a>(
 
 fn info_row<'a>(
     label: &'static str,
-    value: String,
+    value: impl iced::widget::text::IntoFragment<'a>,
     is_mono: bool,
     main_font: iced::Font,
     mono_font: iced::Font,

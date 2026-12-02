@@ -234,6 +234,10 @@ harness = false
 name = "sheet_perf_bench"
 harness = false
 
+[[bench]]
+name = "video_ui_bench"
+harness = false
+
 [[bin]]
 name = "kglance"
 path = "src/main.rs"
