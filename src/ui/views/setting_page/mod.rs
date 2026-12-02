@@ -239,27 +239,61 @@ pub fn get_system_fonts() -> &'static [String] {
     SYSTEM_FONTS_CACHE.get().map(Vec::as_slice).unwrap_or(&[])
 }
 
+pub fn parse_font_families(stdout: &str) -> Vec<String> {
+    let mut fonts: Vec<String> = stdout
+        .lines()
+        .flat_map(|line| line.split(','))
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    fonts.sort();
+    fonts.dedup();
+    fonts
+}
+
 pub fn load_system_fonts() {
     let _ = SYSTEM_FONTS_CACHE.get_or_init(|| {
-        let output = Command::new("fc-match")
-            .args(["-a", "-f", "%{family}\n"])
-            .output();
+        let output = Command::new("fc-list").args([":", "family"]).output();
 
         match output {
             Ok(out) if out.status.success() => {
                 let stdout = String::from_utf8_lossy(&out.stdout);
-                let mut fonts: Vec<String> = stdout
-                    .lines()
-                    .flat_map(|line| line.split(','))
-                    .map(|s| s.trim().to_string())
-                    .filter(|s| !s.is_empty())
-                    .collect();
-
-                fonts.sort();
-                fonts.dedup();
-                fonts
+                let fonts = parse_font_families(&stdout);
+                if fonts.is_empty() {
+                    vec!["Sans-Serif".to_string()]
+                } else {
+                    fonts
+                }
             }
             _ => vec!["Sans-Serif".to_string()],
         }
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_parse_font_families_splits_trims_sorts_and_dedups() {
+        let raw = "Noto Sans, Noto Sans Condensed\n  Inter  \nNoto Sans\n\nJetBrains Mono,JetBrains Mono NL\n";
+        let parsed = parse_font_families(raw);
+        assert_eq!(
+            parsed,
+            vec![
+                "Inter".to_string(),
+                "JetBrains Mono".to_string(),
+                "JetBrains Mono NL".to_string(),
+                "Noto Sans".to_string(),
+                "Noto Sans Condensed".to_string(),
+            ]
+        );
+    }
+
+    #[test]
+    fn test_load_system_fonts_populates_cache() {
+        load_system_fonts();
+        assert!(!get_system_fonts().is_empty());
+    }
 }

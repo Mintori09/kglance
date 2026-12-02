@@ -234,10 +234,22 @@ pub fn handle_sort_by_field(app: &mut KglanceApp, field: crate::core::SortField)
 pub fn handle_toggle_settings(app: &mut KglanceApp) -> Task<Message> {
     if matches!(app.state.view_mode, crate::core::ViewMode::Settings) {
         app.state.view_mode = crate::core::ViewMode::Detail;
+        Task::none()
     } else {
         app.state.view_mode = crate::core::ViewMode::Settings;
+        if crate::ui::views::setting_page::get_system_fonts().is_empty() {
+            return Task::perform(
+                async {
+                    let _ = tokio::task::spawn_blocking(
+                        crate::ui::views::setting_page::load_system_fonts,
+                    )
+                    .await;
+                },
+                |()| Message::Settings(crate::app::messages::SettingsMsg::SystemFontsLoaded),
+            );
+        }
+        Task::none()
     }
-    Task::none()
 }
 
 #[cfg(test)]
@@ -430,5 +442,20 @@ mod tests {
         assert!(!app.state.folder.expanded_paths.contains(&sub_str));
         // Rows still remain in state, just no longer in expanded_paths
         assert_eq!(app.state.folder.rows.len(), 2);
+    }
+
+    #[test]
+    fn test_handle_toggle_settings_toggles_view_mode() {
+        let mut app = create_test_app(vec![], 0, vec![]);
+        assert!(matches!(app.state.view_mode, crate::core::ViewMode::Detail));
+
+        let _ = handle_toggle_settings(&mut app);
+        assert!(matches!(
+            app.state.view_mode,
+            crate::core::ViewMode::Settings
+        ));
+
+        let _ = handle_toggle_settings(&mut app);
+        assert!(matches!(app.state.view_mode, crate::core::ViewMode::Detail));
     }
 }

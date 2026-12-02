@@ -186,6 +186,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             app.sync_global_menu_context();
             Task::none()
         }
+        SettingsMsg::SystemFontsLoaded => Task::none(),
         SettingsMsg::EpubOverrideBookFontToggled(enabled) => {
             app.state.epub_override_book_font = enabled;
             if matches!(
