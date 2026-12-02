@@ -275,6 +275,15 @@ fn file_has_extension(state: &KglanceState, extension: &str) -> bool {
 }
 
 fn page_indicator<'a>(state: &KglanceState, font: iced::Font) -> Option<Element<'a, Message>> {
+    let is_cbz = file_has_extension(state, "cbz") || state.file_type_text.starts_with("Comic Book");
+    if is_cbz && state.comic.total_pages > 0 {
+        let page = state.comic.current_page.saturating_add(1);
+        let total = state.comic.total_pages;
+        return Some(
+            status_text(format!("[ {page} / {total} ]"), font, modern_tokens(state)).into(),
+        );
+    }
+
     let is_paged = file_has_extension(state, "pdf")
         || state.file_type_text.contains("PDF")
         || file_has_extension(state, "typ")

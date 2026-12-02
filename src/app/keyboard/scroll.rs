@@ -257,6 +257,12 @@ impl KglanceApp {
             {
                 "typst_source_scroll"
             }
+            Some(PreviewData::Comic { .. })
+                if self.state.comic.reading_mode
+                    == crate::features::comic::types::ComicReadingMode::Continuous =>
+            {
+                crate::features::comic::types::COMIC_CONTINUOUS_SCROLL_ID
+            }
             _ => CONTENT_SCROLL_ID,
         }
     }
@@ -402,7 +408,7 @@ impl KglanceApp {
         Some(self.snap_to_top())
     }
 
-    fn fallback_viewport_height(&self) -> f32 {
+    pub(super) fn fallback_viewport_height(&self) -> f32 {
         if self.state.current_window_size.height > 0.0 {
             self.state.current_window_size.height
         } else if self.state.window_height > 0.0 {
@@ -520,6 +526,9 @@ impl KglanceApp {
             PreviewData::Text { .. } => Some(Task::done(
                 crate::app::messages::TextMsg::ToggleOutline.into(),
             )),
+            PreviewData::Comic { .. } => Some(Task::done(
+                crate::app::messages::ComicMsg::ToggleSidebar.into(),
+            )),
             PreviewData::Image { .. }
             | PreviewData::Audio { .. }
             | PreviewData::Media { .. }
@@ -527,7 +536,6 @@ impl KglanceApp {
             | PreviewData::Spreadsheet { .. }
             | PreviewData::Json { .. }
             | PreviewData::Font { .. }
-            | PreviewData::Comic { .. }
             | PreviewData::Model3d(_)
             | PreviewData::Unsupported(_)
             | PreviewData::Error(_) => None,

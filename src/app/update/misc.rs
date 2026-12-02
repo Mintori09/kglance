@@ -754,6 +754,12 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
         app.state.window_height = height;
         app.state.markdown.viewport_height = height;
         app.state.epub.markdown_state.viewport_height = height;
+        if matches!(
+            app.current_content,
+            Some(crate::core::PreviewData::Comic { .. })
+        ) {
+            crate::features::comic::update::sync_viewport_from_window(app);
+        }
 
         if old_w > 0.0
             && old_h > 0.0

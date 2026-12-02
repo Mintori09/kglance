@@ -327,11 +327,14 @@ pub enum ComicMsg {
     PrevPage,
     GotoPage(usize),
     JumpPages(isize),
-    ToggleDirection,
     ToggleFitMode,
+    ToggleReadingMode,
+    ToggleSidebar,
+    ContinuousScrolled(iced::widget::scrollable::Viewport),
     PageLoaded {
         file_path: String,
         page_index: usize,
+        dimensions: Option<(u32, u32)>,
         result: Result<Vec<u8>, String>,
     },
 }
@@ -420,6 +423,7 @@ pub enum SettingsMsg {
     JsonTreeViewChanged(bool),
     RememberWindowSizeChanged(bool),
     EpubReadingModeChanged(crate::core::config::EpubReadingMode),
+    ComicReadingModeChanged(crate::core::config::ComicReadingMode),
     RubyDisplayModeChanged(crate::core::config::RubyDisplayMode),
     MermaidRendererChanged(crate::core::config::MermaidRenderer),
     PreferMermaidCliChanged(bool),

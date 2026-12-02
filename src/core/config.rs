@@ -16,6 +16,36 @@ pub enum EpubReadingMode {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum ComicReadingMode {
+    #[default]
+    SinglePage,
+    Continuous,
+}
+
+impl ComicReadingMode {
+    pub fn is_continuous(self) -> bool {
+        matches!(self, Self::Continuous)
+    }
+
+    pub fn toggle(self) -> Self {
+        match self {
+            Self::SinglePage => Self::Continuous,
+            Self::Continuous => Self::SinglePage,
+        }
+    }
+}
+
+impl std::fmt::Display for ComicReadingMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::SinglePage => write!(f, "Single page"),
+            Self::Continuous => write!(f, "Continuous"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum RubyDisplayMode {
     #[default]
     Stacked,
@@ -61,6 +91,8 @@ pub struct UiConfig {
     pub epub_override_book_font: bool,
     #[serde(default)]
     pub epub_reading_mode: EpubReadingMode,
+    #[serde(default)]
+    pub comic_reading_mode: ComicReadingMode,
     #[serde(default)]
     pub ruby_display_mode: RubyDisplayMode,
     pub max_text_width: Option<f32>,
@@ -116,6 +148,7 @@ impl Default for UiConfig {
             epub_font_family: None,
             epub_override_book_font: false,
             epub_reading_mode: EpubReadingMode::default(),
+            comic_reading_mode: ComicReadingMode::default(),
             ruby_display_mode: RubyDisplayMode::default(),
             max_text_width: Some(820.0),
             default_width: 1024,

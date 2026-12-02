@@ -183,6 +183,7 @@ pub fn view_window_with_options<'a>(
             epub_font_family: state.epub_font_family.clone(),
             epub_override_book_font: state.epub_override_book_font,
             epub_reading_mode: state.epub_reading_mode,
+            comic_reading_mode: state.comic_reading_mode,
             ruby_display_mode: state.ruby_display_mode,
             max_text_width: state.max_text_width,
             default_width: state.window_default_size.width as u32,

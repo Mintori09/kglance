@@ -311,6 +311,10 @@ impl KglanceApp {
                 crate::features::sheet::update::zoom_spreadsheet_font(self, direction)
             }
 
+            Some(PreviewData::Comic { .. }) => {
+                crate::features::comic::update::zoom_comic(self, direction)
+            }
+
             _ => None,
         }
     }
@@ -460,6 +464,10 @@ impl KglanceApp {
 
                     Some(PreviewData::Spreadsheet { .. }) => {
                         crate::features::sheet::update::rescale_spreadsheet_font(self, default_size)
+                    }
+
+                    Some(PreviewData::Comic { .. }) => {
+                        crate::features::comic::update::reset_comic_zoom(self)
                     }
 
                     _ => Some(Task::none()),
