@@ -1,3 +1,4 @@
+use iced::widget::overlay::menu;
 use iced::widget::{
     button, checkbox, container, pick_list, rule, scrollable, slider, text_input, toggler,
 };
@@ -501,6 +502,24 @@ pub fn default_pick_list(theme: &Theme, status: pick_list::Status) -> pick_list:
             width: 1.0,
             radius: radius::LG.into(),
         },
+    }
+}
+
+pub fn default_menu(theme: &Theme) -> menu::Style {
+    let p = BaseColors::palette(theme);
+    let role = roles::palette(theme);
+
+    menu::Style {
+        background: p.surface_raised.into(),
+        border: Border {
+            color: p.border,
+            width: 1.0,
+            radius: radius::LG.into(),
+        },
+        text_color: p.text,
+        selected_text_color: role.accent_text,
+        selected_background: role.accent.into(),
+        shadow: elevation::medium(p.shadow),
     }
 }
 

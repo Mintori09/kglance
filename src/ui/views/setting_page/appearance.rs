@@ -1,13 +1,13 @@
-use iced::widget::{Space, button, column, container, pick_list, row, text, toggler};
-use iced::{Alignment, Element, Font, Theme};
+use iced::widget::{Space, button, column, combo_box, container, row, text, toggler};
+use iced::{Alignment, Element, Font, Length, Theme};
 
-use super::{build_setting_row, slider_row, toggler_row};
+use super::{FontComboStates, build_setting_row, slider_row, toggler_row};
 use crate::app::messages::{Message, SettingsMsg};
 use crate::core::config::{ConfigManager, UiConfig};
 use crate::ui::theme::color::{AppTheme, BaseColors};
 use crate::ui::theme::default_row_button;
 use crate::ui::theme::tokens::{spacing, typography};
-use crate::ui::theme::{default_card, default_pick_list, default_toggler};
+use crate::ui::theme::{default_card, default_menu, default_text_input, default_toggler};
 
 const THEMES_PER_ROW: usize = 4;
 
@@ -20,11 +20,12 @@ const MAX_READER_WIDTH: f32 = 1600.0;
 const READER_WIDTH_STEP: f32 = 20.0;
 
 const PICKER_WIDTH: f32 = 240.0;
+const FONT_MENU_MAX_HEIGHT: f32 = 220.0;
 
 pub fn appearance_tab<'a>(
     theme: &Theme,
     config: &UiConfig,
-    available_fonts: &'a [String],
+    font_combos: &'a FontComboStates,
     main_font: Font,
 ) -> Element<'a, Message> {
     let base_colors = BaseColors::palette(theme);
@@ -62,15 +63,18 @@ pub fn appearance_tab<'a>(
     let font_picker_row = |title: &'static str,
                            desc: &'static str,
                            placeholder: &'static str,
+                           combo_state: &'a combo_box::State<String>,
                            selected: Option<String>,
                            on_select: fn(String) -> SettingsMsg| {
-        let picker = pick_list(available_fonts, selected, move |font| {
+        let picker = combo_box(combo_state, placeholder, selected.as_ref(), move |font| {
             Message::Settings(on_select(font))
         })
-        .placeholder(placeholder)
         .font(main_font)
         .width(PICKER_WIDTH)
-        .style(default_pick_list);
+        .padding([spacing::XS + 2.0, spacing::S + 2.0])
+        .menu_height(Length::Fixed(FONT_MENU_MAX_HEIGHT))
+        .input_style(default_text_input)
+        .menu_style(default_menu);
         build_setting_row(
             title,
             desc,
@@ -85,6 +89,7 @@ pub fn appearance_tab<'a>(
         "Main font family",
         "System proportional typeface for headings and interface reading",
         "Default system font",
+        &font_combos.main,
         config.font_family.clone(),
         SettingsMsg::FontFamilySelected,
     );
@@ -92,6 +97,7 @@ pub fn appearance_tab<'a>(
         "Monospace font family",
         "Fixed-pitch font for syntax highlighting and plain text viewers",
         "Default monospace font",
+        &font_combos.mono,
         config.font_family_mono.clone(),
         SettingsMsg::FontFamilyMonoSelected,
     );
@@ -99,6 +105,7 @@ pub fn appearance_tab<'a>(
         "EPUB reader font",
         "Book typography font for digitized publications and articles",
         "Default reader font",
+        &font_combos.epub,
         config.epub_font_family.clone(),
         SettingsMsg::EpubFontFamilySelected,
     );

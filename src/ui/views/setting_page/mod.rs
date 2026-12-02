@@ -134,7 +134,7 @@ pub struct SettingsPageContext<'a, 'b> {
     pub trash_config: &'a crate::core::config::TrashConfig,
     pub keybinding_config: &'a crate::core::config::KeybindingConfig,
     pub active_tab: SettingTab,
-    pub available_fonts: &'a [String],
+    pub font_combos: &'a FontComboStates,
 }
 
 pub fn settings_page<'a>(ctx: SettingsPageContext<'a, '_>) -> Element<'a, Message> {
@@ -188,7 +188,7 @@ pub fn settings_page<'a>(ctx: SettingsPageContext<'a, '_>) -> Element<'a, Messag
     // Active Tab Content
     let tab_content: Element<'a, Message> = match ctx.active_tab {
         SettingTab::Appearance => {
-            appearance::appearance_tab(ctx.theme, ctx.config, ctx.available_fonts, main_font)
+            appearance::appearance_tab(ctx.theme, ctx.config, ctx.font_combos, main_font)
         }
         SettingTab::Window => window::window_tab(ctx.theme, ctx.config, main_font),
         SettingTab::Previews => previews::previews_tab(
@@ -234,6 +234,41 @@ pub fn settings_page<'a>(ctx: SettingsPageContext<'a, '_>) -> Element<'a, Messag
 }
 
 static SYSTEM_FONTS_CACHE: OnceLock<Vec<String>> = OnceLock::new();
+
+#[derive(Debug, Clone)]
+pub struct FontComboStates {
+    pub main: iced::widget::combo_box::State<String>,
+    pub mono: iced::widget::combo_box::State<String>,
+    pub epub: iced::widget::combo_box::State<String>,
+}
+
+impl Default for FontComboStates {
+    fn default() -> Self {
+        Self {
+            main: iced::widget::combo_box::State::new(Vec::new()),
+            mono: iced::widget::combo_box::State::new(Vec::new()),
+            epub: iced::widget::combo_box::State::new(Vec::new()),
+        }
+    }
+}
+
+impl FontComboStates {
+    pub fn is_empty(&self) -> bool {
+        self.main.options().is_empty()
+    }
+
+    pub fn populate(&mut self, fonts: &[String]) {
+        let list = fonts.to_vec();
+        self.main = iced::widget::combo_box::State::new(list.clone());
+        self.mono = iced::widget::combo_box::State::new(list.clone());
+        self.epub = iced::widget::combo_box::State::new(list);
+    }
+
+    pub fn reset(&mut self) {
+        let list = self.main.options().to_vec();
+        self.populate(&list);
+    }
+}
 
 pub fn get_system_fonts() -> &'static [String] {
     SYSTEM_FONTS_CACHE.get().map(Vec::as_slice).unwrap_or(&[])
@@ -295,5 +330,19 @@ mod tests {
     fn test_load_system_fonts_populates_cache() {
         load_system_fonts();
         assert!(!get_system_fonts().is_empty());
+    }
+
+    #[test]
+    fn test_font_combo_states_populate() {
+        let mut states = FontComboStates::default();
+        assert!(states.is_empty());
+
+        let fonts = vec!["Inter".to_string(), "JetBrains Mono".to_string()];
+        states.populate(&fonts);
+
+        assert!(!states.is_empty());
+        assert_eq!(states.main.options(), fonts.as_slice());
+        assert_eq!(states.mono.options(), fonts.as_slice());
+        assert_eq!(states.epub.options(), fonts.as_slice());
     }
 }

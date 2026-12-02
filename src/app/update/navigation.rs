@@ -237,7 +237,8 @@ pub fn handle_toggle_settings(app: &mut KglanceApp) -> Task<Message> {
         Task::none()
     } else {
         app.state.view_mode = crate::core::ViewMode::Settings;
-        if crate::ui::views::setting_page::get_system_fonts().is_empty() {
+        let fonts = crate::ui::views::setting_page::get_system_fonts();
+        if fonts.is_empty() {
             return Task::perform(
                 async {
                     let _ = tokio::task::spawn_blocking(
@@ -247,6 +248,8 @@ pub fn handle_toggle_settings(app: &mut KglanceApp) -> Task<Message> {
                 },
                 |()| Message::Settings(crate::app::messages::SettingsMsg::SystemFontsLoaded),
             );
+        } else if app.state.font_combos.is_empty() {
+            app.state.font_combos.populate(fonts);
         }
         Task::none()
     }

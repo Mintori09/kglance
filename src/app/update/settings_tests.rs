@@ -521,3 +521,22 @@ fn test_custom_actions_persisted_when_changing_other_settings() {
     assert_eq!(app.state.selection_menu_config.custom_actions.len(), 1);
     assert_eq!(app.current_config().selection_menu.custom_actions.len(), 1);
 }
+
+#[test]
+fn test_reset_to_defaults_clears_fonts_and_preserves_combo_options() {
+    let mut app = test_app(None);
+    let fonts = vec!["Inter".to_string(), "JetBrains Mono".to_string()];
+    app.state.font_combos.populate(&fonts);
+    app.state.font_family = Some("Inter".to_string());
+    app.state.font_family_mono = Some("JetBrains Mono".to_string());
+    app.state.epub_font_family = Some("Inter".to_string());
+
+    let _ = handle_settings_message(&mut app, SettingsMsg::ResetToDefaults);
+
+    assert_eq!(app.state.font_family, None);
+    assert_eq!(app.state.font_family_mono, None);
+    assert_eq!(app.state.epub_font_family, None);
+    assert_eq!(app.state.font_combos.main.options(), fonts.as_slice());
+    assert_eq!(app.state.font_combos.mono.options(), fonts.as_slice());
+    assert_eq!(app.state.font_combos.epub.options(), fonts.as_slice());
+}
