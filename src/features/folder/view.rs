@@ -531,9 +531,13 @@ fn create_folder_row<'a>(
         } else {
             crate::features::folder::tree::CHEVRON_RIGHT_SVG
         };
+        let chevron_color = ctx.dim_color;
         svg(svg::Handle::from_memory(chevron_bytes))
             .width(12.0)
             .height(12.0)
+            .style(move |_theme: &Theme, _status| svg::Style {
+                color: Some(chevron_color),
+            })
             .into()
     } else {
         Space::new().width(Length::Fixed(12.0)).into()
@@ -762,5 +766,81 @@ mod tests {
         };
 
         let _element = view_folder(&state, AppTheme::Dark, None);
+    }
+
+    #[test]
+    fn test_resolve_theme_colors_chevron_contrast() {
+        let (_dark_text, dark_dim, _dark_sub_dim) = resolve_theme_colors(AppTheme::Dark);
+        assert!(
+            dark_dim.r > 0.5 && dark_dim.g > 0.5 && dark_dim.b > 0.5,
+            "Dark theme dim_color should be light for chevron visibility, got {dark_dim:?}"
+        );
+        assert!((dark_dim.a - 0.75).abs() < f32::EPSILON);
+
+        let (_light_text, light_dim, _light_sub_dim) = resolve_theme_colors(AppTheme::Light);
+        assert!(
+            light_dim.r < 0.5 && light_dim.g < 0.5 && light_dim.b < 0.5,
+            "Light theme dim_color should be dark for chevron visibility, got {light_dim:?}"
+        );
+        assert!((light_dim.a - 0.75).abs() < f32::EPSILON);
+    }
+
+    #[test]
+    fn test_view_folder_with_directories_in_dark_and_light_themes() {
+        let dir_collapsed = FolderRowState {
+            name: "docs".to_string(),
+            display_name: "docs".to_string(),
+            kind: "Folder".to_string(),
+            size: "—".to_string(),
+            raw_size: 0,
+            modified: "2026-11-14".to_string(),
+            raw_modified: 1731580000,
+            path: "/tmp/docs".to_string(),
+            is_dir: true,
+            icon: "inode-directory",
+            depth: 0,
+            parent_path: None,
+        };
+        let dir_expanded = FolderRowState {
+            name: "src".to_string(),
+            display_name: "src".to_string(),
+            kind: "Folder".to_string(),
+            size: "—".to_string(),
+            raw_size: 0,
+            modified: "2026-11-14".to_string(),
+            raw_modified: 1731580000,
+            path: "/tmp/src".to_string(),
+            is_dir: true,
+            icon: "inode-directory",
+            depth: 0,
+            parent_path: None,
+        };
+        let child_file = FolderRowState {
+            name: "main.rs".to_string(),
+            display_name: "main.rs".to_string(),
+            kind: "Rust Source".to_string(),
+            size: "1.0 KB".to_string(),
+            raw_size: 1024,
+            modified: "2026-11-14".to_string(),
+            raw_modified: 1731580000,
+            path: "/tmp/src/main.rs".to_string(),
+            is_dir: false,
+            icon: "text-x-rust",
+            depth: 1,
+            parent_path: Some("/tmp/src".to_string()),
+        };
+
+        let mut expanded_paths = std::collections::HashSet::new();
+        expanded_paths.insert("/tmp/src".to_string());
+
+        let state = FolderState {
+            rows: vec![dir_collapsed, dir_expanded, child_file],
+            folder_path: "/tmp".to_string(),
+            expanded_paths,
+            ..Default::default()
+        };
+
+        let _dark_element = view_folder(&state, AppTheme::Dark, None);
+        let _light_element = view_folder(&state, AppTheme::Light, None);
     }
 }
