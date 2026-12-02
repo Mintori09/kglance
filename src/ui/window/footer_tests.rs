@@ -80,3 +80,21 @@ fn test_ipynb_toc_toggle_button() {
     });
     assert!(toc_toggle_button(&state, font).is_some());
 }
+
+#[test]
+fn test_cbz_page_indicator_in_footer() {
+    let mut state = KglanceState {
+        file_name: "chapter_01.cbz".to_string(),
+        file_type_text: "Comic Book (12 pages)".to_string(),
+        ..Default::default()
+    };
+    let font = iced::Font::DEFAULT;
+
+    // 0 pages -> None
+    assert!(page_indicator(&state, font).is_none());
+
+    // Non-empty comic -> Some([ 3 / 12 ])
+    state.comic.total_pages = 12;
+    state.comic.current_page = 2;
+    assert!(page_indicator(&state, font).is_some());
+}

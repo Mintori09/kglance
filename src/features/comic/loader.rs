@@ -7,6 +7,15 @@ use crate::features::common::parser::traits::ParseError;
 
 pub const MAX_PAGE_EXTRACT_BYTES: u64 = 50 * 1024 * 1024; // 50 MB per single comic page
 
+/// Reads image dimensions `(width, height)` from header bytes without decoding pixels.
+pub fn probe_image_dimensions(bytes: &[u8]) -> Option<(u32, u32)> {
+    image::ImageReader::new(std::io::Cursor::new(bytes))
+        .with_guessed_format()
+        .ok()?
+        .into_dimensions()
+        .ok()
+}
+
 /// Reads up to `max_bytes` from an open zip entry, returning `ParseError::TooLarge` if exceeded.
 pub(crate) fn read_zip_entry_limited<R: Read>(
     entry: &mut zip::read::ZipFile<'_, R>,

@@ -3,7 +3,9 @@ use iced::{Alignment, Element, Font, Theme};
 
 use super::{build_setting_row, toggler_row};
 use crate::app::messages::{CustomActionEditorMsg, Message, SettingsMsg};
-use crate::core::config::{EpubReadingMode, MermaidRenderer, RubyDisplayMode, UiConfig};
+use crate::core::config::{
+    ComicReadingMode, EpubReadingMode, MermaidRenderer, RubyDisplayMode, UiConfig,
+};
 use crate::core::selection_action::{CustomActionEditorState, SelectionMenuConfig};
 use crate::ui::theme::color::BaseColors;
 use crate::ui::theme::tokens::{spacing, typography};
@@ -102,6 +104,23 @@ pub fn previews_tab<'a>(
         base_colors.text_dim,
     );
 
+    let comic_modes = [ComicReadingMode::SinglePage, ComicReadingMode::Continuous];
+    let comic_picker = pick_list(comic_modes, Some(config.comic_reading_mode), |mode| {
+        Message::Settings(SettingsMsg::ComicReadingModeChanged(mode))
+    })
+    .font(main_font)
+    .width(240)
+    .style(default_pick_list);
+
+    let comic_row = build_setting_row(
+        "Comic reading mode",
+        "Choose between single page and continuous vertical scroll for CBZ comics",
+        comic_picker,
+        main_font,
+        base_colors.text,
+        base_colors.text_dim,
+    );
+
     let current_ruby_mode = match config.ruby_display_mode {
         RubyDisplayMode::Stacked => RubyModeDisplay::Stacked,
         RubyDisplayMode::Tooltip => RubyModeDisplay::Tooltip,
@@ -186,6 +205,7 @@ pub fn previews_tab<'a>(
                     color: Some(base_colors.text_dim)
                 }),
             epub_row,
+            comic_row,
             ruby_row,
             mermaid_row,
         ]

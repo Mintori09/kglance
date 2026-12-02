@@ -137,6 +137,7 @@ pub struct KglanceState {
     pub epub_font_family: Option<String>,
     pub epub_override_book_font: bool,
     pub epub_reading_mode: crate::core::config::EpubReadingMode,
+    pub comic_reading_mode: crate::core::config::ComicReadingMode,
     pub ruby_display_mode: crate::core::config::RubyDisplayMode,
     pub max_text_width: Option<f32>,
 
@@ -242,6 +243,7 @@ impl Default for KglanceState {
             epub_font_family: None,
             epub_override_book_font: false,
             epub_reading_mode: crate::core::config::EpubReadingMode::default(),
+            comic_reading_mode: crate::core::config::ComicReadingMode::default(),
             ruby_display_mode: crate::core::config::RubyDisplayMode::default(),
             max_text_width: None,
             window_default_size: Size::new(1024.0, 768.0),

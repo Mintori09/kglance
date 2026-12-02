@@ -112,6 +112,7 @@ fn test_load_existing_custom_config() {
             epub_font_family: Some("Serif".into()),
             epub_override_book_font: false,
             epub_reading_mode: EpubReadingMode::SingleChapter,
+            comic_reading_mode: ComicReadingMode::default(),
             max_text_width: Some(900.0),
             default_width: 1280,
             default_height: 900,

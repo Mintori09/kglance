@@ -2,7 +2,7 @@ use kglance::core::preview::{FilePreviewer, PreviewData};
 use kglance::core::types::KglanceState;
 use kglance::engine::build_registry;
 use kglance::features::comic::loader::extract_page_bytes;
-use kglance::features::comic::types::{ComicFitMode, ReadingDirection};
+use kglance::features::comic::types::{ComicFitMode, ComicReadingMode};
 use kglance::features::common::parser::traits::ParseError;
 use kglance::features::common::parser::types::ParsedContent;
 use std::fs::File;
@@ -117,7 +117,6 @@ fn test_comic_state_and_navigation() {
     assert_eq!(state.file_type_text, "Comic Book (4 pages)");
     assert_eq!(state.comic.total_pages, 4);
     assert_eq!(state.comic.current_page, 0);
-    assert_eq!(state.comic.reading_direction, ReadingDirection::RightToLeft);
     assert!(state.comic.current_image.is_some());
 
     // Navigation tests
@@ -132,12 +131,19 @@ fn test_comic_state_and_navigation() {
     assert_eq!(state.comic.current_page, 3);
     assert_eq!(state.comic.next_page(), None); // already at last page
 
-    // Toggle reading direction and fit mode
-    state.comic.toggle_reading_direction();
-    assert_eq!(state.comic.reading_direction, ReadingDirection::LeftToRight);
-
+    // Toggle fit mode
     state.comic.toggle_fit_mode();
     assert_eq!(state.comic.fit_mode, ComicFitMode::FitWidth);
+
+    // Continuous mode toggle and scroll offset estimation
+    assert_eq!(state.comic.reading_mode, ComicReadingMode::SinglePage);
+    assert_eq!(
+        state.comic.toggle_reading_mode(),
+        ComicReadingMode::Continuous
+    );
+    let page2_y = state.comic.page_y_offset(2);
+    assert!(page2_y > 0.0);
+    assert_eq!(state.comic.estimate_page_at_scroll(page2_y, 600.0), 2);
 }
 
 #[test]

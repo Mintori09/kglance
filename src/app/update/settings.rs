@@ -411,6 +411,20 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             app.sync_global_menu_context();
             task
         }
+        SettingsMsg::ComicReadingModeChanged(mode) => {
+            app.state.comic_reading_mode = mode;
+            let task = if matches!(
+                app.current_content,
+                Some(crate::core::PreviewData::Comic { .. })
+            ) {
+                crate::features::comic::update::handle_reading_mode_changed(app, mode)
+            } else {
+                app.state.comic.reading_mode = mode;
+                Task::none()
+            };
+            app.save_current_config_logged("comic reading mode changed");
+            task
+        }
         SettingsMsg::RubyDisplayModeChanged(mode) => {
             app.state.ruby_display_mode = mode;
             app.save_current_config_logged("ruby display mode changed");
@@ -642,6 +656,19 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 Task::none()
             };
             app.state.ruby_display_mode = default_config.ui.ruby_display_mode;
+            app.state.comic_reading_mode = default_config.ui.comic_reading_mode;
+            let comic_task = if matches!(
+                app.current_content,
+                Some(crate::core::PreviewData::Comic { .. })
+            ) {
+                crate::features::comic::update::handle_reading_mode_changed(
+                    app,
+                    default_config.ui.comic_reading_mode,
+                )
+            } else {
+                app.state.comic.reading_mode = default_config.ui.comic_reading_mode;
+                Task::none()
+            };
             app.state.max_text_width = default_config.ui.max_text_width;
             app.state.window_default_size = iced::Size::new(
                 default_config.ui.default_width as f32,
@@ -700,7 +727,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             );
 
             let _ = app.save_config(&default_config);
-            epub_task
+            Task::batch([epub_task, comic_task])
         }
     }
 }

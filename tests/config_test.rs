@@ -45,6 +45,7 @@ fn test_config_serialization_round_trip() {
             epub_font_family: Some("Noto Serif".into()),
             epub_override_book_font: true,
             epub_reading_mode: kglance::core::config::EpubReadingMode::Continuous,
+            comic_reading_mode: kglance::core::config::ComicReadingMode::Continuous,
             ruby_display_mode: kglance::core::config::RubyDisplayMode::Tooltip,
             max_text_width: Some(720.0),
             default_width: 1024,

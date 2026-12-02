@@ -5,8 +5,8 @@ use iced::keyboard::key::Named;
 use super::Message;
 use crate::app::KglanceApp;
 use crate::app::messages::ComicMsg;
-use crate::core::PreviewData;
-use crate::features::comic::types::ReadingDirection;
+use crate::core::{PreviewData, ViewMode};
+use crate::features::comic::types::ComicReadingMode;
 
 impl KglanceApp {
     pub(super) fn handle_comic_navigation(
@@ -14,7 +14,9 @@ impl KglanceApp {
         key: &Key,
         modifiers: iced::keyboard::Modifiers,
     ) -> Option<Task<Message>> {
-        if !matches!(self.current_content, Some(PreviewData::Comic { .. })) {
+        if !matches!(self.state.view_mode, ViewMode::Detail)
+            || !matches!(self.current_content, Some(PreviewData::Comic { .. }))
+        {
             return None;
         }
 
@@ -22,57 +24,90 @@ impl KglanceApp {
             return None;
         }
 
-        let is_manga = self.state.comic.reading_direction == ReadingDirection::RightToLeft;
+        let is_continuous = self.state.comic.reading_mode == ComicReadingMode::Continuous;
 
         match key {
-            Key::Named(Named::ArrowRight) => {
-                if is_manga {
-                    Some(self.update(ComicMsg::PrevPage.into()))
-                } else {
-                    Some(self.update(ComicMsg::NextPage.into()))
-                }
+            Key::Character(c) if c.eq_ignore_ascii_case("c") => {
+                Some(self.update(ComicMsg::ToggleReadingMode.into()))
             }
-            Key::Named(Named::ArrowLeft) => {
-                if is_manga {
-                    Some(self.update(ComicMsg::NextPage.into()))
-                } else {
-                    Some(self.update(ComicMsg::PrevPage.into()))
-                }
+            Key::Character(c) if c.eq_ignore_ascii_case("f") => {
+                Some(self.update(ComicMsg::ToggleFitMode.into()))
             }
-            Key::Named(Named::Space) => {
-                if modifiers.shift() || self.shift_held {
-                    Some(self.update(ComicMsg::PrevPage.into()))
-                } else {
-                    Some(self.update(ComicMsg::NextPage.into()))
-                }
+            Key::Named(Named::ArrowRight) => Some(self.update(ComicMsg::NextPage.into())),
+            Key::Named(Named::ArrowLeft) => Some(self.update(ComicMsg::PrevPage.into())),
+            Key::Named(Named::PageDown) if !is_continuous => {
+                Some(self.update(ComicMsg::JumpPages(5).into()))
             }
-            Key::Named(Named::PageDown) => Some(self.update(ComicMsg::JumpPages(5).into())),
-            Key::Named(Named::PageUp) => Some(self.update(ComicMsg::JumpPages(-5).into())),
-            Key::Named(Named::Home) => Some(self.update(ComicMsg::GotoPage(0).into())),
-            Key::Named(Named::End) => {
+            Key::Named(Named::PageUp) if !is_continuous => {
+                Some(self.update(ComicMsg::JumpPages(-5).into()))
+            }
+            Key::Named(Named::Home) if !is_continuous => {
+                Some(self.update(ComicMsg::GotoPage(0).into()))
+            }
+            Key::Named(Named::End) if !is_continuous => {
                 let last = self.state.comic.total_pages.saturating_sub(1);
                 Some(self.update(ComicMsg::GotoPage(last).into()))
             }
             Key::Character(c) => match c.to_ascii_lowercase().as_str() {
-                "d" | "l" => {
-                    if is_manga {
-                        Some(self.update(ComicMsg::PrevPage.into()))
-                    } else {
-                        Some(self.update(ComicMsg::NextPage.into()))
-                    }
-                }
-                "a" | "h" => {
-                    if is_manga {
-                        Some(self.update(ComicMsg::NextPage.into()))
-                    } else {
-                        Some(self.update(ComicMsg::PrevPage.into()))
-                    }
-                }
-                "m" => Some(self.update(ComicMsg::ToggleDirection.into())),
-                "f" => Some(self.update(ComicMsg::ToggleFitMode.into())),
+                "d" if !is_continuous => Some(self.update(ComicMsg::NextPage.into())),
+                "l" => Some(self.update(ComicMsg::NextPage.into())),
+                "a" | "h" => Some(self.update(ComicMsg::PrevPage.into())),
                 _ => None,
             },
             _ => None,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::features::comic::types::{ComicMetadata, ComicPageInfo, ComicState};
+
+    #[test]
+    fn test_d_key_falls_through_in_continuous_mode() {
+        let mut app = crate::app::test_util::test_app(None);
+        let pages = vec![
+            ComicPageInfo {
+                entry_name: "1.jpg".to_string(),
+                page_index: 0,
+            },
+            ComicPageInfo {
+                entry_name: "2.jpg".to_string(),
+                page_index: 1,
+            },
+        ];
+        app.state.comic = ComicState::new(
+            "test.cbz".to_string(),
+            pages.clone(),
+            ComicMetadata::default(),
+            None,
+        );
+        app.current_content = Some(PreviewData::Comic {
+            metadata: ComicMetadata::default(),
+            pages,
+            first_page_data: Vec::new(),
+            first_page_name: "1.jpg".to_string(),
+        });
+        app.state.view_mode = ViewMode::Detail;
+
+        // SinglePage: 'd' navigates
+        assert!(
+            app.handle_comic_navigation(
+                &Key::Character("d".into()),
+                iced::keyboard::Modifiers::empty()
+            )
+            .is_some()
+        );
+
+        // Continuous: 'd' returns None so handle_scroll_shortcuts scrolls half-page down
+        app.state.comic.reading_mode = ComicReadingMode::Continuous;
+        assert!(
+            app.handle_comic_navigation(
+                &Key::Character("d".into()),
+                iced::keyboard::Modifiers::empty()
+            )
+            .is_none()
+        );
     }
 }

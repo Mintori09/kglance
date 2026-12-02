@@ -198,6 +198,7 @@ impl KglanceApp {
                 epub_font_family: self.state.epub_font_family.clone(),
                 epub_override_book_font: self.state.epub_override_book_font,
                 epub_reading_mode: self.state.epub_reading_mode,
+                comic_reading_mode: self.state.comic_reading_mode,
                 ruby_display_mode: self.state.ruby_display_mode,
                 max_text_width: self.state.max_text_width,
                 default_width: self.state.window_default_size.width.round() as u32,
@@ -330,6 +331,7 @@ impl KglanceApp {
             epub_font_family: config.ui.epub_font_family.clone(),
             epub_override_book_font: config.ui.epub_override_book_font,
             epub_reading_mode: config.ui.epub_reading_mode,
+            comic_reading_mode: config.ui.comic_reading_mode,
             ruby_display_mode: config.ui.ruby_display_mode,
             max_text_width: config.ui.max_text_width,
             window_default_size: iced::Size::new(
@@ -754,6 +756,12 @@ impl KglanceApp {
 
         if let Some(task) = self.prepare_sibling_scan_task(path) {
             tasks.push(task);
+        }
+
+        if matches!(content, PreviewData::Comic { .. })
+            && self.state.comic.reading_mode.is_continuous()
+        {
+            tasks.push(crate::features::comic::update::load_continuous_window(self));
         }
 
         if let PreviewData::Font { data, .. } = content {
