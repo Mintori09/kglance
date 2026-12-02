@@ -111,6 +111,12 @@ pub enum PreviewData {
     },
     Model3d(crate::features::model3d::types::Model3dMesh),
     Notebook(crate::features::notebook::types::NotebookData),
+    Comic {
+        metadata: crate::features::comic::ComicMetadata,
+        pages: Vec<crate::features::comic::ComicPageInfo>,
+        first_page_data: Vec<u8>,
+        first_page_name: String,
+    },
     Unsupported(crate::features::common::parser::types::UnsupportedFileInfo),
     Error(String),
 }
@@ -391,6 +397,20 @@ impl PreviewData {
             PreviewData::Notebook(data) => {
                 state.file_type_text = format!("Jupyter Notebook ({} cells)", data.total_cells);
                 crate::features::notebook::populate_state(state, data);
+            }
+            PreviewData::Comic {
+                metadata,
+                pages,
+                first_page_data,
+                ..
+            } => {
+                crate::features::comic::populate_state(
+                    state,
+                    state.file_name.clone(),
+                    pages.clone(),
+                    metadata.clone(),
+                    first_page_data.clone(),
+                );
             }
             PreviewData::Unsupported(info) => {
                 state.file_type_text = info.file_type.clone();

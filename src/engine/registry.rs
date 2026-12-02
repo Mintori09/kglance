@@ -13,6 +13,7 @@ pub fn build_registry() -> ParserRegistry {
     r.register(Box::new(features::psd::parser::PsdParser));
     r.register(Box::new(features::pdf::parser::PdfParser));
     r.register(Box::new(features::archive::ArchiveParser));
+    r.register(Box::new(features::comic::ComicParser));
     r.register(Box::new(features::folder::parser::FolderParser));
     r.register(Box::new(features::audio::parser::AudioParser));
     r.register(Box::new(features::video::parser::VideoParser));

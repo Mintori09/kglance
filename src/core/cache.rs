@@ -216,6 +216,15 @@ impl PreviewData {
                 }
                 bytes.max(512)
             }
+            PreviewData::Comic {
+                pages,
+                first_page_data,
+                ..
+            } => pages
+                .len()
+                .saturating_mul(64)
+                .saturating_add(first_page_data.len())
+                .saturating_add(512),
             PreviewData::Unsupported(info) => info
                 .file_name
                 .len()

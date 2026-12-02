@@ -322,6 +322,21 @@ pub enum NotebookMsg {
 }
 
 #[derive(Debug, Clone)]
+pub enum ComicMsg {
+    NextPage,
+    PrevPage,
+    GotoPage(usize),
+    JumpPages(isize),
+    ToggleDirection,
+    ToggleFitMode,
+    PageLoaded {
+        file_path: String,
+        page_index: usize,
+        result: Result<Vec<u8>, String>,
+    },
+}
+
+#[derive(Debug, Clone)]
 pub enum ActionMsg {
     OpenClicked,
     CopyPathClicked,
@@ -554,6 +569,7 @@ pub enum Message {
     Lightbox(LightboxMsg),
     Json(JsonMsg),
     Notebook(NotebookMsg),
+    Comic(ComicMsg),
     Model3d(Model3dMsg),
     Settings(SettingsMsg),
     FileTree(FileTreeMsg),
@@ -655,6 +671,11 @@ impl From<JsonMsg> for Message {
 impl From<NotebookMsg> for Message {
     fn from(m: NotebookMsg) -> Self {
         Message::Notebook(m)
+    }
+}
+impl From<ComicMsg> for Message {
+    fn from(m: ComicMsg) -> Self {
+        Message::Comic(m)
     }
 }
 impl From<Model3dMsg> for Message {

@@ -449,6 +449,17 @@ impl crate::core::preview::FilePreviewer for ParserRegistry {
             },
             ParsedContent::Model3d(mesh) => crate::core::preview::PreviewData::Model3d(mesh),
             ParsedContent::Notebook(data) => crate::core::preview::PreviewData::Notebook(data),
+            ParsedContent::Comic {
+                metadata,
+                pages,
+                first_page_data,
+                first_page_name,
+            } => crate::core::preview::PreviewData::Comic {
+                metadata,
+                pages,
+                first_page_data,
+                first_page_name,
+            },
             ParsedContent::Unsupported(info) => {
                 crate::core::preview::PreviewData::Unsupported(info)
             }
