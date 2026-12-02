@@ -387,27 +387,6 @@ pub fn rescale_and_update_markdown_layout(
     set_scroll_y(state, new_scroll_y)
 }
 
-/// Re-estimates every block after a change that alters rendered block shapes
-/// without changing font size (e.g. switching the interface style). Measured
-/// heights are discarded so blocks get re-measured; the reading position is kept.
-pub fn restyle_markdown_layout(
-    state: &mut MarkdownState,
-    blocks: &[Block],
-    font_size: f32,
-    content_width: f32,
-) -> f32 {
-    if blocks.is_empty() {
-        return 0.0;
-    }
-    let anchor = scroll_anchor(state, blocks);
-    invalidate_markdown_geometry(state);
-    force_recompute_markdown_layout(state, blocks, font_size, content_width);
-    let new_scroll_y = anchor.map_or(0.0, |(idx, progress)| {
-        anchored_scroll_y(state, idx, progress)
-    });
-    set_scroll_y(state, new_scroll_y)
-}
-
 pub fn compute_block_y_offsets(
     blocks: &[Block],
     font_size: f32,
@@ -731,29 +710,6 @@ mod tests {
         recompute_markdown_layout(&mut state, &blocks, 14.0, 810.0);
         assert_eq!(state.block_layouts[0].measured_height, None);
         assert_eq!(state.layout_content_width, 810.0);
-    }
-
-    #[test]
-    fn test_restyle_discards_measurements_at_same_width() {
-        let blocks: Vec<Block> = (0..3)
-            .map(|i| {
-                Block::Paragraph(vec![crate::parsers::markdown::Inline::Text(format!(
-                    "Paragraph {i}"
-                ))])
-            })
-            .collect();
-        let mut state = MarkdownState::default();
-        recompute_markdown_layout(&mut state, &blocks, 14.0, 800.0);
-        let estimated = (state.block_layouts.clone(), state.block_y_offsets.clone());
-
-        apply_measured_block_heights(&mut state, &[(0, 500.0)], 14.0);
-        assert_ne!(state.block_y_offsets, estimated.1);
-
-        restyle_markdown_layout(&mut state, &blocks, 14.0, 800.0);
-        assert_eq!(
-            (state.block_layouts.clone(), state.block_y_offsets.clone()),
-            estimated
-        );
     }
 
     #[test]
