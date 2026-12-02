@@ -123,7 +123,6 @@ fn test_load_existing_custom_config() {
             json_tree_view: false,
             remember_window_size: false,
             ruby_display_mode: RubyDisplayMode::default(),
-            style: UiStyle::Classic,
             theme_light: "light".into(),
             theme_dark: "dark".into(),
         },
@@ -421,17 +420,15 @@ fn test_no_migration_when_mermaid_renderer_already_present() {
 }
 
 #[test]
-fn test_ui_style_config_serde() {
-    assert_eq!(AppConfig::default().ui.style, UiStyle::Classic);
+fn test_legacy_ui_style_field_is_ignored_on_deserialize() {
+    let legacy_classic: UiConfig = serde_json::from_str(r#"{"style":"classic","font_size":16.0}"#)
+        .expect("parse legacy config with classic style");
+    assert_eq!(legacy_classic.font_size, 16.0);
 
-    let legacy: UiConfig = serde_json::from_str("{}").expect("parse config without style");
-    assert_eq!(legacy.style, UiStyle::Classic);
+    let legacy_modern: UiConfig = serde_json::from_str(r#"{"style":"modern","font_size":18.0}"#)
+        .expect("parse legacy config with modern style");
+    assert_eq!(legacy_modern.font_size, 18.0);
 
-    let modern: UiConfig =
-        serde_json::from_str(r#"{"style":"modern"}"#).expect("parse modern style");
-    assert_eq!(modern.style, UiStyle::Modern);
-    assert_eq!(
-        serde_json::to_string(&UiStyle::Classic).unwrap(),
-        "\"classic\""
-    );
+    let serialized = serde_json::to_string(&UiConfig::default()).expect("serialize default ui");
+    assert!(!serialized.contains("\"style\""));
 }

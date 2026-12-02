@@ -3383,7 +3383,7 @@ fn test_packt_bullet_and_paragraph_typography_uniformity() {
         counter: &counter,
         theme: crate::ui::theme::AppTheme::default(),
         palette: crate::ui::theme::AppTheme::default().palette(),
-        modern: None,
+        modern: crate::ui::theme::modern::palette_for(crate::ui::theme::AppTheme::default()),
         font_size: 16.0,
         font_family: None,
         font_family_mono: None,

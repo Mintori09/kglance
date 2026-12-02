@@ -7,19 +7,14 @@ use iced::{
 
 use crate::app::Message;
 use crate::core::KglanceState;
-use crate::ui::theme::modern::{ModernPalette, chrome, tokens_for};
+use crate::ui::theme::default_tooltip;
+use crate::ui::theme::modern::{ModernPalette, chrome, palette_for};
 use crate::ui::theme::tokens::{spacing, typography};
-use crate::ui::theme::{
-    default_button_primary, default_button_secondary, default_raised, default_tooltip,
-};
 use std::fmt::Write;
 use std::path::Path;
 
 fn left_metadata_text(state: &KglanceState) -> String {
-    let separator = match state.ui_style {
-        crate::core::config::UiStyle::Classic => " • ",
-        crate::core::config::UiStyle::Modern => " · ",
-    };
+    let separator = " · ";
     let mut out = String::with_capacity(96);
     let push_sep = |buf: &mut String| {
         if !buf.is_empty() {
@@ -84,29 +79,23 @@ fn metadata_style(theme: &iced::Theme) -> iced::widget::text::Style {
     }
 }
 
-fn modern_tokens(state: &KglanceState) -> Option<&'static ModernPalette> {
-    tokens_for(state.ui_style, state.app_theme)
+fn modern_tokens(state: &KglanceState) -> &'static ModernPalette {
+    palette_for(state.app_theme)
 }
 
-/// Metadata text: Classic caption, or Penpot `text.status` (11.5px, 500, muted).
+/// Metadata text: Penpot `text.status` (11.5px, 500, muted).
 fn status_text<'a>(
     content: impl text::IntoFragment<'a>,
     font: Font,
-    modern: Option<&'static ModernPalette>,
+    modern: &'static ModernPalette,
 ) -> Text<'a> {
-    match modern {
-        Some(m) => text(content)
-            .size(chrome::STATUS_TEXT_SIZE)
-            .font(Font {
-                weight: iced::font::Weight::Medium,
-                ..font
-            })
-            .color(m.text_muted),
-        None => text(content)
-            .size(typography::CAPTION)
-            .font(font)
-            .style(metadata_style),
-    }
+    text(content)
+        .size(chrome::STATUS_TEXT_SIZE)
+        .font(Font {
+            weight: iced::font::Weight::Medium,
+            ..font
+        })
+        .color(modern.text_muted)
 }
 
 pub(super) fn footer<'a>(state: &'a KglanceState) -> Element<'a, Message> {
@@ -155,43 +144,30 @@ pub(super) fn footer<'a>(state: &'a KglanceState) -> Element<'a, Message> {
     ]
     .align_y(Alignment::Center);
 
-    match modern {
-        None => container(bar.padding([2, 12]))
-            .width(Length::Fill)
-            .style(default_raised)
-            .into(),
-        Some(m) => {
-            let divider = container(Space::new())
-                .width(Length::Fill)
-                .height(1)
-                .style(move |_: &iced::Theme| chrome::divider_style(m));
-            let body = container(bar)
-                .width(Length::Fill)
-                .height(chrome::STATUSBAR_HEIGHT - 1.0)
-                .padding([0.0, chrome::STATUSBAR_PADDING_X])
-                .align_y(Alignment::Center)
-                .style(move |_: &iced::Theme| chrome::status_bar_style(m));
-            column![divider, body].into()
-        }
-    }
+    let divider = container(Space::new())
+        .width(Length::Fill)
+        .height(1)
+        .style(move |_: &iced::Theme| chrome::divider_style(modern));
+    let body = container(bar)
+        .width(Length::Fill)
+        .height(chrome::STATUSBAR_HEIGHT - 1.0)
+        .padding([0.0, chrome::STATUSBAR_PADDING_X])
+        .align_y(Alignment::Center)
+        .style(move |_: &iced::Theme| chrome::status_bar_style(modern));
+    column![divider, body].into()
 }
 
 fn footer_toggle_button<'a>(
     content: Element<'a, Message>,
     is_active: bool,
     on_press: Message,
-    modern: Option<&'static ModernPalette>,
+    modern: &'static ModernPalette,
 ) -> Element<'a, Message> {
-    let btn = button(content)
+    button(content)
         .on_press(on_press)
-        .padding([spacing::XXS, spacing::S]);
-    match modern {
-        Some(m) => btn
-            .style(move |_, status| chrome::chip_button_style(m, status, is_active))
-            .into(),
-        None if is_active => btn.style(default_button_primary).into(),
-        None => btn.style(default_button_secondary).into(),
-    }
+        .padding([spacing::XXS, spacing::S])
+        .style(move |_, status| chrome::chip_button_style(modern, status, is_active))
+        .into()
 }
 
 fn file_tree_toggle_button<'a>(state: &KglanceState, font: iced::Font) -> Element<'a, Message> {
@@ -201,14 +177,12 @@ fn file_tree_toggle_button<'a>(state: &KglanceState, font: iced::Font) -> Elemen
             .or_else(|| crate::ui::theme::icon_theme::get_icon_handle("view-list-tree"))
             .or_else(|| crate::ui::theme::icon_theme::get_icon_handle("folder"))
     {
-        let mut icon = iced::widget::svg(svg_handle)
+        let icon = iced::widget::svg(svg_handle)
             .width(typography::ICON_MD + 1.0)
-            .height(typography::ICON_MD + 1.0);
-        if let Some(m) = modern {
-            icon = icon.style(move |_, _| iced::widget::svg::Style {
-                color: Some(m.text_primary),
+            .height(typography::ICON_MD + 1.0)
+            .style(move |_, _| iced::widget::svg::Style {
+                color: Some(modern.text_primary),
             });
-        }
         icon.into()
     } else {
         text("Files").size(typography::CAPTION).font(font).into()
@@ -288,12 +262,9 @@ fn playlist_position_button<'a>(
         )
         .on_press(crate::app::messages::NavigationMsg::ToggleViewMode.into())
         .padding([2, 6]);
-        match modern_tokens(state) {
-            Some(m) => btn
-                .style(move |_, status| chrome::chip_button_style(m, status, false))
-                .into(),
-            None => btn.style(iced::widget::button::secondary).into(),
-        }
+        let modern = modern_tokens(state);
+        btn.style(move |_, status| chrome::chip_button_style(modern, status, false))
+            .into()
     })
 }
 
@@ -349,10 +320,7 @@ fn epub_progress_indicator<'a>(
     )
 }
 
-fn setting_button<'a>(
-    font: iced::Font,
-    modern: Option<&'static ModernPalette>,
-) -> Element<'a, Message> {
+fn setting_button<'a>(font: iced::Font, modern: &'static ModernPalette) -> Element<'a, Message> {
     let btn = iced::widget::button(
         text("⚙")
             .size(typography::ICON_MD)
@@ -360,11 +328,8 @@ fn setting_button<'a>(
             .style(metadata_style),
     )
     .on_press(crate::app::messages::NavigationMsg::ToggleSettingsClicked.into())
-    .padding([spacing::XXS, spacing::S]);
-    let btn = match modern {
-        Some(m) => btn.style(move |_, status| chrome::chip_button_style(m, status, false)),
-        None => btn.style(default_button_secondary),
-    };
+    .padding([spacing::XXS, spacing::S])
+    .style(move |_, status| chrome::chip_button_style(modern, status, false));
     tooltip(
         btn,
         text("Settings").size(typography::CAPTION).font(font),
@@ -410,12 +375,11 @@ fn typst_toggle_button<'a>(state: &KglanceState, font: iced::Font) -> Option<Ele
         )
         .on_press(crate::app::messages::TypstMsg::ToggleSource.into())
         .padding([2, 8]);
-        Some(match modern_tokens(state) {
-            Some(m) => btn
-                .style(move |_, status| chrome::chip_button_style(m, status, false))
+        let modern = modern_tokens(state);
+        Some(
+            btn.style(move |_, status| chrome::chip_button_style(modern, status, false))
                 .into(),
-            None => btn.style(iced::widget::button::secondary).into(),
-        })
+        )
     } else {
         None
     }

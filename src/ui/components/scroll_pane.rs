@@ -81,17 +81,15 @@ impl<'a, Message: 'static> ScrollPaneBuilder<'a, Message> {
         self
     }
 
-    /// Thin Modern scrollbar; keeps the Classic one when `tokens` is `None`.
-    pub fn modern_scrollbar(mut self, tokens: Option<&'static ModernPalette>) -> Self {
-        if tokens.is_some() {
-            self.direction = scrollable::Direction::Vertical(
-                scrollable::Scrollbar::new()
-                    .width(chrome::SCROLLBAR_WIDTH)
-                    .scroller_width(chrome::SCROLLBAR_WIDTH)
-                    .margin(chrome::SCROLLBAR_MARGIN),
-            );
-        }
-        self.modern = tokens;
+    /// Thin Modern scrollbar.
+    pub fn modern_scrollbar(mut self, tokens: &'static ModernPalette) -> Self {
+        self.direction = scrollable::Direction::Vertical(
+            scrollable::Scrollbar::new()
+                .width(chrome::SCROLLBAR_WIDTH)
+                .scroller_width(chrome::SCROLLBAR_WIDTH)
+                .margin(chrome::SCROLLBAR_MARGIN),
+        );
+        self.modern = Some(tokens);
         self
     }
 

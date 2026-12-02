@@ -7,21 +7,12 @@ pub mod palette;
 pub use color_palette::color_palette_for;
 pub use palette::{ModernPalette, ModernTone, palette_for};
 
-use crate::core::config::UiStyle;
+use crate::ui::theme::ColorPalette;
 use crate::ui::theme::tokens::spacing;
-use crate::ui::theme::{AppTheme, ColorPalette};
 
 /// Markdown `max_text_width` used when none is configured: the 720px Penpot
 /// reading column plus the content padding on both sides.
 pub const READER_MAX_WIDTH: f32 = 720.0 + 2.0 * spacing::XL;
-
-/// Modern tokens for the active style, or `None` in Classic.
-pub fn tokens_for(style: UiStyle, theme: AppTheme) -> Option<&'static ModernPalette> {
-    match style {
-        UiStyle::Classic => None,
-        UiStyle::Modern => Some(palette_for(theme)),
-    }
-}
 
 impl ModernTone {
     pub const fn color_palette(self) -> &'static ColorPalette {
@@ -35,23 +26,17 @@ impl ModernTone {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::ui::theme::AppTheme;
 
     #[test]
-    fn tokens_follow_style_and_theme() {
-        let tokens = |style, theme| tokens_for(style, theme).copied();
+    fn palette_maps_each_theme() {
         assert_eq!(
             [
-                tokens(UiStyle::Classic, AppTheme::Light),
-                tokens(UiStyle::Modern, AppTheme::Light),
-                tokens(UiStyle::Modern, AppTheme::Nord),
-                tokens(UiStyle::Modern, AppTheme::CatppuccinLatte),
+                *palette_for(AppTheme::Light),
+                *palette_for(AppTheme::Nord),
+                *palette_for(AppTheme::CatppuccinLatte),
             ],
-            [
-                None,
-                Some(palette::LIGHT),
-                Some(palette::NORD),
-                Some(palette::CATPPUCCIN_LATTE),
-            ]
+            [palette::LIGHT, palette::NORD, palette::CATPPUCCIN_LATTE]
         );
     }
 

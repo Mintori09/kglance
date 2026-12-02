@@ -230,9 +230,8 @@ pub fn render_selection_menu_layer<'a>(state: &'a KglanceState) -> Option<Elemen
                         active_match: 0,
                         counter: &counter,
                         theme: state.app_theme,
-                        // The popup chrome is not restyled yet; keep its content Classic.
                         palette: state.app_theme.palette(),
-                        modern: None,
+                        modern: crate::ui::theme::modern::palette_for(state.app_theme),
                         font_size: popup_font_size,
                         font_family: state.font_family.as_deref(),
                         font_family_mono: state.font_family_mono.as_deref(),

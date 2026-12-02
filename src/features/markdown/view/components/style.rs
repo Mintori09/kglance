@@ -175,21 +175,6 @@ pub(crate) struct TocStyle {
 
 pub(crate) use crate::parsers::markdown::layout_constants::heading_layout;
 
-pub(super) fn code_block_style(palette: &'static ColorPalette) -> container::Style {
-    let p = palette.base;
-    container::Style {
-        background: Some(p.surface.into()),
-        text_color: Some(p.text),
-        border: Border {
-            color: p.border,
-            width: 1.0,
-            radius: STYLE.code.border_radius.into(),
-        },
-        shadow: Shadow::default(),
-        snap: false,
-    }
-}
-
 pub(super) fn copy_button_style(
     palette: &'static ColorPalette,
     status: button::Status,
@@ -256,15 +241,6 @@ pub(super) fn lightbox_button_style(
         },
         shadow: Shadow::default(),
         snap: false,
-    }
-}
-
-pub(super) fn language_label_style(palette: &'static ColorPalette) -> container::Style {
-    let p = palette.base;
-    container::Style {
-        background: Some(p.bg.into()),
-        text_color: Some(p.text_dim),
-        ..Default::default()
     }
 }
 

@@ -1,5 +1,5 @@
 use super::modern;
-use super::style::{STYLE, code_block_style, copy_button, language_label_style};
+use super::style::{STYLE, copy_button};
 use crate::app::Message;
 use crate::features::markdown::view::build_selectable;
 use crate::features::markdown::view::highlight::highlight_code;
@@ -162,12 +162,9 @@ pub(crate) fn render_code_block<'a>(
                 .size(scale_size(STYLE.code.label_button_font_size, font_size)),
         )
         .padding(STYLE.code.top_bar_padding)
-        .style(move |_: &iced::Theme| match modern_tokens {
-            Some(m) => container::Style {
-                text_color: Some(m.text_muted),
-                ..Default::default()
-            },
-            None => language_label_style(palette),
+        .style(move |_: &iced::Theme| container::Style {
+            text_color: Some(modern_tokens.text_muted),
+            ..Default::default()
         });
         row![
             language_label,
@@ -188,28 +185,18 @@ pub(crate) fn render_code_block<'a>(
         .padding(STYLE.code.padding)
         .width(Length::Fill);
 
-    match modern_tokens {
-        None => column![
-            top_bar,
-            body.style(move |_: &iced::Theme| code_block_style(palette)),
-        ]
-        .spacing(0)
-        .into(),
-        Some(m) => {
-            let bar = container(top_bar)
-                .width(Length::Fill)
-                .style(move |_: &iced::Theme| modern::code_bar_style(m));
-            let divider = container(Space::new())
-                .width(Length::Fill)
-                .height(STYLE.general.divider_height)
-                .style(move |_: &iced::Theme| modern::fill_style(m.border_hairline));
-            container(column![bar, divider, body].spacing(0))
-                .padding(modern::CARD_INSET)
-                .width(Length::Fill)
-                .style(move |_: &iced::Theme| modern::code_card_style(m))
-                .into()
-        }
-    }
+    let bar = container(top_bar)
+        .width(Length::Fill)
+        .style(move |_: &iced::Theme| modern::code_bar_style(modern_tokens));
+    let divider = container(Space::new())
+        .width(Length::Fill)
+        .height(STYLE.general.divider_height)
+        .style(move |_: &iced::Theme| modern::fill_style(modern_tokens.border_hairline));
+    container(column![bar, divider, body].spacing(0))
+        .padding(modern::CARD_INSET)
+        .width(Length::Fill)
+        .style(move |_: &iced::Theme| modern::code_card_style(modern_tokens))
+        .into()
 }
 
 fn copy_button_inline<'a>(

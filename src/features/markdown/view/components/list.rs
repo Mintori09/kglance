@@ -210,15 +210,12 @@ fn create_list_prefix<'a>(
 ) -> Element<'a, Message> {
     let base_prefix: Element<'a, Message> = if let Some(checked) = args.item.is_task {
         let box_size = (args.font_size * 0.9).round().max(14.0);
-        let (done, unchecked_border, unchecked_bg, box_radius) = match ctx.modern {
-            Some(m) => (m.task_done, m.task_border, m.bg_canvas, modern::TASK_RADIUS),
-            None => (
-                ctx.palette.roles.accent,
-                ctx.palette.base.border,
-                Color::TRANSPARENT,
-                3.5,
-            ),
-        };
+        let (done, unchecked_border, unchecked_bg, box_radius) = (
+            ctx.modern.task_done,
+            ctx.modern.task_border,
+            ctx.modern.bg_canvas,
+            modern::TASK_RADIUS,
+        );
         let (border_color, bg_color) = if checked {
             (done, done)
         } else {
@@ -266,30 +263,23 @@ fn create_list_prefix<'a>(
             })
             .into()
     } else if args.ordered {
-        let marker = text(format!("{}. ", args.start_number + args.index as u64))
+        text(format!("{}. ", args.start_number + args.index as u64))
             .size(args.font_size)
-            .shaping(iced::widget::text::Shaping::Basic);
-        match ctx.modern {
-            Some(m) => marker
-                .color(m.list_marker)
-                .font(iced::Font {
-                    weight: iced::font::Weight::Semibold,
-                    ..get_main_font(ctx.font_family)
-                })
-                .into(),
-            None => marker.color(ctx.palette.roles.accent).into(),
-        }
+            .shaping(iced::widget::text::Shaping::Basic)
+            .color(ctx.modern.list_marker)
+            .font(iced::Font {
+                weight: iced::font::Weight::Semibold,
+                ..get_main_font(ctx.font_family)
+            })
+            .into()
     } else {
         let bullet = match args.level % 3 {
             0 | 1 => "• ",
             _ => "- ",
         };
-        let color = ctx
-            .modern
-            .map_or(ctx.palette.roles.accent, |m| m.list_marker);
         text(bullet)
             .size(args.font_size)
-            .color(color)
+            .color(ctx.modern.list_marker)
             .shaping(iced::widget::text::Shaping::Basic)
             .into()
     };

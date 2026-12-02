@@ -19,14 +19,11 @@ pub(crate) fn render_heading<'a>(
     let layout = heading_layout(level, ctx.font_size);
     let color = Some(ctx.palette.markdown.heading);
     // Penpot Modern: H1 700, H2-H6 600, line height rising with level.
-    let (default_weight, default_line_height) = match (ctx.modern, level) {
-        (None, 1 | 2) => (Weight::Bold, 1.25),
-        (None, 3) => (Weight::Semibold, 1.25),
-        (None, _) => (Weight::Medium, 1.25),
-        (Some(_), 1) => (Weight::Bold, 1.25),
-        (Some(_), 2) => (Weight::Semibold, 1.30),
-        (Some(_), 3) => (Weight::Semibold, 1.35),
-        (Some(_), _) => (Weight::Semibold, 1.40),
+    let (default_weight, default_line_height) = match level {
+        1 => (Weight::Bold, 1.25),
+        2 => (Weight::Semibold, 1.30),
+        3 => (Weight::Semibold, 1.35),
+        _ => (Weight::Semibold, 1.40),
     };
     let weight = if style.is_some_and(|s| s.is_bold) {
         Some(Weight::Bold)

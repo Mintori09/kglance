@@ -27,7 +27,7 @@ It operates in two modes:
 - **Audio & Video**: Metadata extraction, waveform visualization, and inline media playback using GStreamer pipelines.
 - **Fonts**: Font sample rendering (TTF, OTF, WOFF) and metadata display (`fontdue`).
 - **File Triage & Trash**: Direct file trashing (`Delete`) via FreeDesktop Trash with instant undo toast (`Ctrl+Z`), configurable confirmation modal, and keybindings in settings.
-- **Interface Styles**: Classic (default) or Modern, a redesigned Markdown reader with a 720px reading column, card-style callouts and code blocks, and a slimmer status bar and scrollbar (Settings → Appearance → Interface style).
+- **Modern Reader**: Redesigned Markdown reader with a 720px reading column, card-style callouts and code blocks, and a slim status bar and scrollbar.
 - **KDE Plasma 6 Integration**: Automatic Dark/Light mode theme sync (`"theme": "auto"`, live via the freedesktop settings portal, with separate light and dark theme choices), Dolphin file manager integration (Space key preview via KIO Service Menu), and autostart daemon.
 
 ---
@@ -291,8 +291,7 @@ Themes: `dark`, `catppuccin-mocha`, `tokyo-night`, `gruvbox-dark`, `nord`, `drac
     "prefer_mermaid_cli": false,
     "word_wrap": false,
     "json_tree_view": true,
-    "ruby_display_mode": "stacked", // stacked | tooltip | parentheses | hidden
-    "style": "classic" // classic | modern (redesigned Markdown reader and status bar)
+    "ruby_display_mode": "stacked" // stacked | tooltip | parentheses | hidden
   },
   "cache": {
     "max_memory_mb": 512,

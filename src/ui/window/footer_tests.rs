@@ -11,23 +11,8 @@ fn test_metadata_text_full() {
     };
 
     let left = left_metadata_text(&state);
-    assert_eq!(left, "testing-file • Markdown Document • 2026-07-22");
+    assert_eq!(left, "testing-file · Markdown Document · 2026-07-22");
     assert_eq!(state.file_size_text, "12.4 KB");
-}
-
-#[test]
-fn test_metadata_text_modern_separator() {
-    let state = KglanceState {
-        file_name: "../../testing-file/markdown.md".to_string(),
-        file_type_text: "Markdown Document".to_string(),
-        file_modified_text: "2026-07-22".to_string(),
-        ui_style: crate::core::config::UiStyle::Modern,
-        ..Default::default()
-    };
-    assert_eq!(
-        left_metadata_text(&state),
-        "testing-file · Markdown Document · 2026-07-22"
-    );
 }
 
 #[test]

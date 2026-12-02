@@ -3,7 +3,7 @@ use iced::{Alignment, Element, Font, Theme};
 
 use super::{build_setting_row, slider_row, toggler_row};
 use crate::app::messages::{Message, SettingsMsg};
-use crate::core::config::{ConfigManager, UiConfig, UiStyle};
+use crate::core::config::{ConfigManager, UiConfig};
 use crate::ui::theme::color::{AppTheme, BaseColors};
 use crate::ui::theme::default_row_button;
 use crate::ui::theme::tokens::{spacing, typography};
@@ -18,7 +18,6 @@ const FONT_SIZE_STEP: f32 = 0.5;
 const MIN_READER_WIDTH: f32 = 400.0;
 const MAX_READER_WIDTH: f32 = 1600.0;
 const READER_WIDTH_STEP: f32 = 20.0;
-const DEFAULT_MAX_READER_WIDTH: f32 = 820.0;
 
 const PICKER_WIDTH: f32 = 240.0;
 
@@ -114,11 +113,9 @@ pub fn appearance_tab<'a>(
         base_colors.text_dim,
     );
 
-    let default_reader_width = match config.style {
-        UiStyle::Classic => DEFAULT_MAX_READER_WIDTH,
-        UiStyle::Modern => crate::ui::theme::modern::READER_MAX_WIDTH,
-    };
-    let reader_width = config.max_text_width.unwrap_or(default_reader_width);
+    let reader_width = config
+        .max_text_width
+        .unwrap_or(crate::ui::theme::modern::READER_MAX_WIDTH);
     let width_row = slider_row(
         "Max text reader width",
         "Column width boundary for comfortable long-form document reading",
@@ -271,22 +268,6 @@ fn build_theme_card<'a>(theme: &Theme, config: &UiConfig, main_font: Font) -> El
         column(rows).spacing(spacing::S)
     };
 
-    let style_picker = pick_list(UiStyle::ALL, Some(config.style), |style| {
-        Message::Settings(SettingsMsg::UiStyleChanged(style))
-    })
-    .font(main_font)
-    .width(PICKER_WIDTH)
-    .style(default_pick_list);
-
-    let style_row = build_setting_row(
-        "Interface style",
-        "Classic keeps the current layout; Modern uses the redesigned reader",
-        style_picker,
-        main_font,
-        base_colors.text,
-        base_colors.text_dim,
-    );
-
     let (dark_label, light_label) = if is_auto {
         ("Dark mode theme", "Light mode theme")
     } else {
@@ -301,7 +282,6 @@ fn build_theme_card<'a>(theme: &Theme, config: &UiConfig, main_font: Font) -> El
             theme_grid(true),
             caption(light_label),
             theme_grid(false),
-            style_row,
         ]
         .spacing(spacing::M),
     )

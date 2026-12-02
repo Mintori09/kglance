@@ -42,7 +42,7 @@ pub fn render_cell<'a>(
                 counter: &counter,
                 theme,
                 palette: theme.palette(),
-                modern: None,
+                modern: crate::ui::theme::modern::palette_for(theme),
                 font_size,
                 font_family,
                 font_family_mono,

@@ -803,7 +803,7 @@ fn ctrl_plus_minus_resizes_notebook_font_and_page_width() {
     };
     let mut app = test_app(Some(crate::core::PreviewData::Notebook(notebook_data)));
     let initial_font_size = app.state.font_size;
-    let initial_width = app.state.max_text_width.unwrap_or(820.0);
+    let initial_width = app.state.markdown_max_text_width().unwrap_or(820.0);
 
     let plus_key = iced::keyboard::Key::Character("+".into());
     let minus_key = iced::keyboard::Key::Character("-".into());
@@ -853,7 +853,7 @@ fn ctrl_and_shift_scroll_resizes_notebook_font_and_page_width() {
     };
     let mut app = test_app(Some(crate::core::PreviewData::Notebook(notebook_data)));
     let initial_font_size = app.state.font_size;
-    let initial_width = app.state.max_text_width.unwrap_or(820.0);
+    let initial_width = app.state.markdown_max_text_width().unwrap_or(820.0);
 
     // 1. Ctrl + Scroll down (scroll_val > 0) -> font_size increases
     app.ctrl_held = true;

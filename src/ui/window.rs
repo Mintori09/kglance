@@ -194,7 +194,6 @@ pub fn view_window_with_options<'a>(
             word_wrap: state.word_wrap,
             json_tree_view: state.json_tree_view,
             remember_window_size: state.remember_window_size,
-            style: state.ui_style,
         };
 
         let static_fonts = crate::ui::views::setting_page::get_system_fonts();

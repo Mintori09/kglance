@@ -130,7 +130,6 @@ pub fn view_markdown<'a>(
     max_text_width: Option<f32>,
     ruby_display_mode: crate::core::config::RubyDisplayMode,
     window_width: f32,
-    ui_style: crate::core::config::UiStyle,
 ) -> Element<'a, Message> {
     let search_counter = Cell::new(0);
     let block_counter = Cell::new(0);
@@ -158,14 +157,8 @@ pub fn view_markdown<'a>(
         state.sidebar_width,
     );
 
-    let (theme, palette, modern) = match ui_style {
-        crate::core::config::UiStyle::Classic => (theme, theme.palette(), None),
-        crate::core::config::UiStyle::Modern => (
-            theme,
-            crate::ui::theme::modern::color_palette_for(theme),
-            Some(crate::ui::theme::modern::palette_for(theme)),
-        ),
-    };
+    let palette = crate::ui::theme::modern::color_palette_for(theme);
+    let modern = crate::ui::theme::modern::palette_for(theme);
 
     let ctx = RenderContext {
         next_block_index: &block_counter,
@@ -183,27 +176,22 @@ pub fn view_markdown<'a>(
         ruby_display_mode,
         footnotes: Some(&footnotes),
         result_popup: false,
-        show_heading_divider: modern.is_none(),
+        show_heading_divider: false,
         is_epub: false,
         epub_override_book_font: false,
         content_width,
     };
     let scroll = build_scrollable_content(blocks, state, &ctx, max_text_width);
     let content = build_content_area(state, scroll, &ctx);
-    match ui_style {
-        crate::core::config::UiStyle::Classic => content,
-        crate::core::config::UiStyle::Modern => {
-            let canvas = ctx.palette.base.bg;
-            container(content)
-                .width(Length::Fill)
-                .height(Length::Fill)
-                .style(move |_: &iced::Theme| container::Style {
-                    background: Some(canvas.into()),
-                    ..Default::default()
-                })
-                .into()
-        }
-    }
+    let canvas = ctx.palette.base.bg;
+    container(content)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .style(move |_: &iced::Theme| container::Style {
+            background: Some(canvas.into()),
+            ..Default::default()
+        })
+        .into()
 }
 
 fn build_scrollable_content<'a>(

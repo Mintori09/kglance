@@ -1,6 +1,5 @@
 use kglance::app::KglanceApp;
-use kglance::app::messages::{Message, NavigationMsg, SettingsMsg, SystemMsg};
-use kglance::core::config::UiStyle;
+use kglance::app::messages::{Message, NavigationMsg, SystemMsg};
 use kglance::core::preview::{FilePreviewer, PreviewData};
 use kglance::core::read_positions::{ReadPosition, ReadPositions};
 use std::path::PathBuf;
@@ -119,27 +118,6 @@ fn e2e_error_handling_missing_empty_and_corrupt_files() {
             || app.state.file_type_text.starts_with("Error:"),
         "Corrupt PDF should produce clean error state"
     );
-}
-
-#[test]
-fn e2e_ui_style_switch_preserves_scroll_anchor() {
-    let mut app = test_app();
-    load_fixture_into_app(&mut app, "sample.md");
-
-    app.state.markdown.scroll_y = 250.0;
-    app.state.ui_style = UiStyle::Classic;
-
-    let _ = app.update(Message::Settings(SettingsMsg::UiStyleChanged(
-        UiStyle::Modern,
-    )));
-    assert_eq!(app.state.ui_style, UiStyle::Modern);
-    assert_eq!(app.state.markdown.scroll_y, 250.0);
-
-    let _ = app.update(Message::Settings(SettingsMsg::UiStyleChanged(
-        UiStyle::Classic,
-    )));
-    assert_eq!(app.state.ui_style, UiStyle::Classic);
-    assert_eq!(app.state.markdown.scroll_y, 250.0);
 }
 
 #[test]

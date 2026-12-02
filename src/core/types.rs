@@ -157,7 +157,6 @@ pub struct KglanceState {
     pub word_wrap: bool,
     pub json_tree_view: bool,
     pub remember_window_size: bool,
-    pub ui_style: crate::core::config::UiStyle,
     /// Last window size, loaded from and saved to `window.json`.
     pub remembered_window_size: Option<Size>,
     /// `remembered_window_size` changed and is not yet written to disk.
@@ -257,7 +256,6 @@ impl Default for KglanceState {
             word_wrap: false,
             json_tree_view: false,
             remember_window_size: false,
-            ui_style: crate::core::config::UiStyle::default(),
             remembered_window_size: None,
             window_size_dirty: false,
             window_size_save_gen: 0,
@@ -394,14 +392,10 @@ impl KglanceState {
         self.apply_scroll_controllers();
     }
 
-    /// Markdown reading width limit; Modern falls back to its reading column.
+    /// Markdown reading width limit; falls back to the Modern reading column.
     pub fn markdown_max_text_width(&self) -> Option<f32> {
-        match self.ui_style {
-            crate::core::config::UiStyle::Classic => self.max_text_width,
-            crate::core::config::UiStyle::Modern => self
-                .max_text_width
-                .or(Some(crate::ui::theme::modern::READER_MAX_WIDTH)),
-        }
+        self.max_text_width
+            .or(Some(crate::ui::theme::modern::READER_MAX_WIDTH))
     }
 
     /// Size for a newly opened window: the remembered size when that feature
@@ -471,25 +465,18 @@ mod tests {
 
     #[test]
     fn modern_reader_width_applies_only_when_unset() {
-        use crate::core::config::UiStyle;
         use crate::ui::theme::modern::READER_MAX_WIDTH;
 
-        let width = |ui_style, max_text_width| {
+        let width = |max_text_width| {
             KglanceState {
-                ui_style,
                 max_text_width,
                 ..Default::default()
             }
             .markdown_max_text_width()
         };
         assert_eq!(
-            [
-                width(UiStyle::Classic, None),
-                width(UiStyle::Classic, Some(900.0)),
-                width(UiStyle::Modern, None),
-                width(UiStyle::Modern, Some(900.0)),
-            ],
-            [None, Some(900.0), Some(READER_MAX_WIDTH), Some(900.0)]
+            [width(None), width(Some(900.0))],
+            [Some(READER_MAX_WIDTH), Some(900.0)]
         );
     }
 

@@ -209,7 +209,6 @@ impl KglanceApp {
                 word_wrap: self.state.word_wrap,
                 json_tree_view: self.state.json_tree_view,
                 remember_window_size: self.state.remember_window_size,
-                style: self.state.ui_style,
             },
             cache: self.state.cache_config.clone(),
             scroll: self.state.scroll_config.clone(),
@@ -347,7 +346,6 @@ impl KglanceApp {
             word_wrap: config.ui.word_wrap,
             json_tree_view: config.ui.json_tree_view,
             remember_window_size: config.ui.remember_window_size,
-            ui_style: config.ui.style,
             remembered_window_size,
             cache_config: config.cache.clone(),
             selection_menu_config: config.selection_menu.clone(),
@@ -1383,7 +1381,6 @@ impl KglanceApp {
                     self.state.markdown_max_text_width(),
                     self.state.ruby_display_mode,
                     self.state.window_width,
-                    self.state.ui_style,
                 ),
                 PreviewData::Image { .. } => crate::ui::views::view_image(
                     &self.state.image,

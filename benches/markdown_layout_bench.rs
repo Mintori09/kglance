@@ -121,7 +121,6 @@ fn bench_markdown_view_generation(c: &mut Criterion) {
                         Some(800.0),
                         kglance::core::config::RubyDisplayMode::default(),
                         1200.0,
-                        kglance::core::config::UiStyle::default(),
                     );
                 })
             },
@@ -146,7 +145,6 @@ fn bench_markdown_view_generation(c: &mut Criterion) {
                         Some(800.0),
                         kglance::core::config::RubyDisplayMode::default(),
                         1200.0,
-                        kglance::core::config::UiStyle::default(),
                     );
                 })
             },
@@ -187,7 +185,6 @@ fn bench_markdown_scroll_simulation(c: &mut Criterion) {
                     Some(800.0),
                     kglance::core::config::RubyDisplayMode::default(),
                     1200.0,
-                    kglance::core::config::UiStyle::default(),
                 );
             }
         })
@@ -211,7 +208,6 @@ fn bench_markdown_scroll_simulation(c: &mut Criterion) {
                     Some(800.0),
                     kglance::core::config::RubyDisplayMode::default(),
                     1200.0,
-                    kglance::core::config::UiStyle::default(),
                 );
             }
         })
@@ -324,7 +320,6 @@ fn bench_heavy_glyphs_view_generation(c: &mut Criterion) {
                         Some(800.0),
                         kglance::core::config::RubyDisplayMode::default(),
                         1200.0,
-                        kglance::core::config::UiStyle::default(),
                     );
                 })
             },
@@ -349,7 +344,6 @@ fn bench_heavy_glyphs_view_generation(c: &mut Criterion) {
                         Some(800.0),
                         kglance::core::config::RubyDisplayMode::default(),
                         1200.0,
-                        kglance::core::config::UiStyle::default(),
                     );
                 })
             },
@@ -389,7 +383,6 @@ fn bench_heavy_glyphs_scroll_simulation(c: &mut Criterion) {
                     Some(800.0),
                     kglance::core::config::RubyDisplayMode::default(),
                     1200.0,
-                    kglance::core::config::UiStyle::default(),
                 );
             }
         })
@@ -413,7 +406,6 @@ fn bench_heavy_glyphs_scroll_simulation(c: &mut Criterion) {
                     Some(800.0),
                     kglance::core::config::RubyDisplayMode::default(),
                     1200.0,
-                    kglance::core::config::UiStyle::default(),
                 );
             }
         })

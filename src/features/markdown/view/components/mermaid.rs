@@ -1,5 +1,5 @@
 use super::modern;
-use super::style::{STYLE, code_block_style, lightbox_button_style, mermaid_badge_style};
+use super::style::{STYLE, lightbox_button_style, mermaid_badge_style};
 use crate::app::Message;
 use crate::ui::theme::font::get_code_font;
 use crate::ui::theme::scale_size;
@@ -21,10 +21,7 @@ pub(crate) fn render_mermaid<'a>(
 
     let palette = ctx.palette;
     let modern_tokens = ctx.modern;
-    let card_style = move |_: &iced::Theme| match modern_tokens {
-        Some(m) => modern::code_card_style(m),
-        None => code_block_style(palette),
-    };
+    let card_style = move |_: &iced::Theme| modern::code_card_style(modern_tokens);
     let badge = container(
         text("Mermaid diagram").size(scale_size(STYLE.mermaid.badge_font_size, ctx.font_size)),
     )
@@ -48,11 +45,7 @@ pub(crate) fn render_mermaid<'a>(
         let image_btn = button(image_container)
             .on_press(crate::app::messages::MarkdownMsg::OpenImageLightbox(mermaid_id).into())
             .style(move |_theme: &iced::Theme, status: button::Status| {
-                let radius = match modern_tokens {
-                    Some(_) => modern::CARD_RADIUS,
-                    None => STYLE.code.border_radius,
-                };
-                lightbox_button_style(palette, status, radius)
+                lightbox_button_style(palette, status, modern::CARD_RADIUS)
             })
             .padding(0);
 
