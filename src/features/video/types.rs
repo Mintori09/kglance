@@ -64,7 +64,11 @@ impl MediaState {
             0.0
         };
         let pos = if position.is_finite() && position > 0.0 {
-            if dur > 0.0 { position.min(dur) } else { position }
+            if dur > 0.0 {
+                position.min(dur)
+            } else {
+                position
+            }
         } else {
             0.0
         };
