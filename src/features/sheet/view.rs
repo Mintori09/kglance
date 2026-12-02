@@ -39,6 +39,82 @@ pub const LINE_HEIGHT: f32 = 17.5;
 pub const CELL_PADDING_Y: f32 = 6.0;
 pub const CELL_PADDING_X: f32 = 6.0;
 
+/// Precomputed per-column wrapping parameters for fast row height estimation.
+pub struct RowHeightMetrics {
+    pub min_row_h: f32,
+    pub line_h: f32,
+    pub pad_y: f32,
+    pub col_chars_per_line: Vec<usize>,
+}
+
+impl RowHeightMetrics {
+    pub fn new(columns: &[ColumnMeta], font_size: f32) -> Self {
+        let pad_x = cell_padding_x(font_size);
+        let approx_char_w = 6.8 * scale_ratio(font_size);
+        let col_chars_per_line = columns
+            .iter()
+            .map(|col_meta| {
+                let col_w = scale_col_width(col_meta.width, font_size);
+                let inner_width = (col_w - (pad_x * 2.0)).max(30.0);
+                ((inner_width / approx_char_w).floor() as usize).max(1)
+            })
+            .collect();
+        Self {
+            min_row_h: min_row_height(font_size),
+            line_h: line_height(font_size),
+            pad_y: cell_padding_y(font_size),
+            col_chars_per_line,
+        }
+    }
+
+    #[inline]
+    pub fn estimate_row(&self, row_data: &[String]) -> f32 {
+        let mut max_lines = 1;
+        for (col_idx, &chars_per_line) in self.col_chars_per_line.iter().enumerate() {
+            if let Some(cell) = row_data.get(col_idx) {
+                let trimmed = cell.trim();
+                if trimmed.is_empty() {
+                    continue;
+                }
+                if !trimmed.contains('\n') && trimmed.len() <= chars_per_line {
+                    continue;
+                }
+                let cell_lines = count_wrapped_lines(trimmed, chars_per_line);
+                if cell_lines > max_lines {
+                    max_lines = cell_lines;
+                }
+            }
+        }
+        (max_lines as f32 * self.line_h + self.pad_y).clamp(self.min_row_h, 500.0)
+    }
+}
+
+#[inline]
+fn count_wrapped_lines(trimmed: &str, chars_per_line: usize) -> usize {
+    let mut cell_lines = 0;
+    for raw_line in trimmed.split('\n') {
+        let mut cur_line_len = 0;
+        let mut seg_lines = 1;
+        for word in raw_line.split_whitespace() {
+            let w_len = if word.is_ascii() {
+                word.len()
+            } else {
+                word.chars().count()
+            };
+            if cur_line_len == 0 {
+                cur_line_len = w_len;
+            } else if cur_line_len + 1 + w_len <= chars_per_line {
+                cur_line_len += 1 + w_len;
+            } else {
+                seg_lines += 1;
+                cur_line_len = w_len;
+            }
+        }
+        cell_lines += seg_lines;
+    }
+    cell_lines
+}
+
 /// Estimates row height accurately based on realistic word-wrapping and line bounds.
 pub fn estimate_row_height(row_data: &[String], columns: &[ColumnMeta], font_size: f32) -> f32 {
     let min_row_h = min_row_height(font_size);
@@ -58,23 +134,11 @@ pub fn estimate_row_height(row_data: &[String], columns: &[ColumnMeta], font_siz
             let inner_width = (col_w - (pad_x * 2.0)).max(30.0);
             let chars_per_line = ((inner_width / approx_char_w).floor() as usize).max(1);
 
-            let mut cell_lines = 0;
-            for raw_line in trimmed.split('\n') {
-                let mut cur_line_len = 0;
-                let mut seg_lines = 1;
-                for word in raw_line.split_whitespace() {
-                    let w_len = word.chars().count();
-                    if cur_line_len == 0 {
-                        cur_line_len = w_len;
-                    } else if cur_line_len + 1 + w_len <= chars_per_line {
-                        cur_line_len += 1 + w_len;
-                    } else {
-                        seg_lines += 1;
-                        cur_line_len = w_len;
-                    }
-                }
-                cell_lines += seg_lines;
+            if !trimmed.contains('\n') && trimmed.len() <= chars_per_line {
+                continue;
             }
+
+            let cell_lines = count_wrapped_lines(trimmed, chars_per_line);
             if cell_lines > max_lines {
                 max_lines = cell_lines;
             }

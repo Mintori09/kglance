@@ -3,7 +3,7 @@ use crate::app::messages::Message;
 use crate::core::types::KglanceState;
 use crate::features::sheet::parser::try_parse_date_or_datetime;
 use crate::features::sheet::types::{ColumnMeta, ColumnType, SheetInfo};
-use crate::features::sheet::view::{COL_SPACING, ROWS_LIST_SPACING, estimate_row_height};
+use crate::features::sheet::view::{COL_SPACING, ROWS_LIST_SPACING, RowHeightMetrics};
 use iced::Task;
 
 pub use crate::features::sheet::font::{
@@ -123,11 +123,12 @@ pub fn compute_height_structures(
     let mut prefix_heights = Vec::with_capacity(display_indices.len() + 1);
     prefix_heights.push(0.0);
 
-    let min_h = min_row_height(font_size);
+    let metrics = RowHeightMetrics::new(&sheet.columns, font_size);
+    let min_h = metrics.min_row_h;
     let mut acc = 0.0;
     for &orig_idx in display_indices {
         let h = if let Some(row_data) = sheet.rows.get(orig_idx) {
-            estimate_row_height(row_data, &sheet.columns, font_size)
+            metrics.estimate_row(row_data)
         } else {
             min_h
         };
@@ -150,16 +151,42 @@ pub fn recompute_display_indices(
         (0..sheet.rows.len()).collect()
     } else {
         let query_lower = trimmed_query.to_lowercase();
-        (0..sheet.rows.len())
-            .filter(|&idx| {
-                if let Some(row) = sheet.rows.get(idx) {
-                    row.iter()
-                        .any(|cell| cell.to_lowercase().contains(&query_lower))
-                } else {
-                    false
-                }
-            })
-            .collect()
+        if query_lower.is_ascii() {
+            let q_bytes = query_lower.as_bytes();
+            let first_lower = q_bytes[0];
+            let first_upper = first_lower.to_ascii_uppercase();
+            (0..sheet.rows.len())
+                .filter(|&idx| {
+                    sheet.rows.get(idx).is_some_and(|row| {
+                        row.iter().any(|cell| {
+                            contains_ascii_case_insensitive(
+                                cell.as_bytes(),
+                                q_bytes,
+                                first_lower,
+                                first_upper,
+                            )
+                        })
+                    })
+                })
+                .collect()
+        } else {
+            let mut buf = String::new();
+            (0..sheet.rows.len())
+                .filter(|&idx| {
+                    sheet.rows.get(idx).is_some_and(|row| {
+                        row.iter().any(|cell| {
+                            buf.clear();
+                            for ch in cell.chars() {
+                                for lc in ch.to_lowercase() {
+                                    buf.push(lc);
+                                }
+                            }
+                            buf.contains(&query_lower)
+                        })
+                    })
+                })
+                .collect()
+        }
     };
 
     if let (Some(col), Some(ascending)) = (sort_col, sort_ascending) {
@@ -169,75 +196,119 @@ pub fn recompute_display_indices(
             .map(|c| c.col_type)
             .unwrap_or(ColumnType::Text);
 
-        indices.sort_by(|&idx_a, &idx_b| {
-            let row_a = sheet.rows.get(idx_a);
-            let row_b = sheet.rows.get(idx_b);
-            let val_a = row_a
-                .and_then(|r| r.get(col))
-                .map(|s| s.trim())
-                .unwrap_or("");
-            let val_b = row_b
-                .and_then(|r| r.get(col))
-                .map(|s| s.trim())
-                .unwrap_or("");
-
-            // Empty values always sort to the end
-            if val_a.is_empty() && !val_b.is_empty() {
-                return std::cmp::Ordering::Greater;
-            }
-            if !val_a.is_empty() && val_b.is_empty() {
-                return std::cmp::Ordering::Less;
-            }
-            if val_a.is_empty() && val_b.is_empty() {
-                return std::cmp::Ordering::Equal;
-            }
-
-            let ord = match col_type {
-                ColumnType::Integer => {
-                    let num_a = val_a.parse::<i64>().ok();
-                    let num_b = val_b.parse::<i64>().ok();
-                    match (num_a, num_b) {
-                        (Some(a), Some(b)) => a.cmp(&b),
-                        (Some(_), None) => std::cmp::Ordering::Less,
-                        (None, Some(_)) => std::cmp::Ordering::Greater,
-                        (None, None) => val_a.cmp(val_b),
-                    }
-                }
-                ColumnType::Float => {
-                    let num_a = val_a.parse::<f64>().ok();
-                    let num_b = val_b.parse::<f64>().ok();
-                    match (num_a, num_b) {
-                        (Some(a), Some(b)) => a.total_cmp(&b),
-                        (Some(_), None) => std::cmp::Ordering::Less,
-                        (None, Some(_)) => std::cmp::Ordering::Greater,
-                        (None, None) => val_a.cmp(val_b),
-                    }
-                }
-                ColumnType::Date => {
-                    let date_a = try_parse_date_or_datetime(val_a);
-                    let date_b = try_parse_date_or_datetime(val_b);
-                    match (date_a, date_b) {
-                        (Some(a), Some(b)) => a.cmp(&b),
-                        (Some(_), None) => std::cmp::Ordering::Less,
-                        (None, Some(_)) => std::cmp::Ordering::Greater,
-                        (None, None) => val_a.cmp(val_b),
-                    }
-                }
-                ColumnType::Text | ColumnType::Empty => {
-                    // Try numeric parsing if both values are valid floats
-                    if let (Ok(num_a), Ok(num_b)) = (val_a.parse::<f64>(), val_b.parse::<f64>()) {
-                        num_a.total_cmp(&num_b)
-                    } else {
-                        val_a.cmp(val_b)
-                    }
-                }
-            };
-
-            if ascending { ord } else { ord.reverse() }
-        });
+        sort_display_indices(sheet, &mut indices, col, col_type, ascending);
     }
 
     indices
+}
+
+#[inline]
+fn contains_ascii_case_insensitive(
+    haystack: &[u8],
+    needle_lower: &[u8],
+    first_lower: u8,
+    first_upper: u8,
+) -> bool {
+    let n_len = needle_lower.len();
+    if haystack.len() < n_len {
+        return false;
+    }
+    let mut pos = 0;
+    let limit = haystack.len() - n_len;
+    while pos <= limit {
+        let Some(rel) = memchr::memchr2(first_lower, first_upper, &haystack[pos..=limit]) else {
+            return false;
+        };
+        let start = pos + rel;
+        if haystack[start..start + n_len].eq_ignore_ascii_case(needle_lower) {
+            return true;
+        }
+        pos = start + 1;
+    }
+    false
+}
+
+fn sort_display_indices(
+    sheet: &SheetInfo,
+    indices: &mut Vec<usize>,
+    col: usize,
+    col_type: ColumnType,
+    ascending: bool,
+) {
+    let mut non_empty_count = 0usize;
+    let mut empty_indices = Vec::new();
+    for i in 0..indices.len() {
+        let idx = indices[i];
+        let val = sheet
+            .rows
+            .get(idx)
+            .and_then(|r| r.get(col))
+            .map(|s| s.trim())
+            .unwrap_or("");
+        if val.is_empty() {
+            empty_indices.push(idx);
+        } else {
+            indices[non_empty_count] = idx;
+            non_empty_count += 1;
+        }
+    }
+    indices.truncate(non_empty_count);
+
+    let cell_trimmed = |idx: usize| -> &str {
+        sheet
+            .rows
+            .get(idx)
+            .and_then(|r| r.get(col))
+            .map(|s| s.trim())
+            .unwrap_or("")
+    };
+
+    match col_type {
+        ColumnType::Integer | ColumnType::Date => {
+            let mut keyed: Vec<(usize, Option<i64>)> = indices
+                .iter()
+                .map(|&idx| {
+                    let s = cell_trimmed(idx);
+                    let key = match col_type {
+                        ColumnType::Integer => s.parse::<i64>().ok(),
+                        ColumnType::Date => try_parse_date_or_datetime(s),
+                        ColumnType::Float | ColumnType::Text | ColumnType::Empty => None,
+                    };
+                    (idx, key)
+                })
+                .collect();
+            keyed.sort_by(|&(idx_a, ka), &(idx_b, kb)| {
+                let ord = match (ka, kb) {
+                    (Some(a), Some(b)) => a.cmp(&b),
+                    (Some(_), None) => std::cmp::Ordering::Less,
+                    (None, Some(_)) => std::cmp::Ordering::Greater,
+                    (None, None) => cell_trimmed(idx_a).cmp(cell_trimmed(idx_b)),
+                };
+                if ascending { ord } else { ord.reverse() }
+            });
+            indices.clear();
+            indices.extend(keyed.into_iter().map(|(idx, _)| idx));
+        }
+        ColumnType::Float | ColumnType::Text | ColumnType::Empty => {
+            let mut keyed: Vec<(usize, Option<f64>)> = indices
+                .iter()
+                .map(|&idx| (idx, cell_trimmed(idx).parse::<f64>().ok()))
+                .collect();
+            keyed.sort_by(|&(idx_a, ka), &(idx_b, kb)| {
+                let ord = match (ka, kb) {
+                    (Some(a), Some(b)) => a.total_cmp(&b),
+                    (Some(_), None) => std::cmp::Ordering::Less,
+                    (None, Some(_)) => std::cmp::Ordering::Greater,
+                    (None, None) => cell_trimmed(idx_a).cmp(cell_trimmed(idx_b)),
+                };
+                if ascending { ord } else { ord.reverse() }
+            });
+            indices.clear();
+            indices.extend(keyed.into_iter().map(|(idx, _)| idx));
+        }
+    }
+
+    indices.extend(empty_indices);
 }
 
 pub fn handle_sheet_tab_clicked(app: &mut KglanceApp, index: usize) -> Task<Message> {

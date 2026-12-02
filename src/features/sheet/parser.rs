@@ -47,15 +47,25 @@ impl PreviewParser for CsvParser {
             .trim(csv::Trim::None)
             .from_reader(mmap.as_bytes());
 
-        let raw_records = csv_reader.records();
+        let est_rows = (mmap.len() / 64).clamp(16, MAX_PREVIEW_ROWS);
+        let mut rows: Vec<Vec<String>> = Vec::with_capacity(est_rows);
+        let mut record = csv::StringRecord::new();
+        let mut expected_cols = 0usize;
 
-        let mut rows: Vec<Vec<String>> = Vec::new();
-        for result in raw_records.take(MAX_PREVIEW_ROWS) {
-            match result {
-                Ok(record) => {
-                    let row: Vec<String> = record.iter().map(|s| s.trim().to_string()).collect();
+        while rows.len() < MAX_PREVIEW_ROWS {
+            match csv_reader.read_record(&mut record) {
+                Ok(true) => {
+                    let cap = record.len().max(expected_cols);
+                    if expected_cols == 0 {
+                        expected_cols = cap;
+                    }
+                    let mut row = Vec::with_capacity(cap);
+                    for s in record.iter() {
+                        row.push(s.trim().to_string());
+                    }
                     rows.push(row);
                 }
+                Ok(false) => break,
                 Err(_) => {
                     // Tolerant parsing: skip corrupted lines rather than aborting preview
                     continue;
@@ -193,6 +203,8 @@ pub fn sniff_delimiter(sample: &[u8], extension_hint: Option<&str>) -> u8 {
 
     let mut best_delim = hint_delim.unwrap_or(b',');
     let mut best_score = -1.0f32;
+    let mut record = csv::StringRecord::new();
+    let mut row_counts = [0usize; 40];
 
     for delim in candidates {
         let mut rdr = csv::ReaderBuilder::new()
@@ -201,31 +213,41 @@ pub fn sniff_delimiter(sample: &[u8], extension_hint: Option<&str>) -> u8 {
             .flexible(true)
             .from_reader(sample);
 
-        let mut row_counts: Vec<usize> = Vec::new();
-        for record in rdr.records().take(40).flatten() {
-            row_counts.push(record.len());
+        let mut num_rows = 0usize;
+        let mut max_fields = 0usize;
+        while num_rows < 40 {
+            match rdr.read_record(&mut record) {
+                Ok(true) => {
+                    let len = record.len();
+                    row_counts[num_rows] = len;
+                    if len > max_fields {
+                        max_fields = len;
+                    }
+                    num_rows += 1;
+                }
+                Ok(false) => break,
+                Err(_) => continue,
+            }
         }
 
-        if row_counts.is_empty() {
+        if num_rows == 0 || max_fields <= 1 {
             continue;
         }
 
-        let num_rows = row_counts.len();
-        let max_fields = *row_counts.iter().max().unwrap_or(&0);
-        if max_fields <= 1 {
-            continue;
+        // Find mode of field counts across <= 40 rows without HashMap allocation
+        let counts = &row_counts[..num_rows];
+        let mut mode_count = 0usize;
+        let mut mode_freq = 0usize;
+        for (i, &cnt) in counts.iter().enumerate() {
+            if cnt <= 1 {
+                continue;
+            }
+            let freq = counts[i..].iter().filter(|&&c| c == cnt).count();
+            if freq > mode_freq {
+                mode_freq = freq;
+                mode_count = cnt;
+            }
         }
-
-        // Count frequency of field counts
-        let mut field_freq = rustc_hash::FxHashMap::default();
-        for &cnt in &row_counts {
-            *field_freq.entry(cnt).or_insert(0usize) += 1;
-        }
-
-        let (mode_count, mode_freq) = field_freq
-            .into_iter()
-            .max_by_key(|&(_, freq)| freq)
-            .unwrap_or((0, 0));
 
         if mode_count <= 1 {
             continue;
@@ -271,7 +293,11 @@ pub fn infer_column_types_and_widths(headers: &[String], rows: &[Vec<String>]) -
         for row in sample_rows {
             if let Some(cell) = row.get(col_idx) {
                 let trimmed = cell.trim();
-                let char_len = trimmed.chars().count();
+                let char_len = if trimmed.is_ascii() {
+                    trimmed.len()
+                } else {
+                    trimmed.chars().count()
+                };
                 if char_len > max_data_char_len {
                     max_data_char_len = char_len;
                 }
@@ -322,7 +348,7 @@ pub fn infer_column_types_and_widths(headers: &[String], rows: &[Vec<String>]) -
 /// Supports ISO (YYYY-MM-DD), DMY (DD/MM/YYYY or DD-MM-YYYY), and optional time components (HH:MM:SS).
 pub fn try_parse_date_or_datetime(s: &str) -> Option<i64> {
     let s = s.trim();
-    if s.is_empty() {
+    if s.len() < 8 || !s.is_ascii() {
         return None;
     }
 
