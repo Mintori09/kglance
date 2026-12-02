@@ -1,0 +1,293 @@
+name: Nightly Pre-release
+
+on:
+  schedule:
+    # Run daily at 19:00 UTC (02:00 UTC+7)
+    - cron: "0 19 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+env:
+  BINARY: kglance
+  APP_ID: kglance
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  GST_AUDIOSINK: fakesink
+
+permissions:
+  contents: write
+
+jobs:
+  check:
+    name: Check for New Commits
+    runs-on: ubuntu-latest
+    outputs:
+      should_run: ${{ steps.check.outputs.should_run }}
+      short_sha: ${{ steps.check.outputs.short_sha }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Compare main with nightly tag
+        id: check
+        run: |
+          HEAD_SHA=$(git rev-parse HEAD)
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "Manual trigger: running nightly build for ${SHORT_SHA}"
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          TAG_SHA=$(git rev-parse --verify refs/tags/nightly^{commit} 2>/dev/null || true)
+          if [ "$HEAD_SHA" = "$TAG_SHA" ]; then
+            echo "No new commits since nightly (${SHORT_SHA}); skipping build."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "New commits detected (nightly=${TAG_SHA:-none}, main=${HEAD_SHA}); running build."
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    name: Build Nightly (${{ matrix.arch }})
+    needs: check
+    if: needs.check.outputs.should_run == 'true'
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+            deb_arch: amd64
+            rpm_arch: x86_64
+            linuxdeploy_url: https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage
+            appimagetool_url: https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+            deb_arch: arm64
+            rpm_arch: aarch64
+            linuxdeploy_url: https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-aarch64.AppImage
+            appimagetool_url: https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-aarch64.AppImage
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Cache APT packages
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/apt/archives
+          key: apt-${{ matrix.arch }}-${{ hashFiles('.github/workflows/nightly.yml') }}
+          restore-keys: apt-${{ matrix.arch }}-
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang \
+            mold \
+            libfontconfig1-dev \
+            libfreetype-dev \
+            libxkbcommon-dev \
+            libasound2-dev \
+            libfuse2t64 \
+            libgstreamer1.0-dev \
+            libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-base \
+            gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad \
+            gstreamer1.0-plugins-ugly \
+            gstreamer1.0-libav \
+            gstreamer1.0-alsa \
+            gstreamer1.0-tools \
+            file \
+            patchelf \
+            ffmpeg
+
+      - name: Install Typst CLI
+        uses: typst-community/setup-typst@v5
+        with:
+          typst-version: ^0.14.0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          sharedKey: kglance-release
+
+      - name: Install cargo-deb
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb
+
+      - name: Install cargo-generate-rpm
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-generate-rpm
+
+      - name: Cache AppImage tools
+        uses: actions/cache@v4
+        id: cache-appimage-tools
+        with:
+          path: |
+            .tools/linuxdeploy.AppImage
+            .tools/appimagetool.AppImage
+            .tools/linuxdeploy-plugin-gstreamer.sh
+          key: appimage-tools-${{ matrix.arch }}-v2
+
+      - name: Download AppImage tools
+        if: steps.cache-appimage-tools.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .tools
+          curl -fsSL -o .tools/linuxdeploy.AppImage "${{ matrix.linuxdeploy_url }}"
+          curl -fsSL -o .tools/appimagetool.AppImage "${{ matrix.appimagetool_url }}"
+          curl -fsSL -o .tools/linuxdeploy-plugin-gstreamer.sh https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gstreamer/master/linuxdeploy-plugin-gstreamer.sh
+
+      - name: Make AppImage tools executable
+        run: chmod +x .tools/linuxdeploy.AppImage .tools/appimagetool.AppImage .tools/linuxdeploy-plugin-gstreamer.sh
+
+      - name: Build release binary
+        run: cargo build --release
+
+      - name: Strip binary
+        run: strip "target/release/${BINARY}"
+
+      - name: Resolve Nightly Version
+        id: version
+        run: |
+          CARGO_VER=$(cargo pkgid | cut -d# -f2 | cut -d: -f2)
+          echo "cargo_ver=${CARGO_VER}" >> "$GITHUB_OUTPUT"
+          echo "pkg_ver=${CARGO_VER}-nightly" >> "$GITHUB_OUTPUT"
+          echo "deb_ver=${CARGO_VER}~nightly-1" >> "$GITHUB_OUTPUT"
+
+      - name: Build .deb package
+        run: |
+          DEB_VER="${{ steps.version.outputs.deb_ver }}"
+          cargo deb --no-build --deb-version "${DEB_VER}" \
+            -o "${BINARY}_${DEB_VER}_${{ matrix.deb_arch }}.deb"
+
+      - name: Build .rpm package
+        run: |
+          PKG_VER="${{ steps.version.outputs.pkg_ver }}"
+          cargo generate-rpm
+          mv target/generate-rpm/*.rpm \
+            "${BINARY}-${PKG_VER}-1.${{ matrix.rpm_arch }}.rpm"
+
+      - name: Build AppImage
+        run: |
+          PKG_VER="${{ steps.version.outputs.pkg_ver }}"
+          APPDIR=AppDir
+          rm -rf "$APPDIR"
+
+          install -Dm755 "target/release/${BINARY}" "$APPDIR/usr/bin/${BINARY}"
+          install -Dm644 "data/${APP_ID}.desktop"     "$APPDIR/usr/share/applications/${APP_ID}.desktop"
+          install -Dm644 "data/${APP_ID}.svg"         "$APPDIR/usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg"
+          install -Dm644 "data/${APP_ID}-rust.desktop" "$APPDIR/usr/share/kio/servicemenus/${APP_ID}-rust.desktop"
+
+          export VERSION="${PKG_VER}"
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          export PATH="$(pwd)/.tools:$PATH"
+          export LINUXDEPLOY="$(pwd)/.tools/linuxdeploy.AppImage"
+
+          ./.tools/linuxdeploy.AppImage \
+            --appdir "$APPDIR" \
+            --executable "$APPDIR/usr/bin/${BINARY}" \
+            --desktop-file "data/${APP_ID}.desktop" \
+            --icon-file "data/${APP_ID}.svg" \
+            --plugin gstreamer \
+            --output appimage
+
+      - name: Build tarball archive
+        run: |
+          PKG_VER="${{ steps.version.outputs.pkg_ver }}"
+          ARCHIVE_DIR="kglance-${PKG_VER}-${{ matrix.arch }}-unknown-linux-gnu"
+          mkdir -p "${ARCHIVE_DIR}"
+          cp "target/release/${BINARY}" "${ARCHIVE_DIR}/"
+          cp "data/${APP_ID}.desktop" "${ARCHIVE_DIR}/"
+          cp "data/${APP_ID}-rust.desktop" "${ARCHIVE_DIR}/"
+          cp "data/${APP_ID}.svg" "${ARCHIVE_DIR}/"
+          cp "data/${APP_ID}.service" "${ARCHIVE_DIR}/"
+          cp "README.md" "LICENSE" "${ARCHIVE_DIR}/" 2>/dev/null || true
+          tar -czvf "${ARCHIVE_DIR}.tar.gz" "${ARCHIVE_DIR}"
+
+      - name: Generate per-artifact checksums
+        run: |
+          for f in *.deb *.rpm *.AppImage *.tar.gz; do
+            sha256sum "$f" > "${f}.sha256"
+          done
+
+      - name: Upload build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: nightly-packages-${{ matrix.arch }}
+          path: |
+            *.deb
+            *.rpm
+            *.AppImage
+            *.tar.gz
+            *.sha256
+          if-no-files-found: error
+          retention-days: 1
+
+  publish:
+    name: Publish Nightly Pre-release
+    needs: [check, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Download all build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: nightly-packages-*
+          merge-multiple: true
+          path: dist/
+
+      - name: Generate unified SHA256SUMS
+        working-directory: dist
+        run: |
+          sha256sum *.deb *.rpm *.AppImage *.tar.gz | tee SHA256SUMS
+
+      - name: Update nightly tag to current commit
+        run: |
+          git tag -f nightly "${{ github.sha }}"
+          git push -f origin nightly
+
+      - name: Publish or Update Nightly Pre-release
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SHORT_SHA: ${{ needs.check.outputs.short_sha }}
+          FULL_SHA: ${{ github.sha }}
+        run: |
+          shopt -s nullglob
+          files=(dist/*.deb dist/*.rpm dist/*.AppImage dist/*.tar.gz dist/*.sha256 dist/SHA256SUMS)
+          if [ ${#files[@]} -eq 0 ]; then
+            echo "No release assets found to upload" >&2
+            exit 1
+          fi
+
+          TITLE="Nightly (${SHORT_SHA})"
+          NOTES=$(printf "Automated nightly pre-release built from \`main\` at commit \`%s\`.\n\n**Note:** This is a rolling pre-release and is overwritten whenever \`main\` has new commits." "$FULL_SHA")
+
+          if gh release view nightly >/dev/null 2>&1; then
+            # Remove stale assets (e.g. after a Cargo.toml version bump)
+            for old_asset in $(gh release view nightly --json assets --jq '.assets[].name'); do
+              gh release delete-asset nightly "$old_asset" --yes
+            done
+            gh release upload nightly "${files[@]}" --clobber
+            gh release edit nightly --prerelease --title "$TITLE" --notes "$NOTES"
+          else
+            gh release create nightly "${files[@]}" --prerelease --title "$TITLE" --notes "$NOTES"
+          fi
