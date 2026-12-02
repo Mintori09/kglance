@@ -9,6 +9,7 @@ pub const SUPPORTED_EXTS: &[&str] = &[
     "bib",
     "bmp",
     "c",
+    "cbz",
     "cfg",
     "cmake",
     "conf",

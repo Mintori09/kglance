@@ -1,5 +1,6 @@
 pub mod archive;
 pub mod audio;
+pub mod comic;
 pub mod common;
 pub mod epub;
 pub mod file_tree;

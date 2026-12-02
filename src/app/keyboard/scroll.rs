@@ -527,6 +527,7 @@ impl KglanceApp {
             | PreviewData::Spreadsheet { .. }
             | PreviewData::Json { .. }
             | PreviewData::Font { .. }
+            | PreviewData::Comic { .. }
             | PreviewData::Model3d(_)
             | PreviewData::Unsupported(_)
             | PreviewData::Error(_) => None,

@@ -935,6 +935,7 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 crate::features::notebook::lightbox::handle_open_notebook_image_lightbox(app, &id)
             }
         },
+        Message::Comic(msg) => crate::features::comic::update::handle_comic_message(app, msg),
         Message::Model3d(msg) => crate::features::model3d::update::handle_model3d_message(app, msg),
         Message::Settings(msg) => settings::handle_settings_message(app, msg),
 

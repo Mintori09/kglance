@@ -1473,6 +1473,11 @@ impl KglanceApp {
                     self.state.max_text_width,
                     self.state.window_width,
                 ),
+                PreviewData::Comic { .. } => crate::features::comic::view_comic(
+                    &self.state.comic,
+                    self.state.app_theme,
+                    self.state.font_family.as_deref(),
+                ),
                 PreviewData::Unsupported(info) => crate::ui::views::view_unsupported(
                     info,
                     self.state.app_theme,

@@ -103,6 +103,12 @@ pub enum ParsedContent {
     },
     Model3d(crate::features::model3d::types::Model3dMesh),
     Notebook(crate::features::notebook::types::NotebookData),
+    Comic {
+        metadata: crate::features::comic::ComicMetadata,
+        pages: Vec<crate::features::comic::ComicPageInfo>,
+        first_page_data: Vec<u8>,
+        first_page_name: String,
+    },
     Unsupported(UnsupportedFileInfo),
 }
 

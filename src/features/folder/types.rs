@@ -248,6 +248,7 @@ pub fn human_file_kind(name: &str, is_dir: bool) -> &'static str {
         "mp3" | "flac" | "wav" | "ogg" | "m4a" | "aac" | "opus" => "Audio",
         "pdf" => "PDF Document",
         "epub" => "EPUB E-Book",
+        "cbz" | "cbr" => "Comic Book Archive",
         "typ" => "Typst Document",
         "kra" => "Krita Image",
         "psd" => "Photoshop Document",

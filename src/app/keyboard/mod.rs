@@ -1,3 +1,4 @@
+pub(super) mod comic;
 pub(super) mod ctrl;
 pub(super) mod folder;
 pub(super) mod grid;
@@ -177,6 +178,10 @@ impl super::KglanceApp {
         }
 
         if let Some(task) = self.handle_json_tree_navigation(&key, modifiers) {
+            return task;
+        }
+
+        if let Some(task) = self.handle_comic_navigation(&key, modifiers) {
             return task;
         }
 
