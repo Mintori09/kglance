@@ -99,7 +99,7 @@ impl ComicState {
             total_pages,
             pages,
             metadata,
-            reading_mode: ComicReadingMode::SinglePage,
+            reading_mode: ComicReadingMode::default(),
             fit_mode: ComicFitMode::FitBoth,
             current_image: first_page_handle,
             is_loading_page: false,
@@ -237,7 +237,7 @@ impl ComicState {
             let target_w = self.continuous_page_width();
             return (target_w * (h as f32 / w as f32)).max(1.0);
         }
-        DEFAULT_COMIC_PAGE_HEIGHT
+        (DEFAULT_COMIC_PAGE_HEIGHT * self.effective_zoom_scale()).max(1.0)
     }
 
     pub fn page_y_offset(&self, page_index: usize) -> f32 {
@@ -303,10 +303,11 @@ mod tests {
     #[test]
     fn test_reading_mode_toggle() {
         let mut state = make_state(3);
-        assert_eq!(state.reading_mode, ComicReadingMode::SinglePage);
+        assert_eq!(state.reading_mode, ComicReadingMode::Continuous);
+        assert_eq!(state.toggle_reading_mode(), ComicReadingMode::SinglePage);
+        assert!(!state.reading_mode.is_continuous());
         assert_eq!(state.toggle_reading_mode(), ComicReadingMode::Continuous);
         assert!(state.reading_mode.is_continuous());
-        assert_eq!(state.toggle_reading_mode(), ComicReadingMode::SinglePage);
     }
 
     #[test]
@@ -365,5 +366,12 @@ mod tests {
         assert!((state.continuous_page_width() - 800.0).abs() < 0.01);
         state.zoom_scale = 1.5;
         assert!((state.continuous_page_width() - 1200.0).abs() < 0.01);
+    }
+
+    #[test]
+    fn test_estimated_page_height_scales_fallback_with_zoom() {
+        let mut state = make_state(2);
+        state.zoom_scale = 1.5;
+        assert!((state.estimated_page_height(0) - DEFAULT_COMIC_PAGE_HEIGHT * 1.5).abs() < 0.01);
     }
 }

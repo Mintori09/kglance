@@ -257,11 +257,12 @@ impl KglanceApp {
             {
                 "typst_source_scroll"
             }
-            Some(PreviewData::Comic { .. })
-                if self.state.comic.reading_mode
-                    == crate::features::comic::types::ComicReadingMode::Continuous =>
-            {
-                crate::features::comic::types::COMIC_CONTINUOUS_SCROLL_ID
+            Some(PreviewData::Comic { .. }) => {
+                if self.state.comic.reading_mode.is_continuous() {
+                    crate::features::comic::types::COMIC_CONTINUOUS_SCROLL_ID
+                } else {
+                    crate::features::comic::types::COMIC_SINGLE_SCROLL_ID
+                }
             }
             _ => CONTENT_SCROLL_ID,
         }

@@ -92,6 +92,7 @@ mod tests {
         app.state.view_mode = ViewMode::Detail;
 
         // SinglePage: 'd' navigates
+        app.state.comic.reading_mode = ComicReadingMode::SinglePage;
         assert!(
             app.handle_comic_navigation(
                 &Key::Character("d".into()),

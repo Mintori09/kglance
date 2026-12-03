@@ -271,6 +271,8 @@ fn test_reset_to_defaults() {
     app.state.prefer_mermaid_cli = true;
     app.state.cache_config.max_memory_mb = 1024;
     app.state.scroll_config.smooth_scroll_enabled = false;
+    app.state.comic_reading_mode = crate::core::config::ComicReadingMode::SinglePage;
+    app.state.comic.reading_mode = crate::core::config::ComicReadingMode::SinglePage;
 
     let _ = handle_settings_message(&mut app, SettingsMsg::ResetToDefaults);
 
@@ -282,6 +284,8 @@ fn test_reset_to_defaults() {
         defaults.ui.mermaid_renderer == crate::core::config::MermaidRenderer::MermaidCli
     );
     assert_eq!(app.state.epub.reading_mode, defaults.ui.epub_reading_mode);
+    assert_eq!(app.state.comic_reading_mode, defaults.ui.comic_reading_mode);
+    assert_eq!(app.state.comic.reading_mode, defaults.ui.comic_reading_mode);
     assert_eq!(app.state.json.tree_mode, defaults.ui.json_tree_view);
     assert_eq!(app.state.cache_config, defaults.cache);
     assert_eq!(app.state.scroll_config, defaults.scroll);

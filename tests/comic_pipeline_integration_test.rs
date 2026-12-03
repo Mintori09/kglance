@@ -136,7 +136,11 @@ fn test_comic_state_and_navigation() {
     assert_eq!(state.comic.fit_mode, ComicFitMode::FitWidth);
 
     // Continuous mode toggle and scroll offset estimation
-    assert_eq!(state.comic.reading_mode, ComicReadingMode::SinglePage);
+    assert_eq!(state.comic.reading_mode, ComicReadingMode::Continuous);
+    assert_eq!(
+        state.comic.toggle_reading_mode(),
+        ComicReadingMode::SinglePage
+    );
     assert_eq!(
         state.comic.toggle_reading_mode(),
         ComicReadingMode::Continuous

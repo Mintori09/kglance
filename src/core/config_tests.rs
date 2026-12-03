@@ -24,6 +24,7 @@ fn test_default_config_values() {
     assert!(cfg.ui.json_tree_view);
     assert!(!cfg.ui.remember_window_size);
     assert_eq!(cfg.ui.ruby_display_mode, RubyDisplayMode::Stacked);
+    assert_eq!(cfg.ui.comic_reading_mode, ComicReadingMode::Continuous);
 
     // Cache defaults
     assert_eq!(cfg.cache.max_memory_mb, DEFAULT_CACHE_MAX_MEMORY_MB);

@@ -105,7 +105,7 @@ pub fn previews_tab<'a>(
         base_colors.text_dim,
     );
 
-    let comic_modes = [ComicReadingMode::SinglePage, ComicReadingMode::Continuous];
+    let comic_modes = [ComicReadingMode::Continuous, ComicReadingMode::SinglePage];
     let comic_picker = pick_list(comic_modes, Some(config.comic_reading_mode), |mode| {
         Message::Settings(SettingsMsg::ComicReadingModeChanged(mode))
     })
@@ -115,7 +115,7 @@ pub fn previews_tab<'a>(
 
     let comic_row = build_setting_row(
         "Comic reading mode",
-        "Choose between single page and continuous vertical scroll for CBZ comics",
+        "Choose between continuous vertical scroll and single page for CBZ comics",
         comic_picker,
         main_font,
         base_colors.text,

@@ -102,7 +102,10 @@ pub fn handle_comic_message(app: &mut KglanceApp, msg: ComicMsg) -> Task<Message
         }
         ComicMsg::ToggleReadingMode => {
             let new_mode = app.state.comic.reading_mode.toggle();
-            handle_reading_mode_changed(app, new_mode)
+            app.state.comic_reading_mode = new_mode;
+            let task = handle_reading_mode_changed(app, new_mode);
+            app.save_current_config_logged("comic reading mode toggled");
+            task
         }
         ComicMsg::ToggleSidebar => {
             app.state.comic.show_sidebar = !app.state.comic.show_sidebar;
@@ -253,6 +256,7 @@ pub fn handle_reading_mode_changed(app: &mut KglanceApp, mode: ComicReadingMode)
         ComicReadingMode::Continuous => {
             sync_viewport_from_window(app);
             let y = app.state.comic.page_y_offset(app.state.comic.current_page);
+            app.state.comic.scroll_offset = y;
             Task::batch([scroll_to_comic_page(y), load_continuous_window(app)])
         }
         ComicReadingMode::SinglePage => {
@@ -424,5 +428,23 @@ mod tests {
         assert!((app.state.comic.zoom_scale - (1.0 + COMIC_ZOOM_STEP)).abs() < 0.001);
         let _ = app.handle_scroll_delta(0.0, -1.0);
         assert!((app.state.comic.zoom_scale - 1.0).abs() < 0.001);
+    }
+
+    #[test]
+    fn test_toggle_reading_mode_syncs_state_and_scroll_offset() {
+        let mut app = make_app_with_comic("a.cbz", 4);
+        app.state.comic.current_page = 2;
+        assert_eq!(app.state.comic.reading_mode, ComicReadingMode::Continuous);
+        assert_eq!(app.state.comic_reading_mode, ComicReadingMode::Continuous);
+
+        let _ = handle_comic_message(&mut app, ComicMsg::ToggleReadingMode);
+        assert_eq!(app.state.comic.reading_mode, ComicReadingMode::SinglePage);
+        assert_eq!(app.state.comic_reading_mode, ComicReadingMode::SinglePage);
+
+        let _ = handle_comic_message(&mut app, ComicMsg::ToggleReadingMode);
+        assert_eq!(app.state.comic.reading_mode, ComicReadingMode::Continuous);
+        assert_eq!(app.state.comic_reading_mode, ComicReadingMode::Continuous);
+        let expected_y = app.state.comic.page_y_offset(2);
+        assert!((app.state.comic.scroll_offset - expected_y).abs() < 0.01);
     }
 }

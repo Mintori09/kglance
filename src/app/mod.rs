@@ -758,10 +758,18 @@ impl KglanceApp {
             tasks.push(task);
         }
 
-        if matches!(content, PreviewData::Comic { .. })
-            && self.state.comic.reading_mode.is_continuous()
-        {
-            tasks.push(crate::features::comic::update::load_continuous_window(self));
+        if matches!(content, PreviewData::Comic { .. }) {
+            tasks.push(iced::widget::operation::scroll_to(
+                iced::widget::Id::new(crate::features::comic::types::COMIC_CONTINUOUS_SCROLL_ID),
+                iced::widget::scrollable::AbsoluteOffset { x: 0.0, y: 0.0 },
+            ));
+            tasks.push(iced::widget::operation::scroll_to(
+                iced::widget::Id::new(crate::features::comic::types::COMIC_SINGLE_SCROLL_ID),
+                iced::widget::scrollable::AbsoluteOffset { x: 0.0, y: 0.0 },
+            ));
+            if self.state.comic.reading_mode.is_continuous() {
+                tasks.push(crate::features::comic::update::load_continuous_window(self));
+            }
         }
 
         if let PreviewData::Font { data, .. } = content {
