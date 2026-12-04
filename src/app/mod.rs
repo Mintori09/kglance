@@ -49,6 +49,7 @@ pub struct KglanceApp {
     pub menu_handle: Option<dbus_global_menu::MenuHandle>,
     pub menu_action_rx:
         std::sync::Arc<tokio::sync::Mutex<Option<tokio::sync::mpsc::UnboundedReceiver<String>>>>,
+    pub last_menu_sync: Option<crate::dbus::global_menu::GlobalMenuSyncSnapshot>,
 }
 
 impl Default for KglanceApp {
@@ -78,6 +79,7 @@ impl Default for KglanceApp {
             global_menu: None,
             menu_handle: None,
             menu_action_rx: Arc::new(tokio::sync::Mutex::new(None)),
+            last_menu_sync: None,
         }
     }
 }
@@ -162,6 +164,47 @@ impl KglanceApp {
         }
     }
 
+    pub fn invalidate_global_menu_sync_cache(&mut self) {
+        self.last_menu_sync = None;
+    }
+
+    /// Synchronizes all Global Menu sections (View toggles, Context menu, Edit Copy label)
+    /// from the single canonical runtime state, skipping work when nothing changed.
+    pub fn sync_global_menu(&mut self) {
+        let Some(ref handle) = self.menu_handle else {
+            return;
+        };
+
+        let snapshot = crate::dbus::global_menu::GlobalMenuSyncSnapshot::from_parts(
+            &self.state,
+            self.current_content.as_ref(),
+            self.has_selection(),
+        );
+
+        let prev = self.last_menu_sync;
+        if prev == Some(snapshot) {
+            return;
+        }
+
+        if prev.is_none_or(|p| p.view != snapshot.view) {
+            crate::dbus::global_menu::sync_menu_states(handle, &snapshot.view);
+        }
+        if prev.is_none_or(|p| {
+            p.content_kind != snapshot.content_kind || p.context != snapshot.context
+        }) {
+            crate::dbus::global_menu::update_context_menu(
+                handle,
+                self.current_content.as_ref(),
+                &snapshot.context,
+            );
+        }
+        if prev.is_none_or(|p| p.has_selection != snapshot.has_selection) {
+            crate::dbus::global_menu::sync_copy_menu_label(handle, snapshot.has_selection);
+        }
+
+        self.last_menu_sync = Some(snapshot);
+    }
+
     pub fn sync_global_menu_copy_label(&self) {
         if let Some(ref handle) = self.menu_handle {
             crate::dbus::global_menu::sync_copy_menu_label(handle, self.has_selection());
@@ -181,8 +224,8 @@ impl KglanceApp {
 
     pub fn sync_global_menu_view_states(&self) {
         if let Some(ref handle) = self.menu_handle {
-            let config = self.current_config();
-            crate::dbus::global_menu::sync_menu_states(handle, &config, &self.state.app_theme);
+            let options = crate::dbus::global_menu::ViewMenuOptions::from_state(&self.state);
+            crate::dbus::global_menu::sync_menu_states(handle, &options);
         }
     }
 
@@ -414,6 +457,7 @@ impl KglanceApp {
             global_menu,
             menu_handle,
             menu_action_rx: Arc::new(tokio::sync::Mutex::new(Some(action_rx))),
+            last_menu_sync: None,
         };
 
         let task = if !initial_paths.is_empty() {
@@ -875,6 +919,7 @@ impl KglanceApp {
         }
         tasks.push(self.restore_read_position_for(&path));
         tasks.push(self.trigger_preload());
+        self.sync_global_menu();
 
         Task::batch(tasks)
     }
@@ -900,8 +945,6 @@ impl KglanceApp {
 
         content.populate_state(&mut self.state);
         self.current_content = Some(content.clone());
-        self.sync_global_menu_context();
-        self.sync_global_menu_copy_label();
     }
 
     fn prepare_markdown_tasks(&self, content: &PreviewData, file_path: &str) -> Vec<Task<Message>> {
@@ -1864,6 +1907,7 @@ pub(crate) mod test_util {
             global_menu: None,
             menu_handle: None,
             menu_action_rx: Arc::new(tokio::sync::Mutex::new(None)),
+            last_menu_sync: None,
         }
     }
 

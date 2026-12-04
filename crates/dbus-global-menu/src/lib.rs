@@ -114,6 +114,33 @@ impl MenuHandle {
         updated
     }
 
+    /// Replaces a submenu's label and children by ID only if they actually changed.
+    ///
+    /// Emits `LayoutUpdated` when modified.
+    pub fn set_submenu(&self, id: i32, label: impl AsRef<str>, children: Vec<MenuItem>) -> bool {
+        let label_ref = label.as_ref();
+        let (updated, new_rev) = {
+            let mut root = self.root.write();
+            if let Some(item) = DbusMenuService::find_item_by_id_mut(&mut root, id) {
+                if item.label == label_ref && item.children == children {
+                    return false;
+                }
+                item.label = label_ref.to_string();
+                item.children = children;
+                let mut rev = self.revision.write();
+                *rev += 1;
+                (true, *rev)
+            } else {
+                (false, 0)
+            }
+        };
+
+        if updated {
+            self.emit_layout_updated(new_rev, 0);
+        }
+        updated
+    }
+
     /// Updates the toggle state (checkbox or radio button) for a menu item.
     ///
     /// Emits both `ItemsPropertiesUpdated` and `LayoutUpdated`.

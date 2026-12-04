@@ -60,7 +60,7 @@ impl Disposition {
 }
 
 /// Represents a single menu item in the `com.canonical.dbusmenu` hierarchy.
-#[derive(Debug, Clone, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct MenuItem {
     pub id: i32,
     pub label: String,

@@ -623,3 +623,295 @@ fn test_word_wrap_sync_between_view_and_context_menu() {
         Some(dbus_global_menu::ToggleState::Off)
     );
 }
+
+fn attach_test_menu_handle(app: &mut KglanceApp) -> dbus_global_menu::MenuHandle {
+    let config = crate::core::config::AppConfig::default();
+    let theme = crate::ui::theme::color::AppTheme::default();
+    let root = crate::dbus::global_menu::build_root_menu(&config, &theme);
+    let service = dbus_global_menu::DbusMenuService::new(root, None, None);
+    let conn = zbus::block_on(async { zbus::Connection::session().await }).expect("dbus session");
+    let handle = dbus_global_menu::MenuHandle::new(
+        service.get_root_arc(),
+        service.get_revision_arc(),
+        conn,
+        "/MenuBarTest",
+    );
+    app.menu_handle = Some(handle.clone());
+    handle
+}
+
+fn find_menu_item(
+    handle: &dbus_global_menu::MenuHandle,
+    target_id: i32,
+) -> Option<dbus_global_menu::MenuItem> {
+    fn walk(
+        item: &dbus_global_menu::MenuItem,
+        target_id: i32,
+    ) -> Option<dbus_global_menu::MenuItem> {
+        if item.id == target_id {
+            return Some(item.clone());
+        }
+        for child in &item.children {
+            if let Some(found) = walk(child, target_id) {
+                return Some(found);
+            }
+        }
+        None
+    }
+    walk(&handle.get_root(), target_id)
+}
+
+#[test]
+fn test_global_menu_audio_playing_and_mute_sync_via_update() {
+    let mut app = test_app(None);
+    let handle = attach_test_menu_handle(&mut app);
+
+    app.current_content = Some(crate::core::PreviewData::Audio {
+        path: "song.mp3".to_string(),
+        title: "Song".to_string(),
+        artist: "Artist".to_string(),
+        album: "Album".to_string(),
+        duration_secs: 60,
+        metadata: String::new(),
+        cover_art: None,
+    });
+    app.state.audio.playing = true;
+    app.state.audio.muted = false;
+    app.state.media.playing = false;
+
+    let _ = crate::app::update::update(&mut app, crate::app::messages::Message::None);
+    let play_item = find_menu_item(
+        &handle,
+        crate::dbus::global_menu::context::ID_MEDIA_PLAY_PAUSE,
+    )
+    .expect("play/pause item");
+    assert_eq!(play_item.label, "Pause");
+
+    let mute_item = find_menu_item(
+        &handle,
+        crate::dbus::global_menu::context::ID_MEDIA_TOGGLE_MUTE,
+    )
+    .expect("mute item");
+    assert_eq!(mute_item.toggle_state, dbus_global_menu::ToggleState::Off);
+
+    let _ = crate::app::update::update(
+        &mut app,
+        GlobalMenuMsg::ActionTriggered("media.toggle_mute".to_string()).into(),
+    );
+    let mute_item = find_menu_item(
+        &handle,
+        crate::dbus::global_menu::context::ID_MEDIA_TOGGLE_MUTE,
+    )
+    .expect("mute item");
+    assert_eq!(mute_item.toggle_state, dbus_global_menu::ToggleState::On);
+
+    let _ =
+        crate::app::update::update(&mut app, crate::app::messages::AudioMsg::EndOfStream.into());
+    let play_item = find_menu_item(
+        &handle,
+        crate::dbus::global_menu::context::ID_MEDIA_PLAY_PAUSE,
+    )
+    .expect("play/pause item");
+    assert_eq!(play_item.label, "Play");
+}
+
+#[test]
+fn test_global_menu_epub_uses_active_reading_mode_not_global_default() {
+    let mut app = test_app(None);
+    let handle = attach_test_menu_handle(&mut app);
+
+    app.current_content = Some(crate::core::PreviewData::Epub {
+        title: "Book".to_string(),
+        author: "Author".to_string(),
+        chapters: vec![],
+        active_chapter: 0,
+        images: std::collections::HashMap::new(),
+    });
+    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.epub.reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
+
+    let _ = crate::app::update::update(&mut app, crate::app::messages::Message::None);
+
+    let cont = find_menu_item(
+        &handle,
+        crate::dbus::global_menu::context::ID_EPUB_MODE_CONTINUOUS,
+    )
+    .expect("continuous item");
+    let single = find_menu_item(
+        &handle,
+        crate::dbus::global_menu::context::ID_EPUB_MODE_SINGLE,
+    )
+    .expect("single item");
+    assert_eq!(cont.toggle_state, dbus_global_menu::ToggleState::Off);
+    assert_eq!(single.toggle_state, dbus_global_menu::ToggleState::On);
+}
+
+#[test]
+fn test_global_menu_spreadsheet_sheet_switch_updates_prev_next_enabled() {
+    let mut app = test_app(None);
+    let handle = attach_test_menu_handle(&mut app);
+
+    let sheets = vec![
+        crate::features::sheet::types::SheetInfo {
+            name: "Sheet1".to_string(),
+            headers: vec![],
+            columns: vec![],
+            rows: vec![],
+        },
+        crate::features::sheet::types::SheetInfo {
+            name: "Sheet2".to_string(),
+            headers: vec![],
+            columns: vec![],
+            rows: vec![],
+        },
+        crate::features::sheet::types::SheetInfo {
+            name: "Sheet3".to_string(),
+            headers: vec![],
+            columns: vec![],
+            rows: vec![],
+        },
+    ];
+    let preview = crate::core::PreviewData::Spreadsheet {
+        sheets: sheets.clone(),
+        active_sheet: 0,
+    };
+    preview.populate_state(&mut app.state);
+    app.current_content = Some(preview);
+
+    let _ = crate::app::update::update(&mut app, crate::app::messages::Message::None);
+    assert!(
+        !find_menu_item(
+            &handle,
+            crate::dbus::global_menu::context::ID_SHEET_PREV_SHEET
+        )
+        .unwrap()
+        .enabled
+    );
+    assert!(
+        find_menu_item(
+            &handle,
+            crate::dbus::global_menu::context::ID_SHEET_NEXT_SHEET
+        )
+        .unwrap()
+        .enabled
+    );
+
+    let _ = crate::app::update::update(
+        &mut app,
+        crate::app::messages::SpreadsheetMsg::NextSheetTab.into(),
+    );
+    assert!(
+        find_menu_item(
+            &handle,
+            crate::dbus::global_menu::context::ID_SHEET_PREV_SHEET
+        )
+        .unwrap()
+        .enabled
+    );
+    assert!(
+        find_menu_item(
+            &handle,
+            crate::dbus::global_menu::context::ID_SHEET_NEXT_SHEET
+        )
+        .unwrap()
+        .enabled
+    );
+
+    let _ = crate::app::update::update(
+        &mut app,
+        crate::app::messages::SpreadsheetMsg::NextSheetTab.into(),
+    );
+    assert!(
+        find_menu_item(
+            &handle,
+            crate::dbus::global_menu::context::ID_SHEET_PREV_SHEET
+        )
+        .unwrap()
+        .enabled
+    );
+    assert!(
+        !find_menu_item(
+            &handle,
+            crate::dbus::global_menu::context::ID_SHEET_NEXT_SHEET
+        )
+        .unwrap()
+        .enabled
+    );
+}
+
+#[test]
+fn test_global_menu_window_attached_resyncs_after_detach_restore() {
+    let mut app = test_app(None);
+    let handle = attach_test_menu_handle(&mut app);
+
+    // Initial sync with default state
+    let _ = crate::app::update::update(&mut app, crate::app::messages::Message::None);
+
+    // Simulate daemon detach + state change + template_root restore on re-attach
+    handle.set_empty();
+    app.state.word_wrap = true;
+    app.state.theme_setting = "dracula".to_string();
+    app.state.app_theme = crate::ui::theme::color::AppTheme::Dracula;
+    let stale_root = crate::dbus::global_menu::build_root_menu(
+        &crate::core::config::AppConfig::default(),
+        &crate::ui::theme::color::AppTheme::Dark,
+    );
+    handle.set_root(stale_root);
+
+    let _ = crate::app::update::update(&mut app, GlobalMenuMsg::WindowAttached.into());
+
+    assert_eq!(
+        find_menu_item(&handle, crate::dbus::global_menu::ID_VIEW_WORD_WRAP)
+            .unwrap()
+            .toggle_state,
+        dbus_global_menu::ToggleState::On
+    );
+    let dracula_idx = crate::dbus::global_menu::THEME_ITEMS
+        .iter()
+        .position(|(_, k)| *k == "dracula")
+        .unwrap() as i32;
+    assert_eq!(
+        find_menu_item(
+            &handle,
+            crate::dbus::global_menu::ID_THEME_BASE + dracula_idx
+        )
+        .unwrap()
+        .toggle_state,
+        dbus_global_menu::ToggleState::On
+    );
+}
+
+#[test]
+fn test_global_menu_theme_set_action_syncs_state_and_menu() {
+    let mut app = test_app(None);
+    let handle = attach_test_menu_handle(&mut app);
+
+    let _ = crate::app::update::update(
+        &mut app,
+        GlobalMenuMsg::ActionTriggered("theme.set.nord".to_string()).into(),
+    );
+
+    assert_eq!(app.state.app_theme, crate::ui::theme::color::AppTheme::Nord);
+    assert_eq!(app.state.theme_setting, "nord");
+
+    let nord_idx = crate::dbus::global_menu::THEME_ITEMS
+        .iter()
+        .position(|(_, k)| *k == "nord")
+        .unwrap() as i32;
+    let dark_idx = crate::dbus::global_menu::THEME_ITEMS
+        .iter()
+        .position(|(_, k)| *k == "dark")
+        .unwrap() as i32;
+    assert_eq!(
+        find_menu_item(&handle, crate::dbus::global_menu::ID_THEME_BASE + nord_idx)
+            .unwrap()
+            .toggle_state,
+        dbus_global_menu::ToggleState::On
+    );
+    assert_eq!(
+        find_menu_item(&handle, crate::dbus::global_menu::ID_THEME_BASE + dark_idx)
+            .unwrap()
+            .toggle_state,
+        dbus_global_menu::ToggleState::Off
+    );
+}

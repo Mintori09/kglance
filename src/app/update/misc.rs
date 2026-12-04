@@ -173,10 +173,7 @@ pub fn apply_resolved_theme(app: &mut KglanceApp) {
         });
     }
 
-    if let Some(ref handle) = app.menu_handle {
-        let cfg = app.current_config();
-        crate::dbus::global_menu::sync_menu_states(handle, &cfg, &theme);
-    }
+    app.sync_global_menu();
 }
 
 /// Sets the theme setting and applies it. Switching into `"auto"` reads the

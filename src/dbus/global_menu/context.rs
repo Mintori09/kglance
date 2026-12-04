@@ -64,7 +64,7 @@ pub const ID_ZOOM_OUT: i32 = 531;
 pub const ID_ZOOM_RESET: i32 = 532;
 
 /// Snapshotted viewer and format settings used to render dynamic context menus.
-#[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct ContextMenuOptions {
     pub epub_override_book_font: bool,
     pub epub_reading_mode: EpubReadingMode,
@@ -80,7 +80,8 @@ pub struct ContextMenuOptions {
 
     pub image_show_info: bool,
 
-    pub media_playing: bool,
+    pub video_playing: bool,
+    pub audio_playing: bool,
     pub media_subtitles_enabled: bool,
     pub audio_muted: bool,
 
@@ -92,12 +93,13 @@ impl ContextMenuOptions {
     pub fn from_state(state: &KglanceState) -> Self {
         Self {
             epub_override_book_font: state.epub_override_book_font,
-            epub_reading_mode: state.epub_reading_mode,
+            epub_reading_mode: state.epub.reading_mode,
             ruby_display_mode: state.ruby_display_mode,
 
             json_tree_mode: state.json.tree_mode,
 
-            prefer_mermaid_cli: state.prefer_mermaid_cli,
+            prefer_mermaid_cli: state.mermaid_renderer
+                == crate::core::config::MermaidRenderer::MermaidCli,
 
             word_wrap: state.word_wrap,
 
@@ -105,7 +107,8 @@ impl ContextMenuOptions {
 
             image_show_info: state.image.show_info,
 
-            media_playing: state.media.playing,
+            video_playing: state.media.playing,
+            audio_playing: state.audio.playing,
             media_subtitles_enabled: state.media.subtitles_enabled,
             audio_muted: state.audio.muted,
 
@@ -346,7 +349,7 @@ pub fn build_context_menu_items(
         }
 
         PreviewData::Audio { .. } => {
-            let play_label = if options.media_playing {
+            let play_label = if options.audio_playing {
                 "Pause"
             } else {
                 "Play"
@@ -376,7 +379,7 @@ pub fn build_context_menu_items(
         }
 
         PreviewData::Media { .. } => {
-            let play_label = if options.media_playing {
+            let play_label = if options.video_playing {
                 "Pause"
             } else {
                 "Play"

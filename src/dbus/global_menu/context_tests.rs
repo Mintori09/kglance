@@ -215,7 +215,7 @@ fn test_media_context_menu_builder() {
 
     let audio_options = ContextMenuOptions {
         audio_muted: true,
-        media_playing: true,
+        audio_playing: true,
         ..Default::default()
     };
 

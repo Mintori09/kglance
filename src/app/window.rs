@@ -71,7 +71,7 @@ impl KglanceApp {
         self.clear_media();
         self.current_content = None;
         self.state.reset_content_state();
-        self.sync_global_menu_context();
+        self.invalidate_global_menu_sync_cache();
         self.invalidate_render_generations();
         self.is_window_opening = false;
         self.is_gui_open
@@ -278,14 +278,8 @@ impl KglanceApp {
                 {
                     crate::log_error!("Failed to attach window to global menu: {e}");
                 }
-                Message::None
+                crate::app::messages::GlobalMenuMsg::WindowAttached.into()
             }));
-        }
-
-        if self.menu_handle.is_some() {
-            self.sync_global_menu_view_states();
-            self.sync_global_menu_context();
-            self.sync_global_menu_copy_label();
         }
 
         if let Some(content) = self
@@ -336,7 +330,7 @@ impl KglanceApp {
             self.flush_window_size();
             self.current_content = None;
             self.state.reset_content_state();
-            self.sync_global_menu_context();
+            self.invalidate_global_menu_sync_cache();
             self.invalidate_render_generations();
             self.window_id = None;
             self.is_window_opening = false;

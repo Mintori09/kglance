@@ -12,6 +12,10 @@ fn self_is_audio(app: &KglanceApp) -> bool {
 pub fn handle_global_menu_msg(app: &mut KglanceApp, msg: GlobalMenuMsg) -> Task<Message> {
     match msg {
         GlobalMenuMsg::ActionTriggered(action) => handle_action_triggered(app, &action),
+        GlobalMenuMsg::WindowAttached => {
+            app.invalidate_global_menu_sync_cache();
+            Task::none()
+        }
     }
 }
 
@@ -176,12 +180,7 @@ fn handle_action_triggered(app: &mut KglanceApp, action: &str) -> Task<Message> 
         // Theme actions
         action if action.starts_with("theme.set.") => {
             let theme_setting = action["theme.set.".len()..].to_string();
-            crate::app::update::misc::set_theme_setting(app, theme_setting.clone());
-
-            let mut cfg = app.load_config();
-            cfg.ui.theme = Some(theme_setting);
-            let _ = app.save_config(&cfg);
-            Task::none()
+            app.update(SettingsMsg::ThemeChanged(theme_setting).into())
         }
 
         _ => {

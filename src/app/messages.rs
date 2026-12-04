@@ -549,6 +549,7 @@ pub enum Model3dMsg {
 #[derive(Debug, Clone)]
 pub enum GlobalMenuMsg {
     ActionTriggered(String),
+    WindowAttached,
 }
 
 #[derive(Debug, Clone)]
