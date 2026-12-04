@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -23,6 +24,7 @@ pub struct FileTreeState {
     pub sidebar_drag_start_width: f32,
     pub scroll_y: f32,
     pub viewport_height: f32,
+    pub filter_query: String,
 }
 
 impl Default for FileTreeState {
@@ -33,12 +35,13 @@ impl Default for FileTreeState {
             root_name: String::new(),
             nodes: Vec::new(),
             selected_path: None,
-            sidebar_width: 240.0,
+            sidebar_width: 288.0,
             sidebar_resizing: false,
             sidebar_drag_start_x: None,
-            sidebar_drag_start_width: 240.0,
+            sidebar_drag_start_width: 288.0,
             scroll_y: 0.0,
             viewport_height: 0.0,
+            filter_query: String::new(),
         }
     }
 }
@@ -101,6 +104,109 @@ impl FileTreeState {
         collapse_all_nodes(&mut self.nodes);
         self.scroll_y = 0.0;
     }
+
+    pub fn watched_dirs_with_depths(&self) -> Vec<(PathBuf, usize)> {
+        if !self.visible {
+            return Vec::new();
+        }
+        let mut dirs = Vec::new();
+        if let Some(ref root) = self.root_dir {
+            dirs.push((root.clone(), 0));
+        }
+        collect_expanded_dirs(&self.nodes, &mut dirs);
+        dirs
+    }
+
+    pub fn watched_dirs(&self) -> Vec<PathBuf> {
+        self.watched_dirs_with_depths()
+            .into_iter()
+            .map(|(path, _)| path)
+            .collect()
+    }
+
+    pub fn dir_depth(&self, dir: &Path) -> Option<usize> {
+        if self.root_dir.as_deref() == Some(dir) {
+            return Some(0);
+        }
+        find_expanded_dir_depth(&self.nodes, dir)
+    }
+
+    pub fn merge_directory_entries(&mut self, dir: &Path, new_entries: Vec<FileTreeNode>) {
+        if self.root_dir.as_deref() == Some(dir) {
+            let existing = std::mem::take(&mut self.nodes);
+            self.nodes = merge_node_lists(existing, new_entries);
+            return;
+        }
+        merge_folder_children(&mut self.nodes, dir, new_entries);
+    }
+}
+
+fn collect_expanded_dirs(nodes: &[FileTreeNode], out: &mut Vec<(PathBuf, usize)>) {
+    for node in nodes {
+        if node.is_dir && node.is_expanded {
+            out.push((node.path.clone(), node.depth + 1));
+            if let Some(ref children) = node.children {
+                collect_expanded_dirs(children, out);
+            }
+        }
+    }
+}
+
+fn find_expanded_dir_depth(nodes: &[FileTreeNode], target: &Path) -> Option<usize> {
+    for node in nodes {
+        if node.is_dir && node.is_expanded {
+            if node.path == target {
+                return Some(node.depth + 1);
+            }
+            if let Some(ref children) = node.children
+                && let Some(depth) = find_expanded_dir_depth(children, target)
+            {
+                return Some(depth);
+            }
+        }
+    }
+    None
+}
+
+fn merge_node_lists(existing: Vec<FileTreeNode>, incoming: Vec<FileTreeNode>) -> Vec<FileTreeNode> {
+    let mut existing_dirs: HashMap<PathBuf, (bool, Option<Vec<FileTreeNode>>)> = existing
+        .into_iter()
+        .filter(|n| n.is_dir)
+        .map(|n| (n.path, (n.is_expanded, n.children)))
+        .collect();
+
+    incoming
+        .into_iter()
+        .map(|mut node| {
+            if node.is_dir
+                && let Some((was_expanded, prev_children)) = existing_dirs.remove(&node.path)
+            {
+                node.is_expanded = was_expanded;
+                node.children = prev_children;
+            }
+            node
+        })
+        .collect()
+}
+
+fn merge_folder_children(
+    nodes: &mut [FileTreeNode],
+    target: &Path,
+    new_entries: Vec<FileTreeNode>,
+) -> bool {
+    for node in nodes.iter_mut() {
+        if node.is_dir && node.path == target {
+            let existing = node.children.take().unwrap_or_default();
+            node.children = Some(merge_node_lists(existing, new_entries));
+            return true;
+        }
+        if let Some(ref mut children) = node.children
+            && merge_folder_children(children, target, new_entries.clone())
+        {
+            return true;
+        }
+    }
+    false
 }
 
 fn expand_ancestors_of_path(nodes: &mut [FileTreeNode], target_path: &Path) {
@@ -177,7 +283,7 @@ mod tests {
         let state = FileTreeState::default();
         assert!(!state.visible);
         assert!(state.nodes.is_empty());
-        assert_eq!(state.sidebar_width, 240.0);
+        assert_eq!(state.sidebar_width, 288.0);
     }
 
     #[test]
@@ -239,5 +345,42 @@ mod tests {
         state.update_external_path(&other_file);
         assert_eq!(state.root_dir.as_deref(), Some(other_dir.path()));
         assert_eq!(state.selected_path.as_deref(), Some(other_file.as_path()));
+    }
+
+    #[test]
+    fn test_merge_directory_entries_preserves_expanded_subtrees() {
+        let temp_dir = tempfile::tempdir().expect("create temp dir");
+        let root = temp_dir.path();
+        let sub_dir = root.join("src");
+        let _ = std::fs::create_dir(&sub_dir);
+        let _ = std::fs::write(sub_dir.join("lib.rs"), "");
+        let _ = std::fs::write(root.join("old.txt"), "");
+
+        let mut state = FileTreeState {
+            visible: true,
+            ..Default::default()
+        };
+        state.set_root(root.to_path_buf());
+        let _ = state.toggle_folder(&sub_dir);
+        let sub_children = super::super::scanner::scan_directory(&sub_dir, 1);
+        state.set_folder_children(&sub_dir, sub_children);
+
+        assert_eq!(state.dir_depth(root), Some(0));
+        assert_eq!(state.dir_depth(&sub_dir), Some(1));
+        assert_eq!(state.watched_dirs().len(), 2);
+
+        // Simulate filesystem change: remove old.txt, add new.txt in root
+        let _ = std::fs::remove_file(root.join("old.txt"));
+        let _ = std::fs::write(root.join("new.txt"), "");
+        let rescanned = super::super::scanner::scan_directory(root, 0);
+        state.merge_directory_entries(root, rescanned);
+
+        // Root has src + new.txt (old.txt gone), and src remains expanded with its children
+        assert_eq!(state.nodes.len(), 2);
+        let src_node = state.nodes.iter().find(|n| n.path == sub_dir).unwrap();
+        assert!(src_node.is_expanded);
+        assert_eq!(src_node.children.as_ref().unwrap().len(), 1);
+        assert!(state.nodes.iter().any(|n| n.name == "new.txt"));
+        assert!(!state.nodes.iter().any(|n| n.name == "old.txt"));
     }
 }

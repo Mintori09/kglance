@@ -9,9 +9,9 @@ use crate::app::Message;
 use crate::core::{FolderState, SortField};
 use crate::ui::components::search_bar::{SearchKind, search_bar};
 use crate::ui::theme::color::base::BaseColors;
-use crate::ui::theme::color::primitive;
+use crate::ui::theme::color::{primitive, roles};
 use crate::ui::theme::font::{get_main_font, get_main_font_bold, get_main_font_medium};
-use crate::ui::theme::tokens::{elevation, radius, spacing, tables, typography};
+use crate::ui::theme::tokens::{border, radius, spacing, tables, typography};
 use crate::ui::theme::{AppTheme, default_scrollable, icon_theme};
 
 const COLUMN_WIDTH_KIND: f32 = 140.0;
@@ -49,10 +49,10 @@ pub const FOLDER_ROW_TOTAL_HEIGHT: f32 = ROW_BUTTON_HEIGHT + ROWS_LIST_SPACING;
 const OVERSCAN_ROWS: usize = 20;
 
 const SUMMARY_PADDING: [u16; 2] = [spacing::M as u16, spacing::L as u16];
-const HEADER_CONTAINER_PADDING: [u16; 2] = [spacing::XS as u16, spacing::S as u16];
-const HEADER_ROW_PADDING: u16 = spacing::XS as u16;
+const HEADER_CONTAINER_PADDING: [u16; 2] = [spacing::XS as u16, spacing::XS as u16];
+const HEADER_ROW_PADDING: [u16; 2] = [spacing::XS as u16, spacing::S as u16];
 const ROW_CONTENT_PADDING: [u16; 2] = [spacing::XS as u16, spacing::S as u16];
-const ROWS_LIST_PADDING: [u16; 2] = [spacing::XXS as u16, spacing::XXS as u16];
+const ROWS_LIST_PADDING: [u16; 2] = [spacing::XS as u16, spacing::XS as u16];
 
 #[derive(Clone, Copy)]
 struct FolderStyleContext {
@@ -81,13 +81,22 @@ pub fn view_folder<'a>(
 
     let summary_block = create_summary_block(state, &style_ctx, theme);
     let folder_header = create_folder_header(&state.sort_state, style_ctx.main_font_medium);
+    let header_rule =
+        container(Space::new().width(Length::Fill).height(border::THIN)).style(|theme: &Theme| {
+            container::Style {
+                background: Some(BaseColors::palette(theme).rule.into()),
+                ..container::Style::default()
+            }
+        });
     let rows_list = create_folder_rows(state, &style_ctx);
 
-    let mut table_content = column![folder_header].spacing(spacing::XS);
+    let mut table_content = column![folder_header, header_rule].spacing(spacing::NONE);
 
     if state.search_visible {
-        table_content =
-            table_content.push(search_bar(SearchKind::Folder, &state.search_query, None));
+        table_content = table_content.push(
+            container(search_bar(SearchKind::Folder, &state.search_query, None))
+                .padding([spacing::XS as u16, spacing::S as u16]),
+        );
     }
 
     table_content = table_content.push(
@@ -99,8 +108,9 @@ pub fn view_folder<'a>(
             .height(Length::Fill),
     );
 
-    let table_box = container(table_content.padding(spacing::XS as u16))
+    let table_box = container(table_content)
         .style(table_card_style)
+        .clip(true)
         .width(Length::Fill)
         .height(Length::Fill);
 
@@ -117,19 +127,8 @@ pub fn view_folder<'a>(
 }
 
 fn resolve_theme_colors(theme: AppTheme) -> (Color, Color, Color) {
-    let base_color = theme.palette().base.text;
-
-    let text_color = base_color;
-    let dim_color = Color {
-        a: 0.75,
-        ..base_color
-    };
-    let sub_dim_color = Color {
-        a: 0.50,
-        ..base_color
-    };
-
-    (text_color, dim_color, sub_dim_color)
+    let base = theme.palette().base;
+    (base.text, base.text_dim, base.text_dim)
 }
 
 fn create_summary_block<'a>(
@@ -164,10 +163,6 @@ fn create_summary_block<'a>(
                 .into()
         };
 
-    let icon_box = container(folder_icon)
-        .padding(spacing::S as u16)
-        .style(summary_icon_box_style);
-
     let breadcrumbs = create_breadcrumbs(&state.folder_path, ctx.main_font, theme);
 
     let folder_info = column![
@@ -178,24 +173,25 @@ fn create_summary_block<'a>(
     ]
     .spacing(spacing::XXS);
 
-    let left_side = row![icon_box, folder_info]
+    let left_side = row![folder_icon, folder_info]
         .spacing(SUMMARY_TITLE_SPACING)
-        .align_y(Alignment::Center);
+        .align_y(Alignment::Center)
+        .width(Length::Fill);
 
-    let mut badges = row![].spacing(spacing::XS).align_y(Alignment::Center);
+    let file_word = if total_files == 1 { "file" } else { "files" };
+    let stats_label = if total_dirs > 0 {
+        let dir_word = if total_dirs == 1 { "folder" } else { "folders" };
+        format!("{total_files} {file_word} · {total_dirs} {dir_word} · {human_total_size}")
+    } else {
+        format!("{total_files} {file_word} · {human_total_size}")
+    };
 
-    badges = badges.push(create_summary_badge(format!("{total_files} files"), ctx));
+    let stats_text = text(stats_label)
+        .size(SUMMARY_STATS_SIZE)
+        .font(ctx.main_font_medium)
+        .color(ctx.dim_color);
 
-    if total_dirs > 0 {
-        badges = badges.push(create_summary_badge(format!("{total_dirs} folders"), ctx));
-    }
-
-    badges = badges.push(create_summary_badge(
-        format!("{human_total_size} total"),
-        ctx,
-    ));
-
-    let top_row = row![left_side, badges]
+    let top_row = row![left_side, stats_text]
         .spacing(spacing::M)
         .align_y(Alignment::Center)
         .width(Length::Fill);
@@ -211,18 +207,6 @@ fn create_summary_block<'a>(
         .style(summary_card_style)
         .width(Length::Fill)
         .into()
-}
-
-fn create_summary_badge<'a>(label: String, ctx: &FolderStyleContext) -> Element<'a, Message> {
-    container(
-        text(label)
-            .size(SUMMARY_STATS_SIZE)
-            .font(ctx.main_font_medium)
-            .color(ctx.dim_color),
-    )
-    .padding([spacing::XS as u16, spacing::S as u16])
-    .style(summary_badge_style)
-    .into()
 }
 
 fn create_folder_header<'a>(
@@ -318,43 +302,8 @@ fn summary_card_style(theme: &Theme) -> container::Style {
         text_color: Some(p.text),
         border: Border {
             color: p.border,
-            width: 1.0,
-            radius: radius::XL.into(),
-        },
-        shadow: elevation::low(p.shadow),
-        snap: false,
-    }
-}
-
-fn summary_icon_box_style(theme: &Theme) -> container::Style {
-    let role = crate::ui::theme::color::roles::palette(theme);
-    let mut bg = role.accent;
-    bg.a = 0.15;
-    let mut border_color = role.accent;
-    border_color.a = 0.35;
-
-    container::Style {
-        background: Some(bg.into()),
-        text_color: Some(role.accent),
-        border: Border {
-            color: border_color,
-            width: 1.0,
+            width: border::THIN,
             radius: radius::LG.into(),
-        },
-        shadow: Shadow::default(),
-        snap: false,
-    }
-}
-
-fn summary_badge_style(theme: &Theme) -> container::Style {
-    let p = BaseColors::palette(theme);
-    container::Style {
-        background: Some(p.surface.into()),
-        text_color: Some(p.text_dim),
-        border: Border {
-            color: p.border,
-            width: 1.0,
-            radius: radius::MD.into(),
         },
         shadow: Shadow::default(),
         snap: false,
@@ -368,10 +317,10 @@ fn table_card_style(theme: &Theme) -> container::Style {
         text_color: Some(p.text),
         border: Border {
             color: p.border,
-            width: 1.0,
-            radius: radius::XL.into(),
+            width: border::THIN,
+            radius: radius::LG.into(),
         },
-        shadow: elevation::low(p.shadow),
+        shadow: Shadow::default(),
         snap: false,
     }
 }
@@ -381,11 +330,7 @@ fn header_container_style(theme: &Theme) -> container::Style {
     container::Style {
         background: Some(p.surface_raised.into()),
         text_color: Some(p.text_dim),
-        border: Border {
-            color: p.border,
-            width: 1.0,
-            radius: radius::MD.into(),
-        },
+        border: Border::default(),
         shadow: Shadow::default(),
         snap: false,
     }
@@ -393,18 +338,12 @@ fn header_container_style(theme: &Theme) -> container::Style {
 
 fn header_button_style(theme: &Theme, status: button::Status, is_active: bool) -> button::Style {
     let p = BaseColors::palette(theme);
-    let role = crate::ui::theme::color::roles::palette(theme);
-    let app_theme = AppTheme::from(theme);
-
-    let hover_bg = if app_theme.is_dark() {
-        primitive::WHITE_008
-    } else {
-        primitive::BLACK_008
-    };
+    let role = roles::palette(theme);
+    let sb = AppTheme::from(theme).palette().sidebar;
 
     let (bg, text_color) = match status {
-        button::Status::Hovered => (Some(hover_bg.into()), p.text),
-        button::Status::Pressed => (Some(hover_bg.into()), role.accent_pressed),
+        button::Status::Hovered => (Some(sb.hover_press.into()), p.text),
+        button::Status::Pressed => (Some(sb.hover_press.into()), role.accent_pressed),
         _ => {
             if is_active {
                 (None, role.accent_hover)
@@ -418,7 +357,7 @@ fn header_button_style(theme: &Theme, status: button::Status, is_active: bool) -
         background: bg,
         text_color,
         border: Border {
-            radius: radius::XS.into(),
+            radius: radius::SM.into(),
             ..Border::default()
         },
         shadow: Shadow::default(),
@@ -611,8 +550,9 @@ fn folder_row_style(
     is_odd: bool,
 ) -> button::Style {
     let p = BaseColors::palette(theme);
-    let role = crate::ui::theme::color::roles::palette(theme);
+    let role = roles::palette(theme);
     let app_theme = AppTheme::from(theme);
+    let sb = app_theme.palette().sidebar;
 
     let zebra_bg = if app_theme.is_dark() {
         primitive::WHITE_002
@@ -620,25 +560,18 @@ fn folder_row_style(
         primitive::BLACK_002
     };
 
-    let hover_bg = if app_theme.is_dark() {
-        primitive::WHITE_008
-    } else {
-        primitive::BLACK_008
-    };
-
     let bg_color = match (is_selected, status) {
         (true, button::Status::Hovered) => {
             let mut c = role.accent;
-            c.a = 0.22;
+            c.a = 0.20;
             Some(c.into())
         }
         (true, _) => {
             let mut c = role.accent;
-            c.a = 0.16;
+            c.a = 0.14;
             Some(c.into())
         }
-        (false, button::Status::Hovered) => Some(hover_bg.into()),
-        (false, button::Status::Pressed) => Some(hover_bg.into()),
+        (false, button::Status::Hovered | button::Status::Pressed) => Some(sb.hover_press.into()),
         (false, _) => {
             if is_odd {
                 Some(zebra_bg.into())
@@ -650,15 +583,15 @@ fn folder_row_style(
 
     let border = if is_selected {
         let mut bc = role.accent;
-        bc.a = 0.40;
+        bc.a = 0.35;
         Border {
             color: bc,
-            width: 1.0,
-            radius: radius::MD.into(),
+            width: border::THIN,
+            radius: radius::SM.into(),
         }
     } else {
         Border {
-            radius: radius::MD.into(),
+            radius: radius::SM.into(),
             ..Border::default()
         }
     };
@@ -775,14 +708,15 @@ mod tests {
             dark_dim.r > 0.5 && dark_dim.g > 0.5 && dark_dim.b > 0.5,
             "Dark theme dim_color should be light for chevron visibility, got {dark_dim:?}"
         );
-        assert!((dark_dim.a - 0.75).abs() < f32::EPSILON);
+        assert_eq!(dark_dim, AppTheme::Dark.palette().base.text_dim);
 
         let (_light_text, light_dim, _light_sub_dim) = resolve_theme_colors(AppTheme::Light);
+        let light_avg = (light_dim.r + light_dim.g + light_dim.b) / 3.0;
         assert!(
-            light_dim.r < 0.5 && light_dim.g < 0.5 && light_dim.b < 0.5,
+            light_avg < 0.5,
             "Light theme dim_color should be dark for chevron visibility, got {light_dim:?}"
         );
-        assert!((light_dim.a - 0.75).abs() < f32::EPSILON);
+        assert_eq!(light_dim, AppTheme::Light.palette().base.text_dim);
     }
 
     #[test]

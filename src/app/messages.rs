@@ -527,8 +527,14 @@ pub enum FileTreeMsg {
         path: std::path::PathBuf,
         children: Vec<crate::features::file_tree::FileTreeNode>,
     },
+    DirectoryRefreshed {
+        path: std::path::PathBuf,
+        entries: Vec<crate::features::file_tree::FileTreeNode>,
+    },
     SelectFile(std::path::PathBuf),
     CollapseAll,
+    Refresh,
+    FilterChanged(String),
     Scrolled(iced::widget::scrollable::Viewport),
 }
 

@@ -512,7 +512,7 @@ impl KglanceApp {
 
     fn toggle_sidebar(&mut self) -> Option<Task<Message>> {
         self.reset_scroll_pending();
-        self.state.file_tree.visible = false;
+        crate::app::update::file_tree::close_file_tree(self);
 
         match self.current_content.as_ref()? {
             PreviewData::Markdown { .. } | PreviewData::Notebook { .. } => Some(Task::done(

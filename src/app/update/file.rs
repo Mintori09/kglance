@@ -68,6 +68,9 @@ pub fn handle_daemon_open_with_playlist(
     let config = app.load_config();
     app.state.apply_scroll_config(&config.scroll);
     app.state.file_tree.update_external_path(Path::new(&path));
+    if app.state.file_tree.visible {
+        crate::app::update::file_tree::sync_file_tree_watcher(app);
+    }
     app.state.selection_menu_config = config.selection_menu;
     app.state.trash_config = config.trash;
     app.state.keybinding_config = config.keybindings;
@@ -87,6 +90,9 @@ pub fn handle_daemon_update_window(
         return Task::none();
     }
     app.state.file_tree.update_external_path(Path::new(&path));
+    if app.state.file_tree.visible {
+        crate::app::update::file_tree::sync_file_tree_watcher(app);
+    }
 
     let current_gen = app
         .state
@@ -119,6 +125,9 @@ pub fn handle_daemon_open_loading(
     let config = app.load_config();
     app.state.apply_scroll_config(&config.scroll);
     app.state.file_tree.update_external_path(Path::new(&path));
+    if app.state.file_tree.visible {
+        crate::app::update::file_tree::sync_file_tree_watcher(app);
+    }
     app.state.selection_menu_config = config.selection_menu;
     app.state.trash_config = config.trash;
     app.state.keybinding_config = config.keybindings;
@@ -204,6 +213,17 @@ pub fn handle_directory_changed(app: &mut KglanceApp, dir: std::path::PathBuf) -
         return Task::none();
     }
 
+    let mut tasks = Vec::new();
+
+    if app.state.file_tree.visible
+        && let Some(depth) = app.state.file_tree.dir_depth(&dir)
+    {
+        tasks.push(crate::app::update::file_tree::refresh_file_tree_dir_task(
+            dir.clone(),
+            depth,
+        ));
+    }
+
     let active_dir = app.state.active_dir.clone().or_else(|| {
         Path::new(&app.state.file_name)
             .parent()
@@ -219,7 +239,7 @@ pub fn handle_directory_changed(app: &mut KglanceApp, dir: std::path::PathBuf) -
             .dir_sync_generation_id
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed)
             + 1;
-        return Task::perform(
+        tasks.push(Task::perform(
             async move {
                 let files = tokio::task::spawn_blocking({
                     let dir = parent_dir.clone();
@@ -235,10 +255,14 @@ pub fn handle_directory_changed(app: &mut KglanceApp, dir: std::path::PathBuf) -
                 .into()
             },
             |msg| msg,
-        );
+        ));
     }
 
-    Task::none()
+    if tasks.is_empty() {
+        Task::none()
+    } else {
+        Task::batch(tasks)
+    }
 }
 
 pub fn handle_directory_sync_completed(

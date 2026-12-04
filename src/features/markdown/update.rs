@@ -181,7 +181,7 @@ pub(crate) fn active_markdown_state_mut(app: &mut KglanceApp) -> &mut crate::cor
 pub fn handle_toc_toggled(app: &mut KglanceApp) -> Task<Message> {
     app.state.markdown.toc_visible = !app.state.markdown.toc_visible;
     if app.state.markdown.toc_visible {
-        app.state.file_tree.visible = false;
+        crate::app::update::file_tree::close_file_tree(app);
     }
     if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content {
         let content_width = app.state.markdown_content_width();

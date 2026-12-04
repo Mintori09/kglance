@@ -6,7 +6,7 @@ use iced::{Alignment, Border, Element, Font, Shadow, Theme};
 use crate::app::Message;
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::color::base::BaseColors;
-use crate::ui::theme::color::primitive;
+use crate::ui::theme::color::roles;
 use crate::ui::theme::tokens::{radius, spacing, typography};
 
 pub fn create_breadcrumbs<'a>(
@@ -49,13 +49,12 @@ pub fn create_breadcrumbs<'a>(
                 .color(theme.palette().base.text_dim);
             breadcrumbs_row = breadcrumbs_row.push(label);
         } else {
-            let mut sub_dim = theme.palette().base.text_dim;
-            sub_dim.a *= 0.75;
+            let dim = theme.palette().base.text_dim;
             let btn = button(
                 text(name)
                     .size(typography::CAPTION)
                     .font(main_font)
-                    .color(sub_dim),
+                    .color(dim),
             )
             .padding([spacing::XXS as u16, spacing::XS as u16])
             .on_press(crate::app::messages::NavigationMsg::OpenPath(target_path).into())
@@ -64,7 +63,7 @@ pub fn create_breadcrumbs<'a>(
             let separator = text("›")
                 .size(typography::CAPTION)
                 .font(main_font)
-                .color(sub_dim);
+                .color(dim);
 
             breadcrumbs_row = breadcrumbs_row.push(btn).push(separator);
         }
@@ -75,28 +74,20 @@ pub fn create_breadcrumbs<'a>(
 
 fn breadcrumb_button_style(theme: &Theme, status: button::Status) -> button::Style {
     let p = BaseColors::palette(theme);
-    let role = crate::ui::theme::color::roles::palette(theme);
-    let is_dark = AppTheme::from(theme).is_dark();
-    let mut sub_dim = p.text_dim;
-    sub_dim.a *= 0.75;
-
-    let hover_bg = if is_dark {
-        primitive::WHITE_008
-    } else {
-        primitive::BLACK_008
-    };
+    let role = roles::palette(theme);
+    let sb = AppTheme::from(theme).palette().sidebar;
 
     let (bg, text_color) = match status {
-        button::Status::Hovered => (Some(hover_bg.into()), role.accent_hover),
-        button::Status::Pressed => (Some(hover_bg.into()), role.accent_pressed),
-        _ => (None, sub_dim),
+        button::Status::Hovered => (Some(sb.hover_press.into()), role.accent_hover),
+        button::Status::Pressed => (Some(sb.hover_press.into()), role.accent_pressed),
+        _ => (None, p.text_dim),
     };
 
     button::Style {
         background: bg,
         text_color,
         border: Border {
-            radius: radius::XS.into(),
+            radius: radius::SM.into(),
             ..Border::default()
         },
         shadow: Shadow::default(),

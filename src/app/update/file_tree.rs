@@ -4,11 +4,56 @@ use std::path::{Path, PathBuf};
 use crate::app::KglanceApp;
 use crate::app::messages::{FileTreeMsg, Message};
 
+pub fn sync_file_tree_watcher(app: &KglanceApp) {
+    if let Some(ref watcher) = app.file_watcher {
+        let dirs = app.state.file_tree.watched_dirs();
+        let _ = watcher
+            .cmd_tx
+            .send(crate::core::file_watcher::WatchCommand::SyncTreeDirs(dirs));
+    }
+}
+
+pub fn close_file_tree(app: &mut KglanceApp) {
+    app.state.file_tree.visible = false;
+    sync_file_tree_watcher(app);
+}
+
+pub fn refresh_file_tree_dir_task(dir: PathBuf, depth: usize) -> Task<Message> {
+    let scan_path = dir.clone();
+    Task::perform(
+        async move {
+            tokio::task::spawn_blocking(move || {
+                crate::features::file_tree::scanner::scan_directory(&scan_path, depth)
+            })
+            .await
+            .unwrap_or_default()
+        },
+        move |entries| FileTreeMsg::DirectoryRefreshed { path: dir, entries }.into(),
+    )
+}
+
+pub fn refresh_all_watched_tree_dirs(app: &KglanceApp) -> Task<Message> {
+    let tasks: Vec<Task<Message>> = app
+        .state
+        .file_tree
+        .watched_dirs_with_depths()
+        .into_iter()
+        .map(|(dir, depth)| refresh_file_tree_dir_task(dir, depth))
+        .collect();
+    if tasks.is_empty() {
+        Task::none()
+    } else {
+        Task::batch(tasks)
+    }
+}
+
 pub fn handle_file_tree_msg(app: &mut KglanceApp, msg: FileTreeMsg) -> Task<Message> {
     match msg {
         FileTreeMsg::Toggle => handle_toggle_file_tree(app),
         FileTreeMsg::ToggleFolder(path) => {
-            if let Some(depth) = app.state.file_tree.toggle_folder(&path) {
+            let needs_load = app.state.file_tree.toggle_folder(&path);
+            sync_file_tree_watcher(app);
+            if let Some(depth) = needs_load {
                 let scan_path = path.clone();
                 return Task::perform(
                     async move {
@@ -25,10 +70,23 @@ pub fn handle_file_tree_msg(app: &mut KglanceApp, msg: FileTreeMsg) -> Task<Mess
         }
         FileTreeMsg::FolderLoaded { path, children } => {
             app.state.file_tree.set_folder_children(&path, children);
+            sync_file_tree_watcher(app);
+            Task::none()
+        }
+        FileTreeMsg::DirectoryRefreshed { path, entries } => {
+            app.state.file_tree.merge_directory_entries(&path, entries);
+            sync_file_tree_watcher(app);
             Task::none()
         }
         FileTreeMsg::CollapseAll => {
             app.state.file_tree.collapse_all();
+            sync_file_tree_watcher(app);
+            Task::none()
+        }
+        FileTreeMsg::Refresh => refresh_all_watched_tree_dirs(app),
+        FileTreeMsg::FilterChanged(query) => {
+            app.state.file_tree.filter_query = query;
+            app.state.file_tree.scroll_y = 0.0;
             Task::none()
         }
         FileTreeMsg::SelectFile(path) => handle_select_file(app, path),
@@ -42,9 +100,10 @@ pub fn handle_file_tree_msg(app: &mut KglanceApp, msg: FileTreeMsg) -> Task<Mess
 
 fn handle_toggle_file_tree(app: &mut KglanceApp) -> Task<Message> {
     let prev_scroll_y = app.active_scroll_y();
+    let mut tasks = Vec::new();
 
     if app.state.file_tree.visible {
-        app.state.file_tree.visible = false;
+        close_file_tree(app);
     } else {
         app.state.file_tree.visible = true;
         // Close document outlines if open to avoid clutter
@@ -61,15 +120,21 @@ fn handle_toggle_file_tree(app: &mut KglanceApp) -> Task<Message> {
                 app.state.file_tree.select_and_reveal_path(p);
             }
         }
+        sync_file_tree_watcher(app);
+        tasks.push(refresh_all_watched_tree_dirs(app));
     }
 
     if let Some(y) = prev_scroll_y {
-        iced::widget::operation::scroll_to(
+        tasks.push(iced::widget::operation::scroll_to(
             "content_scroll",
             iced::widget::operation::AbsoluteOffset { x: 0.0, y },
-        )
-    } else {
+        ));
+    }
+
+    if tasks.is_empty() {
         Task::none()
+    } else {
+        Task::batch(tasks)
     }
 }
 

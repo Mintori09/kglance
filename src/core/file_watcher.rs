@@ -1,7 +1,8 @@
 use iced_futures::subscription;
 use notify::{Config, EventKind, RecommendedWatcher, RecursiveMode, Watcher};
+use std::collections::{HashMap, HashSet};
 use std::hash::Hash;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, Sender};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -12,6 +13,7 @@ use crate::{app::Message, log_error};
 #[derive(Debug, Clone)]
 pub enum WatchCommand {
     Watch(PathBuf),
+    SyncTreeDirs(Vec<PathBuf>),
     Unwatch,
 }
 
@@ -49,6 +51,38 @@ fn is_ignored_path(path: &std::path::Path) -> bool {
     false
 }
 
+fn compute_desired_watch_dirs(
+    active_parent: Option<&Path>,
+    tree_dirs: &HashSet<PathBuf>,
+) -> HashSet<PathBuf> {
+    let mut desired = tree_dirs.clone();
+    if let Some(parent) = active_parent {
+        desired.insert(parent.to_path_buf());
+    }
+    desired
+}
+
+fn sync_watched_dirs(
+    watcher: &mut RecommendedWatcher,
+    watched_dirs: &mut HashSet<PathBuf>,
+    active_parent: Option<&Path>,
+    tree_dirs: &HashSet<PathBuf>,
+) {
+    let desired = compute_desired_watch_dirs(active_parent, tree_dirs);
+
+    for removed in watched_dirs.difference(&desired) {
+        let _ = watcher.unwatch(removed);
+    }
+
+    for added in desired.difference(watched_dirs) {
+        if let Err(e) = watcher.watch(added, RecursiveMode::NonRecursive) {
+            log_error!("FileWatcher: failed to watch {}: {}", added.display(), e);
+        }
+    }
+
+    *watched_dirs = desired;
+}
+
 impl FileWatcher {
     pub fn new() -> Result<Self, String> {
         let (tx_notify, rx_notify) = mpsc::channel();
@@ -67,52 +101,52 @@ impl FileWatcher {
 
         thread::spawn(move || {
             let mut current_path: Option<PathBuf> = None;
+            let mut tree_dirs: HashSet<PathBuf> = HashSet::new();
+            let mut watched_dirs: HashSet<PathBuf> = HashSet::new();
             let mut last_file_change: Option<Instant> = None;
-            let mut last_dir_change: Option<Instant> = None;
+            let mut pending_dir_changes: HashMap<PathBuf, Instant> = HashMap::new();
 
             loop {
-                if let Ok(cmd) = cmd_rx.try_recv() {
+                while let Ok(cmd) = cmd_rx.try_recv() {
                     match cmd {
                         WatchCommand::Watch(path) => {
                             if current_path.as_ref() == Some(&path) {
                                 continue;
                             }
-                            if let Some(ref old) = current_path
-                                && let Some(parent) = old.parent()
-                            {
-                                let _ = watcher.unwatch(parent);
-                            }
-                            if let Some(parent) = path.parent()
-                                && let Err(e) = watcher.watch(parent, RecursiveMode::NonRecursive)
-                            {
-                                log_error!(
-                                    "FileWatcher: failed to watch {}: {}",
-                                    parent.display(),
-                                    e
-                                );
-                            }
                             current_path = Some(path);
                             last_file_change = None;
-                            last_dir_change = None;
+                            sync_watched_dirs(
+                                &mut watcher,
+                                &mut watched_dirs,
+                                current_path.as_deref().and_then(Path::parent),
+                                &tree_dirs,
+                            );
+                        }
+                        WatchCommand::SyncTreeDirs(dirs) => {
+                            tree_dirs = dirs.into_iter().collect();
+                            pending_dir_changes.retain(|dir, _| {
+                                watched_dirs.contains(dir) || tree_dirs.contains(dir)
+                            });
+                            sync_watched_dirs(
+                                &mut watcher,
+                                &mut watched_dirs,
+                                current_path.as_deref().and_then(Path::parent),
+                                &tree_dirs,
+                            );
                         }
                         WatchCommand::Unwatch => {
-                            if let Some(ref old) = current_path
-                                && let Some(parent) = old.parent()
-                            {
-                                let _ = watcher.unwatch(parent);
-                            }
                             current_path = None;
+                            tree_dirs.clear();
                             last_file_change = None;
-                            last_dir_change = None;
+                            pending_dir_changes.clear();
+                            sync_watched_dirs(&mut watcher, &mut watched_dirs, None, &tree_dirs);
                         }
                     }
                 }
 
                 match rx_notify.recv_timeout(Duration::from_millis(50)) {
                     Ok(event) => {
-                        if let Some(ref watched) = current_path
-                            && let Some(parent) = watched.parent()
-                        {
+                        if let Some(ref watched) = current_path {
                             let is_active_remove = matches!(event.kind, EventKind::Remove(_))
                                 && event.paths.iter().any(|p| p == watched);
 
@@ -120,7 +154,10 @@ impl FileWatcher {
                                 let _ = tx_result
                                     .send(WatchedEvent::ActiveFileDeleted(watched.clone()));
                                 last_file_change = None;
-                                last_dir_change = Some(Instant::now());
+                                if let Some(parent) = watched.parent() {
+                                    pending_dir_changes
+                                        .insert(parent.to_path_buf(), Instant::now());
+                                }
                                 continue;
                             }
 
@@ -131,19 +168,24 @@ impl FileWatcher {
                             if is_active_modified {
                                 last_file_change = Some(Instant::now());
                             }
+                        }
 
-                            let is_dir_membership_change = matches!(
-                                event.kind,
-                                EventKind::Create(_)
-                                    | EventKind::Remove(_)
-                                    | EventKind::Modify(notify::event::ModifyKind::Name(_))
-                            ) && event
-                                .paths
-                                .iter()
-                                .any(|p| p.parent() == Some(parent) && !is_ignored_path(p));
-
-                            if is_dir_membership_change {
-                                last_dir_change = Some(Instant::now());
+                        if matches!(
+                            event.kind,
+                            EventKind::Create(_)
+                                | EventKind::Remove(_)
+                                | EventKind::Modify(notify::event::ModifyKind::Name(_))
+                        ) {
+                            let now = Instant::now();
+                            for p in &event.paths {
+                                if is_ignored_path(p) {
+                                    continue;
+                                }
+                                if let Some(parent) = p.parent()
+                                    && watched_dirs.contains(parent)
+                                {
+                                    pending_dir_changes.insert(parent.to_path_buf(), now);
+                                }
                             }
                         }
                     }
@@ -161,17 +203,17 @@ impl FileWatcher {
                     last_file_change = None;
                 }
 
-                // Debounce directory changes (250ms)
-                if let Some(ref t) = last_dir_change
-                    && t.elapsed() >= Duration::from_millis(250)
-                {
-                    if let Some(ref path) = current_path
-                        && let Some(parent) = path.parent()
-                    {
-                        let _ =
-                            tx_result.send(WatchedEvent::DirectoryChanged(parent.to_path_buf()));
+                // Debounce directory changes per-directory (250ms)
+                let ready_dirs: Vec<PathBuf> = pending_dir_changes
+                    .iter()
+                    .filter(|(_, t)| t.elapsed() >= Duration::from_millis(250))
+                    .map(|(dir, _)| dir.clone())
+                    .collect();
+                for dir in ready_dirs {
+                    pending_dir_changes.remove(&dir);
+                    if watched_dirs.contains(&dir) {
+                        let _ = tx_result.send(WatchedEvent::DirectoryChanged(dir));
                     }
-                    last_dir_change = None;
                 }
             }
         });
@@ -280,5 +322,21 @@ mod tests {
             WatchedEvent::ActiveFileModified(p1.clone()),
             WatchedEvent::ActiveFileDeleted(p2)
         );
+    }
+
+    #[test]
+    fn test_compute_desired_watch_dirs_union() {
+        let active_parent = Path::new("/proj/src");
+        let mut tree_dirs = HashSet::new();
+        tree_dirs.insert(PathBuf::from("/proj"));
+        tree_dirs.insert(PathBuf::from("/proj/src"));
+
+        let desired = compute_desired_watch_dirs(Some(active_parent), &tree_dirs);
+        assert_eq!(desired.len(), 2);
+        assert!(desired.contains(Path::new("/proj")));
+        assert!(desired.contains(Path::new("/proj/src")));
+
+        let tree_only = compute_desired_watch_dirs(None, &tree_dirs);
+        assert_eq!(tree_only.len(), 2);
     }
 }

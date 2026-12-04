@@ -597,7 +597,7 @@ pub fn handle_sidebar_toggled(app: &mut KglanceApp) -> Task<Message> {
     }
     let is_now_visible = !pdf_state.sidebar_visible;
     if is_now_visible {
-        app.state.file_tree.visible = false;
+        crate::app::update::file_tree::close_file_tree(app);
     }
     let win_w = app.state.current_window_size.width;
     let pdf_state = active_pdf_state_mut(app);

@@ -8,7 +8,7 @@ use super::anchor::*;
 pub fn handle_sidebar_toggled(app: &mut KglanceApp) -> Task<Message> {
     app.state.epub.sidebar_visible = !app.state.epub.sidebar_visible;
     if app.state.epub.sidebar_visible {
-        app.state.file_tree.visible = false;
+        crate::app::update::file_tree::close_file_tree(app);
     }
 
     let is_continuous =

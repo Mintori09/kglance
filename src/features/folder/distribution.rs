@@ -55,50 +55,18 @@ impl FileCategory {
         }
     }
 
-    pub fn color(&self, is_dark: bool) -> Color {
+    pub fn color(&self, theme: AppTheme) -> Color {
+        let palette = theme.palette();
         match self {
-            Self::Folder => {
-                if is_dark {
-                    Color::from_rgb(0.35, 0.65, 0.95)
-                } else {
-                    Color::from_rgb(0.18, 0.50, 0.85)
-                }
-            }
-            Self::Code => {
-                if is_dark {
-                    Color::from_rgb(0.30, 0.85, 0.55)
-                } else {
-                    Color::from_rgb(0.15, 0.68, 0.38)
-                }
-            }
-            Self::Docs => {
-                if is_dark {
-                    Color::from_rgb(0.95, 0.75, 0.30)
-                } else {
-                    Color::from_rgb(0.85, 0.60, 0.15)
-                }
-            }
-            Self::Data => {
-                if is_dark {
-                    Color::from_rgb(0.85, 0.45, 0.85)
-                } else {
-                    Color::from_rgb(0.70, 0.30, 0.70)
-                }
-            }
-            Self::Media => {
-                if is_dark {
-                    Color::from_rgb(0.95, 0.45, 0.45)
-                } else {
-                    Color::from_rgb(0.85, 0.30, 0.30)
-                }
-            }
-            Self::Other => {
-                if is_dark {
-                    Color::from_rgba(1.0, 1.0, 1.0, 0.35)
-                } else {
-                    Color::from_rgba(0.0, 0.0, 0.0, 0.35)
-                }
-            }
+            Self::Folder => palette.roles.accent,
+            Self::Code => palette.roles.success,
+            Self::Docs => palette.roles.warning,
+            Self::Data => palette.roles.link,
+            Self::Media => palette.roles.danger,
+            Self::Other => Color {
+                a: 0.45,
+                ..palette.base.text_dim
+            },
         }
     }
 
@@ -122,7 +90,6 @@ pub fn create_distribution_bar<'a>(
         return None;
     }
 
-    let is_dark = theme.is_dark();
     let mut code_bytes = 0u64;
     let mut docs_bytes = 0u64;
     let mut data_bytes = 0u64;
@@ -157,14 +124,14 @@ pub fn create_distribution_bar<'a>(
     ];
 
     let mut segments = row![].spacing(spacing::XXS).width(Length::Fill).height(6.0);
-    let mut legend_items = row![].spacing(spacing::M);
+    let mut legend_items = row![].spacing(spacing::S);
 
     for (cat, bytes) in categories {
         if bytes == 0 {
             continue;
         }
         let portion = ((bytes as f64 / non_dir_size as f64) * 1000.0).max(1.0) as u16;
-        let cat_color = cat.color(is_dark);
+        let cat_color = cat.color(theme);
 
         let segment = container(iced::widget::Space::new())
             .width(Length::FillPortion(portion))
@@ -181,6 +148,11 @@ pub fn create_distribution_bar<'a>(
         segments = segments.push(segment);
 
         let pct = (bytes as f64 / non_dir_size as f64) * 100.0;
+        let pct_label = if pct < 1.0 {
+            "<1%".to_string()
+        } else {
+            format!("{pct:.0}%")
+        };
         let dot = container(iced::widget::Space::new())
             .width(6.0)
             .height(6.0)
@@ -193,12 +165,12 @@ pub fn create_distribution_bar<'a>(
                 ..container::Style::default()
             });
 
-        let label = text(format!("{} {:.0}%", cat.label(), pct))
+        let label = text(format!("{} {pct_label}", cat.label()))
             .size(typography::BADGE)
             .color(theme.palette().base.text_dim);
 
         let item = row![dot, label]
-            .spacing(spacing::XXS)
+            .spacing(spacing::XS)
             .align_y(iced::Alignment::Center);
 
         legend_items = legend_items.push(item);
