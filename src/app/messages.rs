@@ -33,6 +33,10 @@ pub enum NavigationMsg {
 #[derive(Debug, Clone)]
 pub enum FolderMsg {
     SearchQueryChanged(String),
+    SearchTreeLoaded {
+        folder_path: String,
+        rows: Vec<crate::core::FolderRowState>,
+    },
     SearchClosed,
     ToggleExpand(String),
 }
@@ -535,6 +539,10 @@ pub enum FileTreeMsg {
     CollapseAll,
     Refresh,
     FilterChanged(String),
+    SearchTreeLoaded {
+        root_dir: std::path::PathBuf,
+        nodes: Vec<crate::features::file_tree::FileTreeNode>,
+    },
     Scrolled(iced::widget::scrollable::Viewport),
 }
 

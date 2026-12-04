@@ -262,6 +262,9 @@ impl PreviewData {
                 state.folder.folder_path = state.file_name.clone();
                 state.folder.selected_index = None;
                 state.folder.expanded_paths.clear();
+                state.folder.descendants_loaded = rows.iter().any(|r| r.depth > 0)
+                    || !std::path::Path::new(&state.file_name).is_dir();
+                state.folder.search_scan_in_progress = false;
                 state.file_type_text = "Folder / Archive".to_string();
                 state.file_size_text.clear();
             }

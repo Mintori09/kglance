@@ -1,4 +1,4 @@
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::path::Path;
 
 use crate::core::types::human_file_kind;
@@ -156,6 +156,71 @@ pub fn build_folder_tree_rows(entries: Vec<DirEntry>) -> Vec<FolderRowState> {
         .collect()
 }
 
+const MAX_SEARCH_SCAN_DEPTH: usize = 12;
+const MAX_SEARCH_SCAN_ROWS: usize = 10_000;
+
+pub fn read_folder_tree_recursive(root_path: &str) -> Result<Vec<FolderRowState>, std::io::Error> {
+    let mut rows = Vec::new();
+    collect_folder_rows_recursive(root_path, 0, &mut rows)?;
+    Ok(rows)
+}
+
+fn collect_folder_rows_recursive(
+    dir_path: &str,
+    depth: usize,
+    out: &mut Vec<FolderRowState>,
+) -> Result<(), std::io::Error> {
+    if depth >= MAX_SEARCH_SCAN_DEPTH || out.len() >= MAX_SEARCH_SCAN_ROWS {
+        return Ok(());
+    }
+
+    let mut children = if depth == 0 {
+        read_child_folder_rows_at_depth(dir_path, 0)?
+    } else {
+        read_child_folder_rows(dir_path, depth - 1)?
+    };
+
+    children.sort_by(|a, b| match (a.is_dir, b.is_dir) {
+        (true, false) => std::cmp::Ordering::Less,
+        (false, true) => std::cmp::Ordering::Greater,
+        _ => a.name.to_lowercase().cmp(&b.name.to_lowercase()),
+    });
+
+    for child in children {
+        if out.len() >= MAX_SEARCH_SCAN_ROWS {
+            break;
+        }
+        let is_dir = child.is_dir;
+        let child_path = child.path.clone();
+        out.push(child);
+
+        if is_dir {
+            let is_symlink = std::fs::symlink_metadata(&child_path)
+                .map(|m| m.file_type().is_symlink())
+                .unwrap_or(false);
+            if !is_symlink {
+                let _ = collect_folder_rows_recursive(&child_path, depth + 1, out);
+            }
+        }
+    }
+
+    Ok(())
+}
+
+fn read_child_folder_rows_at_depth(
+    dir_path: &str,
+    depth: usize,
+) -> Result<Vec<FolderRowState>, std::io::Error> {
+    let mut rows = read_child_folder_rows(dir_path, 0)?;
+    for row in &mut rows {
+        row.depth = depth;
+        if depth == 0 {
+            row.parent_path = None;
+        }
+    }
+    Ok(rows)
+}
+
 pub fn read_child_folder_rows(
     parent_path: &str,
     parent_depth: usize,
@@ -245,36 +310,74 @@ pub fn filter_visible_folder_rows<'a>(
     visible
 }
 
-pub fn visible_folder_row_indices(state: &FolderState) -> Vec<usize> {
+pub fn collect_visible_folder_rows(state: &FolderState) -> Vec<(usize, bool)> {
     let query = state.search_query.trim().to_lowercase();
     let mut visible = Vec::new();
-    let mut visible_parent_paths = HashSet::new();
+
+    if query.is_empty() {
+        let mut visible_parent_paths: HashSet<&str> = HashSet::new();
+
+        for (row_index, row) in state.rows.iter().enumerate() {
+            let is_visible = if row.depth == 0 {
+                true
+            } else if let Some(ref parent) = row.parent_path {
+                visible_parent_paths.contains(parent.as_str())
+                    && state.expanded_paths.contains(parent)
+            } else {
+                false
+            };
+
+            if !is_visible {
+                continue;
+            }
+
+            let is_expanded = row.is_dir && state.expanded_paths.contains(&row.path);
+            if is_expanded {
+                visible_parent_paths.insert(row.path.as_str());
+            }
+
+            visible.push((row_index, is_expanded));
+        }
+
+        return visible;
+    }
+
+    let mut parent_by_path: HashMap<&str, Option<&str>> = HashMap::with_capacity(state.rows.len());
+    for row in &state.rows {
+        parent_by_path.insert(row.path.as_str(), row.parent_path.as_deref());
+    }
+
+    let mut matched_indices = vec![false; state.rows.len()];
+    let mut force_expanded_paths: HashSet<&str> = HashSet::new();
 
     for (row_index, row) in state.rows.iter().enumerate() {
-        let is_visible = if row.depth == 0 {
-            true
-        } else if let Some(ref parent) = row.parent_path {
-            visible_parent_paths.contains(parent) && state.expanded_paths.contains(parent)
-        } else {
-            false
-        };
-
-        if !is_visible {
-            continue;
+        if row.name.to_lowercase().contains(&query) {
+            matched_indices[row_index] = true;
+            let mut cur_parent = row.parent_path.as_deref();
+            while let Some(parent) = cur_parent {
+                if !force_expanded_paths.insert(parent) {
+                    break;
+                }
+                cur_parent = parent_by_path.get(parent).copied().flatten();
+            }
         }
+    }
 
-        if row.is_dir && state.expanded_paths.contains(&row.path) {
-            visible_parent_paths.insert(row.path.clone());
+    for (row_index, row) in state.rows.iter().enumerate() {
+        let is_force_expanded = row.is_dir && force_expanded_paths.contains(row.path.as_str());
+        if matched_indices[row_index] || is_force_expanded {
+            visible.push((row_index, is_force_expanded));
         }
-
-        if !query.is_empty() && !row.name.to_lowercase().contains(&query) {
-            continue;
-        }
-
-        visible.push(row_index);
     }
 
     visible
+}
+
+pub fn visible_folder_row_indices(state: &FolderState) -> Vec<usize> {
+    collect_visible_folder_rows(state)
+        .into_iter()
+        .map(|(idx, _)| idx)
+        .collect()
 }
 
 #[cfg(test)]
@@ -448,18 +551,67 @@ mod tests {
             .collect();
         assert_eq!(names, vec!["src", "app", "main.rs", "README.md"]);
 
-        // Search query "main"
+        // Search query "main" reveals parent "src" + "main.rs"
         state.search_query = "main".to_string();
         let indices = visible_folder_row_indices(&state);
         let names: Vec<&str> = indices
             .iter()
             .map(|&i| state.rows[i].name.as_str())
             .collect();
-        assert_eq!(names, vec!["main.rs"]);
+        assert_eq!(names, vec!["src", "main.rs"]);
+
+        // Collapse all, then search for nested "view.rs" -> temporarily expands "src" and "app"
+        state.expanded_paths.clear();
+        state.search_query = "view".to_string();
+        let rows_with_expansion = collect_visible_folder_rows(&state);
+        let expanded_names: Vec<(&str, bool)> = rows_with_expansion
+            .iter()
+            .map(|&(i, exp)| (state.rows[i].name.as_str(), exp))
+            .collect();
+        assert_eq!(
+            expanded_names,
+            vec![("src", true), ("app", true), ("view.rs", false)]
+        );
+
+        // Clearing search restores collapsed state
+        state.search_query.clear();
+        let indices = visible_folder_row_indices(&state);
+        let names: Vec<&str> = indices
+            .iter()
+            .map(|&i| state.rows[i].name.as_str())
+            .collect();
+        assert_eq!(names, vec!["src", "README.md"]);
 
         // Search query with no match
         state.search_query = "nonexistent".to_string();
         let indices = visible_folder_row_indices(&state);
         assert!(indices.is_empty());
+    }
+
+    #[test]
+    fn test_read_folder_tree_recursive_loads_nested_files() {
+        let temp_dir = tempfile::tempdir().expect("create temp dir");
+        let root = temp_dir.path();
+        std::fs::create_dir_all(root.join("sub/inner")).expect("create nested dirs");
+        std::fs::write(root.join("sub/inner/target.txt"), "hello").expect("write file");
+
+        let rows = read_folder_tree_recursive(&root.to_string_lossy()).expect("recursive scan");
+        let names: Vec<(&str, usize)> = rows.iter().map(|r| (r.name.as_str(), r.depth)).collect();
+        assert_eq!(names, vec![("sub", 0), ("inner", 1), ("target.txt", 2)]);
+
+        let state = FolderState {
+            rows,
+            search_query: "target".to_string(),
+            ..Default::default()
+        };
+        let visible = collect_visible_folder_rows(&state);
+        let visible_names: Vec<(&str, bool)> = visible
+            .iter()
+            .map(|&(i, exp)| (state.rows[i].name.as_str(), exp))
+            .collect();
+        assert_eq!(
+            visible_names,
+            vec![("sub", true), ("inner", true), ("target.txt", false)]
+        );
     }
 }

@@ -681,8 +681,48 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
         },
         Message::Folder(msg) => match msg {
             crate::app::messages::FolderMsg::SearchQueryChanged(q) => {
+                let needs_scan = !q.trim().is_empty()
+                    && !app.state.folder.descendants_loaded
+                    && !app.state.folder.search_scan_in_progress
+                    && !app.state.folder.folder_path.is_empty();
                 app.state.folder.search_query = q;
                 app.state.folder.selected_index = None;
+                if needs_scan {
+                    let folder_path = app.state.folder.folder_path.clone();
+                    app.state.folder.search_scan_in_progress = true;
+                    return Task::perform(
+                        async move {
+                            let path_for_scan = folder_path.clone();
+                            let rows = tokio::task::spawn_blocking(move || {
+                                crate::features::folder::tree::read_folder_tree_recursive(
+                                    &path_for_scan,
+                                )
+                                .unwrap_or_default()
+                            })
+                            .await
+                            .unwrap_or_default();
+                            (folder_path, rows)
+                        },
+                        |(folder_path, rows)| {
+                            crate::app::messages::FolderMsg::SearchTreeLoaded { folder_path, rows }
+                                .into()
+                        },
+                    );
+                }
+                Task::none()
+            }
+            crate::app::messages::FolderMsg::SearchTreeLoaded {
+                folder_path,
+                mut rows,
+            } => {
+                if app.state.folder.folder_path == folder_path {
+                    if app.state.folder.sort_state.active {
+                        crate::core::sort_folder_rows(&mut rows, &app.state.folder.sort_state);
+                    }
+                    app.state.folder.rows = rows;
+                    app.state.folder.descendants_loaded = true;
+                    app.state.folder.search_scan_in_progress = false;
+                }
                 Task::none()
             }
             crate::app::messages::FolderMsg::SearchClosed => {

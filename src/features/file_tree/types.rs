@@ -25,6 +25,8 @@ pub struct FileTreeState {
     pub scroll_y: f32,
     pub viewport_height: f32,
     pub filter_query: String,
+    pub all_loaded: bool,
+    pub search_scan_in_progress: bool,
 }
 
 impl Default for FileTreeState {
@@ -42,6 +44,8 @@ impl Default for FileTreeState {
             scroll_y: 0.0,
             viewport_height: 0.0,
             filter_query: String::new(),
+            all_loaded: false,
+            search_scan_in_progress: false,
         }
     }
 }
@@ -60,6 +64,8 @@ impl FileTreeState {
         self.nodes = super::scanner::scan_directory(&root, 0);
         self.root_dir = Some(root);
         self.scroll_y = 0.0;
+        self.all_loaded = false;
+        self.search_scan_in_progress = false;
     }
 
     pub fn update_external_path(&mut self, target_path: &Path) {
@@ -182,7 +188,11 @@ fn merge_node_lists(existing: Vec<FileTreeNode>, incoming: Vec<FileTreeNode>) ->
                 && let Some((was_expanded, prev_children)) = existing_dirs.remove(&node.path)
             {
                 node.is_expanded = was_expanded;
-                node.children = prev_children;
+                node.children = match (prev_children, node.children.take()) {
+                    (Some(prev), Some(incoming)) => Some(merge_node_lists(prev, incoming)),
+                    (Some(prev), None) => Some(prev),
+                    (None, incoming) => incoming,
+                };
             }
             node
         })

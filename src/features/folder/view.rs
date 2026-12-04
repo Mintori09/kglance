@@ -369,8 +369,8 @@ fn create_folder_rows<'a>(
     state: &'a FolderState,
     ctx: &FolderStyleContext,
 ) -> Element<'a, Message> {
-    let visible_indices = super::tree::visible_folder_row_indices(state);
-    if visible_indices.is_empty() {
+    let visible_rows = super::tree::collect_visible_folder_rows(state);
+    if visible_rows.is_empty() {
         let empty_message = if state.search_query.is_empty() {
             "This folder is empty"
         } else {
@@ -388,7 +388,7 @@ fn create_folder_rows<'a>(
         .into();
     }
 
-    let total_visible = visible_indices.len();
+    let total_visible = visible_rows.len();
 
     let scroll_y = state.scroll_y.max(0.0);
     let raw_first = (scroll_y / FOLDER_ROW_TOTAL_HEIGHT).floor() as usize;
@@ -399,12 +399,11 @@ fn create_folder_rows<'a>(
     } else {
         800.0
     };
-    let visible_rows = (vh / FOLDER_ROW_TOTAL_HEIGHT).ceil() as usize;
-    let visible_count = visible_rows + OVERSCAN_ROWS * 2;
+    let visible_count = (vh / FOLDER_ROW_TOTAL_HEIGHT).ceil() as usize + OVERSCAN_ROWS * 2;
     let last_idx = (first_idx + visible_count).min(total_visible);
 
-    let window_indices = if first_idx < total_visible {
-        &visible_indices[first_idx..last_idx]
+    let window_rows = if first_idx < total_visible {
+        &visible_rows[first_idx..last_idx]
     } else {
         &[]
     };
@@ -419,12 +418,11 @@ fn create_folder_rows<'a>(
         rows_list = rows_list.push(Space::new().height(top_spacer));
     }
 
-    for (loop_i, &row_index) in window_indices.iter().enumerate() {
+    for (loop_i, &(row_index, is_expanded)) in window_rows.iter().enumerate() {
         let vis_idx = first_idx + loop_i;
         let row_data = &state.rows[row_index];
         let is_selected = state.selected_index == Some(row_index);
         let is_odd = vis_idx % 2 == 1;
-        let is_expanded = row_data.is_dir && state.expanded_paths.contains(&row_data.path);
         let row_button =
             create_folder_row(row_index, row_data, is_selected, is_odd, is_expanded, ctx);
         rows_list = rows_list.push(row_button);

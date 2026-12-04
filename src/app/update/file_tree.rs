@@ -83,10 +83,49 @@ pub fn handle_file_tree_msg(app: &mut KglanceApp, msg: FileTreeMsg) -> Task<Mess
             sync_file_tree_watcher(app);
             Task::none()
         }
-        FileTreeMsg::Refresh => refresh_all_watched_tree_dirs(app),
+        FileTreeMsg::Refresh => {
+            app.state.file_tree.all_loaded = false;
+            app.state.file_tree.search_scan_in_progress = false;
+            refresh_all_watched_tree_dirs(app)
+        }
         FileTreeMsg::FilterChanged(query) => {
+            let needs_scan = !query.trim().is_empty()
+                && !app.state.file_tree.all_loaded
+                && !app.state.file_tree.search_scan_in_progress;
             app.state.file_tree.filter_query = query;
             app.state.file_tree.scroll_y = 0.0;
+            if needs_scan && let Some(root_dir) = app.state.file_tree.root_dir.clone() {
+                app.state.file_tree.search_scan_in_progress = true;
+                return Task::perform(
+                    async move {
+                        let scan_root = root_dir.clone();
+                        let nodes = tokio::task::spawn_blocking(move || {
+                            let mut remaining =
+                                crate::features::file_tree::scanner::MAX_RECURSIVE_SCAN_NODES;
+                            crate::features::file_tree::scanner::scan_directory_recursive(
+                                &scan_root,
+                                0,
+                                crate::features::file_tree::scanner::MAX_RECURSIVE_SCAN_DEPTH,
+                                &mut remaining,
+                            )
+                        })
+                        .await
+                        .unwrap_or_default();
+                        (root_dir, nodes)
+                    },
+                    |(root_dir, nodes)| FileTreeMsg::SearchTreeLoaded { root_dir, nodes }.into(),
+                );
+            }
+            Task::none()
+        }
+        FileTreeMsg::SearchTreeLoaded { root_dir, nodes } => {
+            if app.state.file_tree.root_dir.as_ref() == Some(&root_dir) {
+                app.state
+                    .file_tree
+                    .merge_directory_entries(&root_dir, nodes);
+                app.state.file_tree.all_loaded = true;
+                app.state.file_tree.search_scan_in_progress = false;
+            }
             Task::none()
         }
         FileTreeMsg::SelectFile(path) => handle_select_file(app, path),

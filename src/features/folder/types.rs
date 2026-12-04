@@ -63,6 +63,8 @@ pub struct FolderState {
     pub search_visible: bool,
     pub search_query: String,
     pub expanded_paths: HashSet<String>,
+    pub descendants_loaded: bool,
+    pub search_scan_in_progress: bool,
 }
 
 pub fn sort_folder_rows(rows: &mut [FolderRowState], sort: &SortState) {
