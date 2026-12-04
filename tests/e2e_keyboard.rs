@@ -109,11 +109,11 @@ fn test_text_goto_word_wrap_and_page_width_shortcuts() {
     assert!(!app.state.text.goto_line_visible);
 
     // Alt+Z and Ctrl+W toggle word wrap
-    let initial_wrap = app.state.word_wrap;
+    let initial_wrap = app.state.config.ui.word_wrap;
     let _ = app.handle_key_pressed(Key::Character("z".into()), Modifiers::ALT);
-    assert_ne!(app.state.word_wrap, initial_wrap);
+    assert_ne!(app.state.config.ui.word_wrap, initial_wrap);
     let _ = app.handle_key_pressed(Key::Character("w".into()), Modifiers::CTRL);
-    assert_eq!(app.state.word_wrap, initial_wrap);
+    assert_eq!(app.state.config.ui.word_wrap, initial_wrap);
 
     // Ctrl+Shift++ / - / 0 resize Markdown page width
     let md_raw = std::fs::read_to_string(fixture_path("sample.md")).unwrap_or_default();
@@ -125,18 +125,18 @@ fn test_text_goto_word_wrap_and_page_width_shortcuts() {
             raw_text: md_raw,
         },
     );
-    let initial_width = app.state.max_text_width;
+    let initial_width = app.state.config.ui.max_text_width;
     let _ = app.handle_key_pressed(
         Key::Character("+".into()),
         Modifiers::CTRL | Modifiers::SHIFT,
     );
-    assert!(app.state.max_text_width > initial_width);
+    assert!(app.state.config.ui.max_text_width > initial_width);
 
     let _ = app.handle_key_pressed(
         Key::Character("-".into()),
         Modifiers::CTRL | Modifiers::SHIFT,
     );
-    assert_eq!(app.state.max_text_width, initial_width);
+    assert_eq!(app.state.config.ui.max_text_width, initial_width);
 
     let _ = app.handle_key_pressed(
         Key::Character("+".into()),
@@ -147,7 +147,7 @@ fn test_text_goto_word_wrap_and_page_width_shortcuts() {
         Modifiers::CTRL | Modifiers::SHIFT,
     );
     assert_eq!(
-        app.state.max_text_width,
+        app.state.config.ui.max_text_width,
         Some(kglance::features::markdown::update::DEFAULT_PAGE_WIDTH)
     );
 }
@@ -208,10 +208,10 @@ fn test_json_shortcuts() {
     let _ = app.update(JsonMsg::ToggleFormat.into());
 
     // Ctrl+M (Tree/Raw mode)
-    let initial_tree = app.state.json.tree_mode;
+    let initial_tree = app.state.config.ui.json_tree_view;
     let _ = app.handle_key_pressed(Key::Character("m".into()), Modifiers::CTRL);
     let _ = app.update(JsonMsg::ToggleMode.into());
-    assert_ne!(app.state.json.tree_mode, initial_tree);
+    assert_ne!(app.state.config.ui.json_tree_view, initial_tree);
 }
 
 #[test]

@@ -12,19 +12,19 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
         }
         SettingsMsg::ThemeChanged(t) => {
             crate::app::update::misc::set_theme_setting(app, t);
-            let _ = app.save_current_config();
+            app.commit_config_change("theme changed");
             Task::none()
         }
         SettingsMsg::AutoLightThemeChanged(theme) => {
             app.state.theme_light = theme;
             crate::app::update::misc::apply_resolved_theme(app);
-            let _ = app.save_current_config();
+            app.commit_config_change("auto light theme changed");
             Task::none()
         }
         SettingsMsg::AutoDarkThemeChanged(theme) => {
             app.state.theme_dark = theme;
             crate::app::update::misc::apply_resolved_theme(app);
-            let _ = app.save_current_config();
+            app.commit_config_change("auto dark theme changed");
             Task::none()
         }
         SettingsMsg::FontSizeChanged(s) => {
@@ -32,7 +32,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             app.state.font_size = s;
             let win_w = app.state.current_window_size.width;
             let theme = app.state.app_theme;
-            let word_wrap = app.state.word_wrap;
+            let word_wrap = app.state.config.ui.word_wrap;
 
             app.state.for_each_text_state_mut(|st| {
                 crate::features::text::rescale_text_geometry(
@@ -53,7 +53,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 Some(crate::core::PreviewData::Epub { .. })
             ) {
                 let content_width = app.state.epub_content_width();
-                let blocks = if app.state.epub.reading_mode
+                let blocks = if app.state.config.ui.epub_reading_mode
                     == crate::core::config::EpubReadingMode::Continuous
                 {
                     app.state.epub.continuous_blocks.as_slice()
@@ -85,12 +85,11 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 );
             }
 
-            let _ = app.save_current_config();
-            app.sync_global_menu_context();
+            app.commit_config_change("font size changed");
             Task::none()
         }
         SettingsMsg::FontFamilySelected(f) => {
-            app.state.font_family = Some(f.clone());
+            app.state.config.ui.font_family = Some(f.clone());
             if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content {
                 let content_width = app.state.markdown_content_width();
                 let s = app.state.font_size;
@@ -101,14 +100,14 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     s,
                     content_width,
                 );
-            } else if app.state.epub_font_family.is_none()
+            } else if app.state.config.ui.epub_font_family.is_none()
                 && matches!(
                     app.current_content,
                     Some(crate::core::PreviewData::Epub { .. })
                 )
             {
                 let content_width = app.state.epub_content_width();
-                let blocks = if app.state.epub.reading_mode
+                let blocks = if app.state.config.ui.epub_reading_mode
                     == crate::core::config::EpubReadingMode::Continuous
                 {
                     app.state.epub.continuous_blocks.as_slice()
@@ -131,35 +130,33 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     );
                 }
             }
-            let _ = app.save_current_config();
-            app.sync_global_menu_context();
+            app.commit_config_change("font size changed");
             Task::none()
         }
         SettingsMsg::FontFamilyMonoSelected(f) => {
-            app.state.font_family_mono = Some(f.clone());
+            app.state.config.ui.font_family_mono = Some(f.clone());
             let old_size = app.state.font_size;
             let s = app.state.font_size;
             let win_w = app.state.current_window_size.width;
             let theme = app.state.app_theme;
-            let word_wrap = app.state.word_wrap;
+            let word_wrap = app.state.config.ui.word_wrap;
 
             app.state.for_each_text_state_mut(|st| {
                 crate::features::text::rescale_text_geometry(
                     st, old_size, s, word_wrap, win_w, theme,
                 );
             });
-            let _ = app.save_current_config();
-            app.sync_global_menu_context();
+            app.commit_config_change("font size changed");
             Task::none()
         }
         SettingsMsg::EpubFontFamilySelected(f) => {
-            app.state.epub_font_family = Some(f.clone());
+            app.state.config.ui.epub_font_family = Some(f.clone());
             if matches!(
                 app.current_content,
                 Some(crate::core::PreviewData::Epub { .. })
             ) {
                 let content_width = app.state.epub_content_width();
-                let blocks = if app.state.epub.reading_mode
+                let blocks = if app.state.config.ui.epub_reading_mode
                     == crate::core::config::EpubReadingMode::Continuous
                 {
                     app.state.epub.continuous_blocks.as_slice()
@@ -182,8 +179,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     );
                 }
             }
-            let _ = app.save_current_config();
-            app.sync_global_menu_context();
+            app.commit_config_change("font size changed");
             Task::none()
         }
         SettingsMsg::SystemFontsLoaded => {
@@ -194,13 +190,13 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             Task::none()
         }
         SettingsMsg::EpubOverrideBookFontToggled(enabled) => {
-            app.state.epub_override_book_font = enabled;
+            app.state.config.ui.epub_override_book_font = enabled;
             if matches!(
                 app.current_content,
                 Some(crate::core::PreviewData::Epub { .. })
             ) {
                 let content_width = app.state.epub_content_width();
-                let blocks = if app.state.epub.reading_mode
+                let blocks = if app.state.config.ui.epub_reading_mode
                     == crate::core::config::EpubReadingMode::Continuous
                 {
                     app.state.epub.continuous_blocks.as_slice()
@@ -223,8 +219,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     );
                 }
             }
-            let _ = app.save_current_config();
-            app.sync_global_menu_context();
+            app.commit_config_change("font family reset");
             Task::none()
         }
         SettingsMsg::MaxTextWidthChanged(w) => {
@@ -235,21 +230,21 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     return task;
                 }
             } else {
-                app.state.max_text_width = None;
-                let _ = app.save_current_config();
+                app.state.config.ui.max_text_width = None;
+                app.commit_config_change("settings updated");
             }
             Task::none()
         }
         SettingsMsg::DefaultWidthChanged(w) => {
             let clamped_w = w.max(app.state.window_min_size.width as u32);
             app.state.window_default_size.width = clamped_w as f32;
-            app.save_current_config_logged("default width changed");
+            app.commit_config_change("default width changed");
             Task::none()
         }
         SettingsMsg::DefaultHeightChanged(h) => {
             let clamped_h = h.max(app.state.window_min_size.height as u32);
             app.state.window_default_size.height = clamped_h as f32;
-            app.save_current_config_logged("default height changed");
+            app.commit_config_change("default height changed");
             Task::none()
         }
         SettingsMsg::MinWidthChanged(w) => {
@@ -258,7 +253,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             if app.state.window_default_size.width < min_w {
                 app.state.window_default_size.width = min_w;
             }
-            app.save_current_config_logged("min width changed");
+            app.commit_config_change("min width changed");
             Task::none()
         }
         SettingsMsg::MinHeightChanged(h) => {
@@ -267,7 +262,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             if app.state.window_default_size.height < min_h {
                 app.state.window_default_size.height = min_h;
             }
-            app.save_current_config_logged("min height changed");
+            app.commit_config_change("min height changed");
             Task::none()
         }
         SettingsMsg::UseCurrentWindowSize => {
@@ -277,7 +272,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             let min_h = app.state.window_min_size.height as u32;
             if w >= min_w && h >= min_h {
                 app.state.window_default_size = iced::Size::new(w as f32, h as f32);
-                app.save_current_config_logged("use current window size");
+                app.commit_config_change("use current window size");
             }
             Task::none()
         }
@@ -286,12 +281,11 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 (width as f32).max(app.state.window_min_size.width),
                 (height as f32).max(app.state.window_min_size.height),
             );
-            app.save_current_config_logged("set window preset");
+            app.commit_config_change("set window preset");
             Task::none()
         }
         SettingsMsg::WordWrapChanged(enabled) => {
-            app.state.word_wrap = enabled;
-            app.state.text.wrap = enabled;
+            app.state.config.ui.word_wrap = enabled;
             let wrap_mode = if enabled {
                 crate::features::text::WrapMode::Word
             } else {
@@ -327,7 +321,6 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 theme,
             );
 
-            app.state.json.raw_text.wrap = enabled;
             app.state.json.raw_text.display_map.update_geometry(
                 &app.state.json.raw_text.document,
                 win_w,
@@ -343,7 +336,6 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 theme,
             );
 
-            app.state.typst.source_text.wrap = enabled;
             app.state.typst.source_text.display_map.update_geometry(
                 &app.state.typst.source_text.document,
                 win_w,
@@ -363,20 +355,16 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 theme,
             );
 
-            app.save_current_config_logged("word wrap changed");
-            app.sync_global_menu_view_states();
-            app.sync_global_menu_context();
+            app.commit_config_change("word wrap changed");
             Task::none()
         }
         SettingsMsg::JsonTreeViewChanged(enabled) => {
-            app.state.json_tree_view = enabled;
-            app.state.json.tree_mode = enabled;
-            app.save_current_config_logged("json tree view changed");
-            app.sync_global_menu_context();
+            app.state.config.ui.json_tree_view = enabled;
+            app.commit_config_change("json tree view changed");
             Task::none()
         }
         SettingsMsg::RememberWindowSizeChanged(enabled) => {
-            app.state.remember_window_size = enabled;
+            app.state.config.ui.remember_window_size = enabled;
             if enabled
                 && app.state.current_window_size.width > 0.0
                 && app.state.current_window_size.height > 0.0
@@ -394,13 +382,12 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 app.state.window_size_dirty = true;
                 app.flush_window_size();
             }
-            app.save_current_config_logged("remember window size changed");
-            app.sync_global_menu_view_states();
+            app.commit_config_change("remember window size changed");
             Task::none()
         }
         SettingsMsg::EpubReadingModeChanged(mode) => {
             let task = crate::features::epub::update::handle_reading_mode_changed(app, mode);
-            app.state.epub_reading_mode = mode;
+            app.state.config.ui.epub_reading_mode = mode;
             if !app.state.file_name.is_empty()
                 && let Some(pos) = app.state.read_positions.get(&app.state.file_name)
             {
@@ -413,85 +400,78 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 );
                 app.state.read_positions_dirty = true;
             }
-            app.save_current_config_logged("epub reading mode changed");
-            app.sync_global_menu_context();
+            app.commit_config_change("epub reading mode changed");
             task
         }
         SettingsMsg::ComicReadingModeChanged(mode) => {
-            app.state.comic_reading_mode = mode;
             let task = if matches!(
                 app.current_content,
                 Some(crate::core::PreviewData::Comic { .. })
             ) {
                 crate::features::comic::update::handle_reading_mode_changed(app, mode)
             } else {
-                app.state.comic.reading_mode = mode;
+                app.state.config.ui.comic_reading_mode = mode;
                 Task::none()
             };
-            app.save_current_config_logged("comic reading mode changed");
+            app.commit_config_change("comic reading mode changed");
             task
         }
         SettingsMsg::RubyDisplayModeChanged(mode) => {
-            app.state.ruby_display_mode = mode;
-            app.save_current_config_logged("ruby display mode changed");
-            app.sync_global_menu_context();
+            app.state.config.ui.ruby_display_mode = mode;
+            app.commit_config_change("ruby display mode changed");
             Task::none()
         }
         SettingsMsg::MermaidRendererChanged(renderer) => {
-            app.state.mermaid_renderer = renderer;
+            app.state.config.ui.mermaid_renderer = renderer;
             app.state.prefer_mermaid_cli =
                 renderer == crate::core::config::MermaidRenderer::MermaidCli;
-            app.save_current_config_logged("mermaid renderer changed");
-            app.sync_global_menu_context();
+            app.commit_config_change("mermaid renderer changed");
             Task::none()
         }
         SettingsMsg::PreferMermaidCliChanged(enabled) => {
             app.state.prefer_mermaid_cli = enabled;
-            app.state.mermaid_renderer = if enabled {
+            app.state.config.ui.mermaid_renderer = if enabled {
                 crate::core::config::MermaidRenderer::MermaidCli
             } else {
                 crate::core::config::MermaidRenderer::Mmdr
             };
-            app.save_current_config_logged("prefer mermaid cli changed");
-            app.sync_global_menu_context();
+            app.commit_config_change("prefer mermaid cli changed");
             Task::none()
         }
         SettingsMsg::MaxMemoryMbChanged(mb) => {
-            app.state.cache_config.max_memory_mb = mb;
+            app.state.config.cache.max_memory_mb = mb;
             app.state
                 .cache
                 .set_max_bytes(mb.saturating_mul(1024 * 1024));
-            app.save_current_config_logged("max memory mb changed");
+            app.commit_config_change("max memory mb changed");
             Task::none()
         }
         SettingsMsg::MaxDiskCacheMbChanged(mb) => {
-            app.state.cache_config.max_disk_cache_mb = mb;
-            app.save_current_config_logged("max disk cache mb changed");
+            app.state.config.cache.max_disk_cache_mb = mb;
+            app.commit_config_change("max disk cache mb changed");
             Task::none()
         }
         SettingsMsg::SmoothScrollChanged(enabled) => {
-            app.state.scroll_config.smooth_scroll_enabled = enabled;
+            app.state.config.scroll.smooth_scroll_enabled = enabled;
             app.state.apply_scroll_controllers();
-            app.save_current_config_logged("smooth scroll changed");
-            app.sync_global_menu_view_states();
+            app.commit_config_change("smooth scroll changed");
             Task::none()
         }
         SettingsMsg::ScrollFrictionChanged(friction) => {
-            app.state.scroll_config.friction = friction;
+            app.state.config.scroll.friction = friction;
             app.state.apply_scroll_controllers();
-            app.save_current_config_logged("scroll friction changed");
+            app.commit_config_change("scroll friction changed");
             Task::none()
         }
         SettingsMsg::ScrollSpringStiffnessChanged(stiffness) => {
-            app.state.scroll_config.spring_stiffness = stiffness;
+            app.state.config.scroll.spring_stiffness = stiffness;
             app.state.apply_scroll_controllers();
-            app.save_current_config_logged("scroll spring stiffness changed");
+            app.commit_config_change("scroll spring stiffness changed");
             Task::none()
         }
         SettingsMsg::SelectionMenuToggled(enabled) => {
-            app.state.selection_menu_config.enabled = enabled;
-            app.save_current_config_logged("selection menu toggled");
-            app.sync_global_menu_view_states();
+            app.state.config.selection_menu.enabled = enabled;
+            app.commit_config_change("selection menu toggled");
             Task::none()
         }
         SettingsMsg::CustomAction(action_msg) => {
@@ -507,7 +487,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     });
                 }
                 CustomActionEditorMsg::OpenEdit(idx) => {
-                    if let Some(action) = app.state.selection_menu_config.custom_actions.get(idx) {
+                    if let Some(action) = app.state.config.selection_menu.custom_actions.get(idx) {
                         app.state.action_editor = Some(CustomActionEditorState {
                             editing_index: Some(idx),
                             name: action.name.clone(),
@@ -560,20 +540,20 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                                 stream: editor.stream,
                             };
                             if let Some(idx) = editor.editing_index {
-                                if idx < app.state.selection_menu_config.custom_actions.len() {
-                                    app.state.selection_menu_config.custom_actions[idx] = action;
+                                if idx < app.state.config.selection_menu.custom_actions.len() {
+                                    app.state.config.selection_menu.custom_actions[idx] = action;
                                 }
                             } else {
-                                app.state.selection_menu_config.custom_actions.push(action);
+                                app.state.config.selection_menu.custom_actions.push(action);
                             }
                             app.state.action_editor = None;
-                            let _ = app.save_current_config();
+                            app.commit_config_change("settings updated");
                         }
                     }
                 }
                 CustomActionEditorMsg::Delete(idx) => {
-                    if idx < app.state.selection_menu_config.custom_actions.len() {
-                        app.state.selection_menu_config.custom_actions.remove(idx);
+                    if idx < app.state.config.selection_menu.custom_actions.len() {
+                        app.state.config.selection_menu.custom_actions.remove(idx);
                         if app
                             .state
                             .action_editor
@@ -582,61 +562,62 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                         {
                             app.state.action_editor = None;
                         }
-                        let _ = app.save_current_config();
+                        app.commit_config_change("settings updated");
                     }
                 }
                 CustomActionEditorMsg::ToggleEnabled { index, enabled } => {
                     if let Some(action) = app
                         .state
-                        .selection_menu_config
+                        .config
+                        .selection_menu
                         .custom_actions
                         .get_mut(index)
                     {
                         action.enabled = enabled;
-                        let _ = app.save_current_config();
+                        app.commit_config_change("settings updated");
                     }
                 }
             }
             Task::none()
         }
         SettingsMsg::TrashEnabledChanged(enabled) => {
-            app.state.trash_config.enabled = enabled;
-            let _ = app.save_current_config();
+            app.state.config.trash.enabled = enabled;
+            app.commit_config_change("settings updated");
             Task::none()
         }
         SettingsMsg::TrashConfirmOnDeleteChanged(confirm) => {
-            app.state.trash_config.confirm_on_delete = confirm;
-            let _ = app.save_current_config();
+            app.state.config.trash.confirm_on_delete = confirm;
+            app.commit_config_change("settings updated");
             Task::none()
         }
         SettingsMsg::TrashUndoTimeoutChanged(timeout) => {
-            app.state.trash_config.undo_timeout_seconds = timeout;
-            let _ = app.save_current_config();
+            app.state.config.trash.undo_timeout_seconds = timeout;
+            app.commit_config_change("settings updated");
             Task::none()
         }
         SettingsMsg::KeybindingTrashFileChanged(shortcut) => {
-            app.state.keybinding_config.trash_file = shortcut;
-            let _ = app.save_current_config();
+            app.state.config.keybindings.trash_file = shortcut;
+            app.commit_config_change("settings updated");
             Task::none()
         }
         SettingsMsg::KeybindingUndoTrashChanged(shortcut) => {
-            app.state.keybinding_config.undo_trash = shortcut;
-            let _ = app.save_current_config();
+            app.state.config.keybindings.undo_trash = shortcut;
+            app.commit_config_change("settings updated");
             Task::none()
         }
         SettingsMsg::ResetToDefaults => {
             let default_config = crate::core::config::AppConfig::default();
-            app.state.selection_menu_config = default_config.selection_menu.clone();
-            app.state.trash_config = default_config.trash.clone();
-            app.state.keybinding_config = default_config.keybindings.clone();
+            app.state.config.selection_menu = default_config.selection_menu.clone();
+            app.state.config.trash = default_config.trash.clone();
+            app.state.config.keybindings = default_config.keybindings.clone();
             let old_size = app.state.font_size;
             app.state.font_size = default_config.ui.font_size;
-            app.state.default_font_size = default_config.ui.font_size;
-            app.state.font_family = default_config.ui.font_family.clone();
-            app.state.font_family_mono = default_config.ui.font_family_mono.clone();
-            app.state.epub_font_family = default_config.ui.epub_font_family.clone();
+            app.state.config.ui.font_size = default_config.ui.font_size;
+            app.state.config.ui.font_family = default_config.ui.font_family.clone();
+            app.state.config.ui.font_family_mono = default_config.ui.font_family_mono.clone();
+            app.state.config.ui.epub_font_family = default_config.ui.epub_font_family.clone();
             app.state.font_combos.reset();
-            app.state.epub_override_book_font = default_config.ui.epub_override_book_font;
+            app.state.config.ui.epub_override_book_font = default_config.ui.epub_override_book_font;
             let epub_task = if matches!(
                 app.current_content,
                 Some(crate::core::PreviewData::Epub { .. })
@@ -646,8 +627,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     default_config.ui.epub_reading_mode,
                 )
             } else {
-                app.state.epub_reading_mode = default_config.ui.epub_reading_mode;
-                app.state.epub.reading_mode = default_config.ui.epub_reading_mode;
+                app.state.config.ui.epub_reading_mode = default_config.ui.epub_reading_mode;
                 if !app.state.file_name.is_empty()
                     && let Some(pos) = app.state.read_positions.get(&app.state.file_name)
                 {
@@ -662,8 +642,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 }
                 Task::none()
             };
-            app.state.ruby_display_mode = default_config.ui.ruby_display_mode;
-            app.state.comic_reading_mode = default_config.ui.comic_reading_mode;
+            app.state.config.ui.ruby_display_mode = default_config.ui.ruby_display_mode;
             let comic_task = if matches!(
                 app.current_content,
                 Some(crate::core::PreviewData::Comic { .. })
@@ -673,10 +652,10 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     default_config.ui.comic_reading_mode,
                 )
             } else {
-                app.state.comic.reading_mode = default_config.ui.comic_reading_mode;
+                app.state.config.ui.comic_reading_mode = default_config.ui.comic_reading_mode;
                 Task::none()
             };
-            app.state.max_text_width = default_config.ui.max_text_width;
+            app.state.config.ui.max_text_width = default_config.ui.max_text_width;
             app.state.window_default_size = iced::Size::new(
                 default_config.ui.default_width as f32,
                 default_config.ui.default_height as f32,
@@ -685,15 +664,13 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 default_config.ui.min_width as f32,
                 default_config.ui.min_height as f32,
             );
-            app.state.mermaid_renderer = default_config.ui.mermaid_renderer;
+            app.state.config.ui.mermaid_renderer = default_config.ui.mermaid_renderer;
             app.state.prefer_mermaid_cli = default_config.ui.mermaid_renderer
                 == crate::core::config::MermaidRenderer::MermaidCli;
-            app.state.word_wrap = default_config.ui.word_wrap;
-            app.state.text.wrap = default_config.ui.word_wrap;
-            app.state.json_tree_view = default_config.ui.json_tree_view;
-            app.state.json.tree_mode = default_config.ui.json_tree_view;
-            app.state.remember_window_size = default_config.ui.remember_window_size;
-            app.state.cache_config = default_config.cache.clone();
+            app.state.config.ui.word_wrap = default_config.ui.word_wrap;
+            app.state.config.ui.json_tree_view = default_config.ui.json_tree_view;
+            app.state.config.ui.remember_window_size = default_config.ui.remember_window_size;
+            app.state.config.cache = default_config.cache.clone();
             app.state.apply_scroll_config(&default_config.scroll);
             app.state.cache.set_max_bytes(
                 default_config
@@ -702,7 +679,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     .saturating_mul(1024 * 1024),
             );
 
-            app.state.theme_setting = ConfigManager::get_theme_setting(&default_config);
+            app.state.config.ui.theme = default_config.ui.theme.clone();
             app.state.theme_light = ConfigManager::resolve_theme(&default_config.ui.theme_light);
             app.state.theme_dark = ConfigManager::resolve_theme(&default_config.ui.theme_dark);
             app.state.app_theme = app.state.resolve_app_theme();
@@ -715,7 +692,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 1024.0
             };
             let theme = app.state.app_theme;
-            let word_wrap = app.state.word_wrap;
+            let word_wrap = app.state.config.ui.word_wrap;
             let target_size = default_config.ui.font_size;
             app.state.for_each_text_state_mut(|st| {
                 crate::features::text::rescale_text_geometry(
@@ -734,6 +711,8 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             );
 
             let _ = app.save_config(&default_config);
+            app.sync_global_menu_context();
+            app.sync_global_menu_view_states();
             Task::batch([epub_task, comic_task])
         }
     }

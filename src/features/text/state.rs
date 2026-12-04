@@ -60,7 +60,6 @@ pub fn create_text_state(
         cached_tokens_start_line: 0,
         cached_tokens_version: 0,
         extension: extension.to_string(),
-        wrap,
         selection: None,
         anchor: ViewportAnchor::new(0, 0.0),
         display_map,
@@ -129,7 +128,7 @@ pub fn populate_state(
         content,
         path_ext,
         state.font_size,
-        state.word_wrap,
+        state.config.ui.word_wrap,
         state.app_theme,
         available_w,
     );
@@ -139,8 +138,8 @@ pub fn populate_state(
     }
     text_state
         .scroll_controller
-        .apply_config(&state.scroll_config);
-    text_state.smooth_scroll.apply_config(&state.scroll_config);
+        .apply_config(&state.config.scroll);
+    text_state.smooth_scroll.apply_config(&state.config.scroll);
     state.text = text_state;
     state.file_type_text = language.to_string();
 }

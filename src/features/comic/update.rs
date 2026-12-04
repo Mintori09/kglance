@@ -101,10 +101,9 @@ pub fn handle_comic_message(app: &mut KglanceApp, msg: ComicMsg) -> Task<Message
             Task::none()
         }
         ComicMsg::ToggleReadingMode => {
-            let new_mode = app.state.comic.reading_mode.toggle();
-            app.state.comic_reading_mode = new_mode;
+            let new_mode = app.state.config.ui.comic_reading_mode.toggle();
             let task = handle_reading_mode_changed(app, new_mode);
-            app.save_current_config_logged("comic reading mode toggled");
+            app.commit_config_change("comic reading mode toggled");
             task
         }
         ComicMsg::ToggleSidebar => {
@@ -137,7 +136,7 @@ pub fn handle_comic_message(app: &mut KglanceApp, msg: ComicMsg) -> Task<Message
             if let Some(dims) = dimensions {
                 let old_h = app.state.comic.estimated_page_height(page_index);
                 app.state.comic.page_dimensions.insert(page_index, dims);
-                if app.state.comic.reading_mode.is_continuous()
+                if app.state.config.ui.comic_reading_mode.is_continuous()
                     && page_index < app.state.comic.current_page
                 {
                     let new_h = app.state.comic.estimated_page_height(page_index);
@@ -207,7 +206,7 @@ pub fn zoom_comic(app: &mut KglanceApp, direction: f32) -> Option<Task<Message>>
 
     let center_x =
         ((app.state.comic.continuous_page_width() - app.state.comic.viewport_width) * 0.5).max(0.0);
-    if app.state.comic.reading_mode.is_continuous() {
+    if app.state.config.ui.comic_reading_mode.is_continuous() {
         let y = resolve_continuous_page_y(app, ratio);
         app.state.comic.scroll_offset = y;
         Some(Task::batch([
@@ -232,7 +231,7 @@ pub fn reset_comic_zoom(app: &mut KglanceApp) -> Option<Task<Message>> {
 
     let center_x =
         ((app.state.comic.continuous_page_width() - app.state.comic.viewport_width) * 0.5).max(0.0);
-    if app.state.comic.reading_mode.is_continuous() {
+    if app.state.config.ui.comic_reading_mode.is_continuous() {
         let y = resolve_continuous_page_y(app, ratio);
         app.state.comic.scroll_offset = y;
         Some(Task::batch([
@@ -248,10 +247,10 @@ pub fn reset_comic_zoom(app: &mut KglanceApp) -> Option<Task<Message>> {
 }
 
 pub fn handle_reading_mode_changed(app: &mut KglanceApp, mode: ComicReadingMode) -> Task<Message> {
-    if app.state.comic.reading_mode == mode {
+    if app.state.config.ui.comic_reading_mode == mode {
         return Task::none();
     }
-    app.state.comic.reading_mode = mode;
+    app.state.config.ui.comic_reading_mode = mode;
     match mode {
         ComicReadingMode::Continuous => {
             sync_viewport_from_window(app);
@@ -268,7 +267,7 @@ pub fn handle_reading_mode_changed(app: &mut KglanceApp, mode: ComicReadingMode)
 }
 
 fn navigate_to_target(app: &mut KglanceApp, target: usize) -> Task<Message> {
-    if app.state.comic.reading_mode.is_continuous() {
+    if app.state.config.ui.comic_reading_mode.is_continuous() {
         let y = app.state.comic.page_y_offset(target);
         app.state.comic.scroll_offset = y;
         Task::batch([scroll_to_comic_page(y), load_continuous_window(app)])
@@ -383,7 +382,7 @@ mod tests {
     #[test]
     fn test_failed_page_loaded_records_failed_pages_and_stops_prefetch() {
         let mut app = make_app_with_comic("a.cbz", 4);
-        app.state.comic.reading_mode = ComicReadingMode::Continuous;
+        app.state.config.ui.comic_reading_mode = ComicReadingMode::Continuous;
         app.state.comic.current_page = 1;
         app.state.comic.in_flight_pages.insert(2);
 
@@ -434,16 +433,34 @@ mod tests {
     fn test_toggle_reading_mode_syncs_state_and_scroll_offset() {
         let mut app = make_app_with_comic("a.cbz", 4);
         app.state.comic.current_page = 2;
-        assert_eq!(app.state.comic.reading_mode, ComicReadingMode::Continuous);
-        assert_eq!(app.state.comic_reading_mode, ComicReadingMode::Continuous);
+        assert_eq!(
+            app.state.config.ui.comic_reading_mode,
+            ComicReadingMode::Continuous
+        );
+        assert_eq!(
+            app.state.config.ui.comic_reading_mode,
+            ComicReadingMode::Continuous
+        );
 
         let _ = handle_comic_message(&mut app, ComicMsg::ToggleReadingMode);
-        assert_eq!(app.state.comic.reading_mode, ComicReadingMode::SinglePage);
-        assert_eq!(app.state.comic_reading_mode, ComicReadingMode::SinglePage);
+        assert_eq!(
+            app.state.config.ui.comic_reading_mode,
+            ComicReadingMode::SinglePage
+        );
+        assert_eq!(
+            app.state.config.ui.comic_reading_mode,
+            ComicReadingMode::SinglePage
+        );
 
         let _ = handle_comic_message(&mut app, ComicMsg::ToggleReadingMode);
-        assert_eq!(app.state.comic.reading_mode, ComicReadingMode::Continuous);
-        assert_eq!(app.state.comic_reading_mode, ComicReadingMode::Continuous);
+        assert_eq!(
+            app.state.config.ui.comic_reading_mode,
+            ComicReadingMode::Continuous
+        );
+        assert_eq!(
+            app.state.config.ui.comic_reading_mode,
+            ComicReadingMode::Continuous
+        );
         let expected_y = app.state.comic.page_y_offset(2);
         assert!((app.state.comic.scroll_offset - expected_y).abs() < 0.01);
     }

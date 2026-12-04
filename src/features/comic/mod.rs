@@ -32,7 +32,6 @@ pub fn populate_state(
 
     let page_count = pages.len();
     state.comic = ComicState::new(file_path, pages, metadata, first_page_handle);
-    state.comic.reading_mode = state.comic_reading_mode;
     if state.current_window_size.width > 1.0 {
         state.comic.viewport_width = state.current_window_size.width;
     }

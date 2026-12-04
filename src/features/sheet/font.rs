@@ -137,7 +137,7 @@ pub fn rescale_spreadsheet_font(app: &mut KglanceApp, new_size: f32) -> Option<T
     }
     app.state.font_size = new_size;
 
-    let _ = app.save_current_config();
+    app.commit_config_change("spreadsheet font updated");
 
     app.state
         .toasts

@@ -10,7 +10,7 @@ fn test_global_menu_toggle_smooth_scroll_applied_to_controllers() {
     let mut app = test_app(None);
 
     // Step 1: Initialize app with smooth scroll explicitly disabled
-    app.state.scroll_config.smooth_scroll_enabled = false;
+    app.state.config.scroll.smooth_scroll_enabled = false;
     app.state.apply_scroll_controllers();
 
     // Verify initial state: all controllers have smooth_enabled == false
@@ -28,7 +28,7 @@ fn test_global_menu_toggle_smooth_scroll_applied_to_controllers() {
 
     // Verify config was mutated to true
     assert!(
-        app.state.scroll_config.smooth_scroll_enabled,
+        app.state.config.scroll.smooth_scroll_enabled,
         "scroll_config.smooth_scroll_enabled should be true after toggle"
     );
 
@@ -99,20 +99,20 @@ fn test_settings_toggle_smooth_scroll_and_wrap_safe_without_menu_handle() {
 
     // Settings message dispatch with menu_handle == None must succeed gracefully
     let _ = handle_settings_message(&mut app, SettingsMsg::SmoothScrollChanged(false));
-    assert!(!app.state.scroll_config.smooth_scroll_enabled);
+    assert!(!app.state.config.scroll.smooth_scroll_enabled);
     assert!(!app.state.markdown.scroll_controller.smooth_enabled);
 
     let _ = handle_settings_message(&mut app, SettingsMsg::SmoothScrollChanged(true));
-    assert!(app.state.scroll_config.smooth_scroll_enabled);
+    assert!(app.state.config.scroll.smooth_scroll_enabled);
     assert!(app.state.markdown.scroll_controller.smooth_enabled);
 
     let _ = handle_settings_message(&mut app, SettingsMsg::WordWrapChanged(true));
-    assert!(app.state.word_wrap);
-    assert!(app.state.text.wrap);
+    assert!(app.state.config.ui.word_wrap);
+    assert!(app.state.config.ui.word_wrap);
 
     let _ = handle_settings_message(&mut app, SettingsMsg::WordWrapChanged(false));
-    assert!(!app.state.word_wrap);
-    assert!(!app.state.text.wrap);
+    assert!(!app.state.config.ui.word_wrap);
+    assert!(!app.state.config.ui.word_wrap);
 }
 
 #[test]
@@ -203,12 +203,12 @@ fn test_alt_z_toggles_word_wrap() {
         line_numbers: "1".to_string(),
         language: "text".to_string(),
     });
-    assert!(!app.state.word_wrap);
+    assert!(!app.state.config.ui.word_wrap);
     let key = iced::keyboard::Key::Character("z".into());
     let _ = app.handle_key_pressed(key.clone(), iced::keyboard::Modifiers::ALT);
-    assert!(app.state.word_wrap);
+    assert!(app.state.config.ui.word_wrap);
     let _ = app.handle_key_pressed(key, iced::keyboard::Modifiers::ALT);
-    assert!(!app.state.word_wrap);
+    assert!(!app.state.config.ui.word_wrap);
 }
 
 #[test]
@@ -337,49 +337,49 @@ fn test_theme_toggle_flips_dark_and_light() {
 
     // Initial theme is Dark
     app.state.app_theme = crate::ui::theme::AppTheme::Dark;
-    app.state.theme_setting = "dark".to_string();
+    app.state.config.ui.theme = Some("dark".to_string());
     assert!(app.state.app_theme.is_dark());
 
     // Toggle -> Light
     let _ = crate::app::update::misc::handle_theme_toggled(&mut app);
     assert_eq!(app.state.app_theme, crate::ui::theme::AppTheme::Light);
     assert!(!app.state.app_theme.is_dark());
-    assert_eq!(app.state.theme_setting, "light");
+    assert_eq!(app.state.config.ui.theme.as_deref(), Some("light"));
 
     // Toggle -> Dark
     let _ = crate::app::update::misc::handle_theme_toggled(&mut app);
     assert_eq!(app.state.app_theme, crate::ui::theme::AppTheme::Dark);
     assert!(app.state.app_theme.is_dark());
-    assert_eq!(app.state.theme_setting, "dark");
+    assert_eq!(app.state.config.ui.theme.as_deref(), Some("dark"));
 
     // From another dark theme (e.g. ProperDark) -> toggles to Light
     app.state.app_theme = crate::ui::theme::AppTheme::ProperDark;
-    app.state.theme_setting = "proper-dark".to_string();
+    app.state.config.ui.theme = Some("proper-dark".to_string());
     assert!(app.state.app_theme.is_dark());
 
     let _ = crate::app::update::misc::handle_theme_toggled(&mut app);
     assert_eq!(app.state.app_theme, crate::ui::theme::AppTheme::Light);
     assert!(!app.state.app_theme.is_dark());
-    assert_eq!(app.state.theme_setting, "light");
+    assert_eq!(app.state.config.ui.theme.as_deref(), Some("light"));
 }
 
 #[test]
 fn test_global_menu_view_toggles_selection_menu_and_remember_size() {
     let mut app = test_app(None);
 
-    let initial_sel = app.state.selection_menu_config.enabled;
+    let initial_sel = app.state.config.selection_menu.enabled;
     let _ = handle_global_menu_msg(
         &mut app,
         GlobalMenuMsg::ActionTriggered("toggle.selection_menu".to_string()),
     );
-    assert_eq!(app.state.selection_menu_config.enabled, !initial_sel);
+    assert_eq!(app.state.config.selection_menu.enabled, !initial_sel);
 
-    assert!(!app.state.remember_window_size);
+    assert!(!app.state.config.ui.remember_window_size);
     let _ = handle_global_menu_msg(
         &mut app,
         GlobalMenuMsg::ActionTriggered("toggle.remember_size".to_string()),
     );
-    assert!(app.state.remember_window_size);
+    assert!(app.state.config.ui.remember_window_size);
 }
 
 #[test]
@@ -387,12 +387,12 @@ fn test_global_menu_epub_actions() {
     let mut app = test_app(None);
 
     // 1. Toggle override font
-    assert!(!app.state.epub_override_book_font);
+    assert!(!app.state.config.ui.epub_override_book_font);
     let _ = handle_global_menu_msg(
         &mut app,
         GlobalMenuMsg::ActionTriggered("epub.toggle_override_font".to_string()),
     );
-    assert!(app.state.epub_override_book_font);
+    assert!(app.state.config.ui.epub_override_book_font);
 
     // 2. Reading mode
     let _ = handle_global_menu_msg(
@@ -400,7 +400,7 @@ fn test_global_menu_epub_actions() {
         GlobalMenuMsg::ActionTriggered("epub.reading_mode.continuous".to_string()),
     );
     assert_eq!(
-        app.state.epub_reading_mode,
+        app.state.config.ui.epub_reading_mode,
         crate::core::config::EpubReadingMode::Continuous
     );
 
@@ -409,7 +409,7 @@ fn test_global_menu_epub_actions() {
         GlobalMenuMsg::ActionTriggered("epub.reading_mode.single".to_string()),
     );
     assert_eq!(
-        app.state.epub_reading_mode,
+        app.state.config.ui.epub_reading_mode,
         crate::core::config::EpubReadingMode::SingleChapter
     );
 
@@ -419,7 +419,7 @@ fn test_global_menu_epub_actions() {
         GlobalMenuMsg::ActionTriggered("epub.ruby_mode.tooltip".to_string()),
     );
     assert_eq!(
-        app.state.ruby_display_mode,
+        app.state.config.ui.ruby_display_mode,
         crate::core::config::RubyDisplayMode::Tooltip
     );
 
@@ -428,7 +428,7 @@ fn test_global_menu_epub_actions() {
         GlobalMenuMsg::ActionTriggered("epub.ruby_mode.hidden".to_string()),
     );
     assert_eq!(
-        app.state.ruby_display_mode,
+        app.state.config.ui.ruby_display_mode,
         crate::core::config::RubyDisplayMode::Hidden
     );
 }
@@ -530,7 +530,7 @@ fn test_global_menu_zoom_actions() {
         &mut app,
         GlobalMenuMsg::ActionTriggered("zoom.reset".to_string()),
     );
-    assert_eq!(app.state.font_size, app.state.default_font_size);
+    assert_eq!(app.state.font_size, app.state.config.ui.font_size);
 }
 
 #[test]
@@ -595,7 +595,7 @@ fn test_word_wrap_sync_between_view_and_context_menu() {
 
     // 1. Toggle via text feature handler (Ctrl+W)
     let _ = crate::features::text::update::handle_toggle_word_wrap(&mut app);
-    assert!(app.state.word_wrap);
+    assert!(app.state.config.ui.word_wrap);
     assert_eq!(
         get_item_state(&handle, crate::dbus::global_menu::ID_VIEW_WORD_WRAP),
         Some(dbus_global_menu::ToggleState::On)
@@ -610,7 +610,7 @@ fn test_word_wrap_sync_between_view_and_context_menu() {
 
     // 2. Toggle via SettingsMsg::WordWrapChanged (e.g. from Preferences UI or DBus)
     let _ = handle_settings_message(&mut app, SettingsMsg::WordWrapChanged(false));
-    assert!(!app.state.word_wrap);
+    assert!(!app.state.config.ui.word_wrap);
     assert_eq!(
         get_item_state(&handle, crate::dbus::global_menu::ID_VIEW_WORD_WRAP),
         Some(dbus_global_menu::ToggleState::Off)
@@ -727,8 +727,8 @@ fn test_global_menu_epub_uses_active_reading_mode_not_global_default() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     });
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
-    app.state.epub.reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
 
     let _ = crate::app::update::update(&mut app, crate::app::messages::Message::None);
 
@@ -849,8 +849,8 @@ fn test_global_menu_window_attached_resyncs_after_detach_restore() {
 
     // Simulate daemon detach + state change + template_root restore on re-attach
     handle.set_empty();
-    app.state.word_wrap = true;
-    app.state.theme_setting = "dracula".to_string();
+    app.state.config.ui.word_wrap = true;
+    app.state.config.ui.theme = Some("dracula".to_string());
     app.state.app_theme = crate::ui::theme::color::AppTheme::Dracula;
     let stale_root = crate::dbus::global_menu::build_root_menu(
         &crate::core::config::AppConfig::default(),
@@ -892,7 +892,7 @@ fn test_global_menu_theme_set_action_syncs_state_and_menu() {
     );
 
     assert_eq!(app.state.app_theme, crate::ui::theme::color::AppTheme::Nord);
-    assert_eq!(app.state.theme_setting, "nord");
+    assert_eq!(app.state.config.ui.theme.as_deref(), Some("nord"));
 
     let nord_idx = crate::dbus::global_menu::THEME_ITEMS
         .iter()
@@ -910,6 +910,56 @@ fn test_global_menu_theme_set_action_syncs_state_and_menu() {
     );
     assert_eq!(
         find_menu_item(&handle, crate::dbus::global_menu::ID_THEME_BASE + dark_idx)
+            .unwrap()
+            .toggle_state,
+        dbus_global_menu::ToggleState::Off
+    );
+}
+
+#[test]
+fn test_settings_theme_changed_syncs_global_menu() {
+    let mut app = test_app(None);
+    let handle = attach_test_menu_handle(&mut app);
+
+    let _ = handle_settings_message(&mut app, SettingsMsg::ThemeChanged("nord".to_string()));
+
+    let nord_idx = crate::dbus::global_menu::THEME_ITEMS
+        .iter()
+        .position(|(_, k)| *k == "nord")
+        .unwrap() as i32;
+    assert_eq!(
+        find_menu_item(&handle, crate::dbus::global_menu::ID_THEME_BASE + nord_idx)
+            .unwrap()
+            .toggle_state,
+        dbus_global_menu::ToggleState::On
+    );
+}
+
+#[test]
+fn test_settings_reset_to_defaults_syncs_global_menu() {
+    let mut app = test_app(None);
+    let handle = attach_test_menu_handle(&mut app);
+
+    // Mutate settings away from defaults and sync
+    let _ = handle_settings_message(&mut app, SettingsMsg::ThemeChanged("nord".to_string()));
+    let _ = handle_settings_message(&mut app, SettingsMsg::WordWrapChanged(false));
+
+    let nord_idx = crate::dbus::global_menu::THEME_ITEMS
+        .iter()
+        .position(|(_, k)| *k == "nord")
+        .unwrap() as i32;
+    assert_eq!(
+        find_menu_item(&handle, crate::dbus::global_menu::ID_THEME_BASE + nord_idx)
+            .unwrap()
+            .toggle_state,
+        dbus_global_menu::ToggleState::On
+    );
+
+    // Reset to defaults
+    let _ = handle_settings_message(&mut app, SettingsMsg::ResetToDefaults);
+
+    assert_eq!(
+        find_menu_item(&handle, crate::dbus::global_menu::ID_THEME_BASE + nord_idx)
             .unwrap()
             .toggle_state,
         dbus_global_menu::ToggleState::Off

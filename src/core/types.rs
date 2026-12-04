@@ -130,23 +130,14 @@ pub struct KglanceState {
     pub grid_search_visible: bool,
     pub grid_search_query: String,
 
+    pub config: crate::core::config::AppConfig,
     pub font_size: f32,
-    pub default_font_size: f32,
-    pub font_family: Option<String>,
-    pub font_family_mono: Option<String>,
-    pub epub_font_family: Option<String>,
-    pub epub_override_book_font: bool,
-    pub epub_reading_mode: crate::core::config::EpubReadingMode,
-    pub comic_reading_mode: crate::core::config::ComicReadingMode,
-    pub ruby_display_mode: crate::core::config::RubyDisplayMode,
-    pub max_text_width: Option<f32>,
 
     pub window_default_size: Size,
     pub window_min_size: Size,
 
     pub app_theme: crate::ui::theme::AppTheme,
-    pub theme_setting: String,
-    /// Themes used while `theme_setting` is `"auto"`.
+    /// Themes used while `config.ui.theme` is `"auto"`.
     pub theme_light: crate::ui::theme::AppTheme,
     pub theme_dark: crate::ui::theme::AppTheme,
     /// Last known system colour scheme.
@@ -154,11 +145,7 @@ pub struct KglanceState {
 
     pub toasts: Vec<ToastInfo>,
     pub next_toast_id: u64,
-    pub mermaid_renderer: crate::core::config::MermaidRenderer,
     pub prefer_mermaid_cli: bool,
-    pub word_wrap: bool,
-    pub json_tree_view: bool,
-    pub remember_window_size: bool,
     /// Last window size, loaded from and saved to `window.json`.
     pub remembered_window_size: Option<Size>,
     /// `remembered_window_size` changed and is not yet written to disk.
@@ -171,15 +158,10 @@ pub struct KglanceState {
     pub read_positions_dirty: bool,
     pub last_navigated_at: Option<Instant>,
     pub is_rapid_navigating: bool,
-    pub cache_config: crate::core::config::CacheConfig,
     pub settings_tab: SettingTab,
-    pub scroll_config: crate::core::config::ScrollConfigOptions,
-    pub selection_menu_config: crate::core::selection_action::SelectionMenuConfig,
     pub selection_menu: crate::core::selection_action::SelectionMenuState,
     pub last_cursor_position: Option<iced::Point>,
     pub action_editor: Option<crate::core::selection_action::CustomActionEditorState>,
-    pub trash_config: crate::core::config::TrashConfig,
-    pub keybinding_config: crate::core::config::KeybindingConfig,
     pub trash_history: crate::core::trash::TrashHistory,
     pub show_trash_confirm_dialog: bool,
     pub recently_trashed: std::collections::HashSet<String>,
@@ -237,30 +219,17 @@ impl Default for KglanceState {
             grid_viewport_width: 0.0,
             grid_search_visible: false,
             grid_search_query: String::new(),
+            config: crate::core::config::AppConfig::default(),
             font_size: 14.0,
-            default_font_size: 14.0,
-            font_family: None,
-            font_family_mono: None,
-            epub_font_family: None,
-            epub_override_book_font: false,
-            epub_reading_mode: crate::core::config::EpubReadingMode::default(),
-            comic_reading_mode: crate::core::config::ComicReadingMode::default(),
-            ruby_display_mode: crate::core::config::RubyDisplayMode::default(),
-            max_text_width: None,
             window_default_size: Size::new(1024.0, 768.0),
             window_min_size: Size::new(800.0, 600.0),
             app_theme: crate::ui::theme::AppTheme::Dark,
-            theme_setting: "dark".to_string(),
             theme_light: crate::ui::theme::AppTheme::Light,
             theme_dark: crate::ui::theme::AppTheme::Dark,
             system_dark: true,
             toasts: Vec::new(),
             next_toast_id: 0,
-            mermaid_renderer: crate::core::config::MermaidRenderer::default(),
             prefer_mermaid_cli: false,
-            word_wrap: false,
-            json_tree_view: false,
-            remember_window_size: false,
             remembered_window_size: None,
             window_size_dirty: false,
             window_size_save_gen: 0,
@@ -268,15 +237,10 @@ impl Default for KglanceState {
 
             read_positions: crate::core::ReadPositions::default(),
             read_positions_dirty: false,
-            cache_config: crate::core::config::CacheConfig::default(),
             settings_tab: SettingTab::default(),
-            scroll_config: crate::core::config::ScrollConfigOptions::default(),
-            selection_menu_config: crate::core::selection_action::SelectionMenuConfig::default(),
             selection_menu: crate::core::selection_action::SelectionMenuState::default(),
             last_cursor_position: None,
             action_editor: None,
-            trash_config: crate::core::config::TrashConfig::default(),
-            keybinding_config: crate::core::config::KeybindingConfig::default(),
             trash_history: crate::core::trash::TrashHistory::default(),
             show_trash_confirm_dialog: false,
             recently_trashed: std::collections::HashSet::new(),
@@ -288,8 +252,9 @@ impl Default for KglanceState {
 impl KglanceState {
     /// The concrete theme for the current setting and system colour scheme.
     pub fn resolve_app_theme(&self) -> crate::ui::theme::AppTheme {
+        let theme_setting = crate::core::config::ConfigManager::get_theme_setting(&self.config);
         crate::core::config::ConfigManager::resolve_active_theme(
-            &self.theme_setting,
+            &theme_setting,
             self.theme_light,
             self.theme_dark,
             self.system_dark,
@@ -297,7 +262,8 @@ impl KglanceState {
     }
 
     pub fn is_auto_theme(&self) -> bool {
-        crate::core::config::is_auto_theme(&self.theme_setting)
+        let theme_setting = crate::core::config::ConfigManager::get_theme_setting(&self.config);
+        crate::core::config::is_auto_theme(&theme_setting)
     }
 
     pub fn for_each_text_state_mut(&mut self, mut f: impl FnMut(&mut TextState)) {
@@ -400,14 +366,19 @@ impl KglanceState {
 
     /// Markdown reading width limit; falls back to the Modern reading column.
     pub fn markdown_max_text_width(&self) -> Option<f32> {
-        self.max_text_width
+        self.config
+            .ui
+            .max_text_width
             .or(Some(crate::ui::theme::modern::READER_MAX_WIDTH))
     }
 
     /// Size for a newly opened window: the remembered size when that feature
     /// is on and a size was saved, otherwise the configured default.
     pub fn open_window_size(&self) -> Size {
-        match (self.remember_window_size, self.remembered_window_size) {
+        match (
+            self.config.ui.remember_window_size,
+            self.remembered_window_size,
+        ) {
             (true, Some(size)) => size,
             (true, None) | (false, _) => self.window_default_size,
         }
@@ -424,7 +395,7 @@ impl KglanceState {
 
     pub fn epub_content_width(&self) -> f32 {
         crate::features::markdown::effective_content_width(
-            self.max_text_width,
+            self.config.ui.max_text_width,
             self.window_width,
             self.epub.sidebar_visible,
             self.epub.sidebar_width,
@@ -432,12 +403,12 @@ impl KglanceState {
     }
 
     pub fn apply_scroll_config(&mut self, config: &crate::core::config::ScrollConfigOptions) {
-        self.scroll_config = config.clone();
+        self.config.scroll = config.clone();
         self.apply_scroll_controllers();
     }
 
     pub fn apply_scroll_controllers(&mut self) {
-        let config = &self.scroll_config;
+        let config = &self.config.scroll;
         self.markdown.scroll_controller.apply_config(config);
         self.markdown.smooth_scroll.apply_config(config);
         self.pdf.scroll_controller.apply_config(config);
@@ -474,11 +445,9 @@ mod tests {
         use crate::ui::theme::modern::READER_MAX_WIDTH;
 
         let width = |max_text_width| {
-            KglanceState {
-                max_text_width,
-                ..Default::default()
-            }
-            .markdown_max_text_width()
+            let mut state = KglanceState::default();
+            state.config.ui.max_text_width = max_text_width;
+            state.markdown_max_text_width()
         };
         assert_eq!(
             [width(None), width(Some(900.0))],

@@ -97,19 +97,19 @@ pub fn populate_state(state: &mut KglanceState, sheets: &[SheetInfo], active_she
     state
         .spreadsheet
         .scroll_controller
-        .apply_config(&state.scroll_config);
+        .apply_config(&state.config.scroll);
     state
         .spreadsheet
         .scroll_controller_x
-        .apply_config(&state.scroll_config);
+        .apply_config(&state.config.scroll);
     state
         .spreadsheet
         .smooth_scroll
-        .apply_config(&state.scroll_config);
+        .apply_config(&state.config.scroll);
     state
         .spreadsheet
         .smooth_scroll_x
-        .apply_config(&state.scroll_config);
+        .apply_config(&state.config.scroll);
 
     state.file_type_text = "Spreadsheet".to_string();
 }

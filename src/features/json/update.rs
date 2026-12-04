@@ -4,9 +4,9 @@ use iced::Task;
 use iced::widget::operation;
 
 pub fn handle_toggle_mode(app: &mut KglanceApp) -> Task<Message> {
-    app.state.json.tree_mode = !app.state.json.tree_mode;
+    app.state.config.ui.json_tree_view = !app.state.config.ui.json_tree_view;
 
-    if !app.state.json.tree_mode {
+    if !app.state.config.ui.json_tree_view {
         let content = if app.state.json.raw_pretty {
             app.state.json.pretty_content.clone()
         } else {
@@ -23,7 +23,7 @@ pub fn handle_toggle_mode(app: &mut KglanceApp) -> Task<Message> {
             content,
             "json",
             app.state.font_size,
-            app.state.word_wrap,
+            app.state.config.ui.word_wrap,
             app.state.app_theme,
             win_w,
         );
@@ -31,12 +31,12 @@ pub fn handle_toggle_mode(app: &mut KglanceApp) -> Task<Message> {
             .json
             .raw_text
             .scroll_controller
-            .apply_config(&app.state.scroll_config);
+            .apply_config(&app.state.config.scroll);
         app.state
             .json
             .raw_text
             .smooth_scroll
-            .apply_config(&app.state.scroll_config);
+            .apply_config(&app.state.config.scroll);
     }
 
     app.sync_global_menu_context();
@@ -253,7 +253,7 @@ pub fn handle_raw_scrolled(
         text_state.total_content_height = total_h;
     }
     if vw > 0.0 && (vw - text_state.display_map.viewport_width).abs() > 20.0 {
-        let wrap_mode = if app.state.word_wrap {
+        let wrap_mode = if app.state.config.ui.word_wrap {
             crate::features::text::WrapMode::Word
         } else {
             crate::features::text::WrapMode::None
@@ -308,9 +308,10 @@ pub fn handle_raw_wheel_scrolled(
 }
 
 pub fn handle_search_toggle(app: &mut KglanceApp) -> Task<Message> {
+    let tree_mode = app.state.config.ui.json_tree_view;
     let s = &mut app.state.json;
     s.search_visible = !s.search_visible;
-    let y = if s.tree_mode {
+    let y = if tree_mode {
         s.scroll_y
     } else {
         s.raw_text.scroll_y
@@ -423,7 +424,7 @@ pub fn handle_search_closed(app: &mut KglanceApp) -> Task<Message> {
     app.state.json.search_matches.clear();
     app.state.json.search_match_index = 0;
     app.state.json.search_info.clear();
-    let y = if app.state.json.tree_mode {
+    let y = if app.state.config.ui.json_tree_view {
         app.state.json.scroll_y
     } else {
         app.state.json.raw_text.scroll_y
@@ -556,7 +557,7 @@ pub fn handle_toggle_format(app: &mut KglanceApp) -> Task<Message> {
         content,
         "json",
         app.state.font_size,
-        app.state.word_wrap,
+        app.state.config.ui.word_wrap,
         app.state.app_theme,
         win_w,
     );
@@ -580,14 +581,14 @@ pub fn rescale_json_font(app: &mut KglanceApp, new_size: f32) -> Option<Task<Mes
     }
     app.state.font_size = new_size;
 
-    let _ = app.save_current_config();
+    app.commit_config_change("json view updated");
 
     app.state
         .toasts
         .retain(|t| !t.message.starts_with("Font Size:"));
     let toast = app.show_toast(format!("Font Size: {:.0}px", new_size));
 
-    let scroll_task = if app.state.json.tree_mode {
+    let scroll_task = if app.state.config.ui.json_tree_view {
         let old_row_h = crate::features::json::view::tree::json_row_height(old_size);
         let new_row_h = crate::features::json::view::tree::json_row_height(new_size);
         let node_index = if old_row_h > 0.0 {
@@ -607,7 +608,7 @@ pub fn rescale_json_font(app: &mut KglanceApp, new_size: f32) -> Option<Task<Mes
     } else {
         let win_w = app.state.current_window_size.width;
         let theme = app.state.app_theme;
-        let word_wrap = app.state.word_wrap;
+        let word_wrap = app.state.config.ui.word_wrap;
         let new_scroll_y = crate::features::text::rescale_text_geometry(
             &mut app.state.json.raw_text,
             old_size,

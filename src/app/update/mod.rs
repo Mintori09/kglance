@@ -49,7 +49,7 @@ fn sync_virtual_windows(app: &mut KglanceApp) {
     }
 
     if let Some(crate::core::PreviewData::Epub { images, .. }) = &app.current_content
-        && app.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous
+        && app.state.config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous
     {
         let window = app.state.epub.markdown_state.virtual_window.clone();
         if window.end > window.start && window.end <= app.state.epub.continuous_blocks.len() {
@@ -1015,7 +1015,7 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 crate::features::text::update::handle_smooth_scroll_tick(app, now)
             }
             Some(crate::core::PreviewData::Json { .. }) => {
-                if !app.state.json.tree_mode {
+                if !app.state.config.ui.json_tree_view {
                     let theme = app.state.app_theme;
                     let (task, finished) =
                         crate::features::text::update::advance_text_state_smooth_scroll(

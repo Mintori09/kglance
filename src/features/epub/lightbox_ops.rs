@@ -111,7 +111,7 @@ fn collect_all_epub_image_paths(app: &KglanceApp) -> Vec<String> {
     let mut paths = Vec::new();
 
     // From active continuous blocks or all chapters
-    if app.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous {
+    if app.state.config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous {
         paths = crate::features::epub::parser::extract_images_from_blocks(
             &app.state.epub.continuous_blocks,
         );

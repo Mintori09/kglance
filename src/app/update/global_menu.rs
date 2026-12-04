@@ -45,22 +45,27 @@ fn handle_action_triggered(app: &mut KglanceApp, action: &str) -> Task<Message> 
 
         // View actions
         "settings.open" => app.update(NavigationMsg::ToggleSettingsClicked.into()),
-        "toggle.word_wrap" => app.update(SettingsMsg::WordWrapChanged(!app.state.word_wrap).into()),
+        "toggle.word_wrap" => {
+            app.update(SettingsMsg::WordWrapChanged(!app.state.config.ui.word_wrap).into())
+        }
         "toggle.smooth_scroll" => app.update(
-            SettingsMsg::SmoothScrollChanged(!app.state.scroll_config.smooth_scroll_enabled).into(),
+            SettingsMsg::SmoothScrollChanged(!app.state.config.scroll.smooth_scroll_enabled).into(),
         ),
         "toggle.selection_menu" => app.update(
-            SettingsMsg::SelectionMenuToggled(!app.state.selection_menu_config.enabled).into(),
+            SettingsMsg::SelectionMenuToggled(!app.state.config.selection_menu.enabled).into(),
         ),
-        "toggle.remember_size" => app
-            .update(SettingsMsg::RememberWindowSizeChanged(!app.state.remember_window_size).into()),
+        "toggle.remember_size" => app.update(
+            SettingsMsg::RememberWindowSizeChanged(!app.state.config.ui.remember_window_size)
+                .into(),
+        ),
 
         // EPUB actions
         "epub.prev_chapter" => app.scroll_page(-0.85),
         "epub.next_chapter" => app.scroll_page(0.85),
         "epub.toggle_toc" => app.update(crate::app::messages::EpubMsg::SidebarToggled.into()),
         "epub.toggle_override_font" => app.update(
-            SettingsMsg::EpubOverrideBookFontToggled(!app.state.epub_override_book_font).into(),
+            SettingsMsg::EpubOverrideBookFontToggled(!app.state.config.ui.epub_override_book_font)
+                .into(),
         ),
         "epub.reading_mode.continuous" => app.update(
             SettingsMsg::EpubReadingModeChanged(crate::core::config::EpubReadingMode::Continuous)

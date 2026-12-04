@@ -77,7 +77,7 @@ fn prepare_json_state(depth: usize, items: usize, expansion: ExpansionMode) -> K
     JsonParser::assign_parent_indices(&mut nodes);
 
     let mut state = KglanceState::default();
-    state.json.tree_mode = true;
+    state.config.ui.json_tree_view = true;
 
     populate_json_state(&mut state, &nodes, &pretty, has_err);
 
@@ -199,7 +199,7 @@ fn bench_json_populate_state(c: &mut Criterion) {
             |b, &(nodes, pretty, has_err)| {
                 b.iter(|| {
                     let mut state = KglanceState::default();
-                    state.json.tree_mode = true;
+                    state.config.ui.json_tree_view = true;
 
                     populate_json_state(
                         &mut state,
@@ -219,7 +219,7 @@ fn bench_json_populate_state(c: &mut Criterion) {
             |b, &(nodes, pretty, has_err)| {
                 b.iter(|| {
                     let mut state = KglanceState::default();
-                    state.json.tree_mode = false;
+                    state.config.ui.json_tree_view = false;
 
                     populate_json_state(
                         &mut state,
@@ -484,6 +484,7 @@ fn bench_view_json(c: &mut Criterion) {
                             None,
                             Some("monospace"),
                             false,
+                            true,
                         ))
                     })
                 },
@@ -530,6 +531,7 @@ fn bench_json_search(c: &mut Criterion) {
                             None,
                             Some("monospace"),
                             false,
+                            true,
                         ))
                     })
                 },

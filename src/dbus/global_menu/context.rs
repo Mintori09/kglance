@@ -92,16 +92,16 @@ pub struct ContextMenuOptions {
 impl ContextMenuOptions {
     pub fn from_state(state: &KglanceState) -> Self {
         Self {
-            epub_override_book_font: state.epub_override_book_font,
-            epub_reading_mode: state.epub.reading_mode,
-            ruby_display_mode: state.ruby_display_mode,
+            epub_override_book_font: state.config.ui.epub_override_book_font,
+            epub_reading_mode: state.config.ui.epub_reading_mode,
+            ruby_display_mode: state.config.ui.ruby_display_mode,
 
-            json_tree_mode: state.json.tree_mode,
+            json_tree_mode: state.config.ui.json_tree_view,
 
-            prefer_mermaid_cli: state.mermaid_renderer
+            prefer_mermaid_cli: state.config.ui.mermaid_renderer
                 == crate::core::config::MermaidRenderer::MermaidCli,
 
-            word_wrap: state.word_wrap,
+            word_wrap: state.config.ui.word_wrap,
 
             typst_show_source: state.typst.show_source,
 

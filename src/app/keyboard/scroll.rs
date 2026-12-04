@@ -87,7 +87,7 @@ impl KglanceApp {
                     && (matches!(self.current_content, Some(PreviewData::Spreadsheet { .. }))
                         || matches!(self.current_content, Some(PreviewData::Text { .. }))
                         || (matches!(self.current_content, Some(PreviewData::Json { .. }))
-                            && !self.state.json.tree_mode)) =>
+                            && !self.state.config.ui.json_tree_view)) =>
             {
                 Some(self.scroll_horizontal_by(-SCROLL_LINE_AMOUNT * 1.5))
             }
@@ -96,7 +96,7 @@ impl KglanceApp {
                     && (matches!(self.current_content, Some(PreviewData::Spreadsheet { .. }))
                         || matches!(self.current_content, Some(PreviewData::Text { .. }))
                         || (matches!(self.current_content, Some(PreviewData::Json { .. }))
-                            && !self.state.json.tree_mode)) =>
+                            && !self.state.config.ui.json_tree_view)) =>
             {
                 Some(self.scroll_horizontal_by(SCROLL_LINE_AMOUNT * 1.5))
             }
@@ -179,7 +179,7 @@ impl KglanceApp {
                 }
             }
             Some(PreviewData::Json { .. }) => {
-                if !self.state.json.tree_mode {
+                if !self.state.config.ui.json_tree_view {
                     let state = &mut self.state.json.raw_text;
                     Some(ActiveScrollTarget {
                         smooth_scroll: &mut state.smooth_scroll,
@@ -230,7 +230,7 @@ impl KglanceApp {
                 }
             }
             Some(PreviewData::Json { .. }) => {
-                if !self.state.json.tree_mode {
+                if !self.state.config.ui.json_tree_view {
                     Some(self.state.json.raw_text.scroll_y)
                 } else {
                     Some(self.state.json.scroll_y)
@@ -251,14 +251,16 @@ impl KglanceApp {
 
     pub(crate) fn active_scroll_id(&self) -> &'static str {
         match self.current_content {
-            Some(PreviewData::Json { .. }) if !self.state.json.tree_mode => "json_raw_scroll",
+            Some(PreviewData::Json { .. }) if !self.state.config.ui.json_tree_view => {
+                "json_raw_scroll"
+            }
             Some(PreviewData::Typst { .. })
                 if self.state.typst.show_source || self.state.typst.error.is_some() =>
             {
                 "typst_source_scroll"
             }
             Some(PreviewData::Comic { .. }) => {
-                if self.state.comic.reading_mode.is_continuous() {
+                if self.state.config.ui.comic_reading_mode.is_continuous() {
                     crate::features::comic::types::COMIC_CONTINUOUS_SCROLL_ID
                 } else {
                     crate::features::comic::types::COMIC_SINGLE_SCROLL_ID
@@ -453,7 +455,8 @@ impl KglanceApp {
                 return operation::snap_to(scroll_id, RelativeOffset { x: 0.0, y: 0.0 });
             }
             if matches!(self.current_content, Some(PreviewData::Epub { .. }))
-                && self.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous
+                && self.state.config.ui.epub_reading_mode
+                    == crate::core::config::EpubReadingMode::Continuous
             {
                 self.state.epub.active_chapter = 0;
             }
@@ -499,7 +502,8 @@ impl KglanceApp {
                 return operation::snap_to(scroll_id, RelativeOffset { x: 0.0, y: 1.0 });
             }
             if matches!(self.current_content, Some(PreviewData::Epub { .. }))
-                && self.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous
+                && self.state.config.ui.epub_reading_mode
+                    == crate::core::config::EpubReadingMode::Continuous
             {
                 self.state.epub.active_chapter = self.state.epub.chapters.len().saturating_sub(1);
             }
@@ -627,7 +631,7 @@ impl KglanceApp {
 
     fn is_json_tree_nav_available(&self) -> bool {
         matches!(self.current_content, Some(PreviewData::Json { .. }))
-            && self.state.json.tree_mode
+            && self.state.config.ui.json_tree_view
             && !self.state.json.search_visible
     }
 

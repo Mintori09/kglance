@@ -29,7 +29,7 @@ pub fn populate_state(
         source.to_string(),
         "typ",
         state.font_size,
-        state.word_wrap,
+        state.config.ui.word_wrap,
         state.app_theme,
         win_w,
     );

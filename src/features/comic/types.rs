@@ -64,7 +64,6 @@ pub struct ComicState {
     pub total_pages: usize,
     pub pages: Vec<ComicPageInfo>,
     pub metadata: ComicMetadata,
-    pub reading_mode: ComicReadingMode,
     pub fit_mode: ComicFitMode,
     pub current_image: Option<iced::widget::image::Handle>,
     pub is_loading_page: bool,
@@ -99,7 +98,6 @@ impl ComicState {
             total_pages,
             pages,
             metadata,
-            reading_mode: ComicReadingMode::default(),
             fit_mode: ComicFitMode::FitBoth,
             current_image: first_page_handle,
             is_loading_page: false,
@@ -203,11 +201,6 @@ impl ComicState {
         self.fit_mode = self.fit_mode.next();
     }
 
-    pub fn toggle_reading_mode(&mut self) -> ComicReadingMode {
-        self.reading_mode = self.reading_mode.toggle();
-        self.reading_mode
-    }
-
     pub fn effective_zoom_scale(&self) -> f32 {
         if self.zoom_scale > 0.0 {
             self.zoom_scale.clamp(MIN_COMIC_ZOOM, MAX_COMIC_ZOOM)
@@ -302,12 +295,11 @@ mod tests {
 
     #[test]
     fn test_reading_mode_toggle() {
-        let mut state = make_state(3);
-        assert_eq!(state.reading_mode, ComicReadingMode::Continuous);
-        assert_eq!(state.toggle_reading_mode(), ComicReadingMode::SinglePage);
-        assert!(!state.reading_mode.is_continuous());
-        assert_eq!(state.toggle_reading_mode(), ComicReadingMode::Continuous);
-        assert!(state.reading_mode.is_continuous());
+        let mode = ComicReadingMode::Continuous;
+        assert_eq!(mode.toggle(), ComicReadingMode::SinglePage);
+        assert!(!mode.toggle().is_continuous());
+        assert_eq!(mode.toggle().toggle(), ComicReadingMode::Continuous);
+        assert!(mode.toggle().toggle().is_continuous());
     }
 
     #[test]

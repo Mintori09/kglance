@@ -47,10 +47,10 @@ fn test_remember_window_size_changed() {
     let mut app = test_app(None);
     app.state.current_window_size = Size::new(1366.0, 768.0);
     app.state.window_default_size = Size::new(1024.0, 768.0);
-    assert!(!app.state.remember_window_size);
+    assert!(!app.state.config.ui.remember_window_size);
 
     let _ = handle_settings_message(&mut app, SettingsMsg::RememberWindowSizeChanged(true));
-    assert!(app.state.remember_window_size);
+    assert!(app.state.config.ui.remember_window_size);
     assert_eq!(
         app.state.remembered_window_size,
         Some(Size::new(1366.0, 768.0))
@@ -60,7 +60,7 @@ fn test_remember_window_size_changed() {
     assert_eq!(app.current_config().ui.default_width, 1024);
 
     let _ = handle_settings_message(&mut app, SettingsMsg::RememberWindowSizeChanged(false));
-    assert!(!app.state.remember_window_size);
+    assert!(!app.state.config.ui.remember_window_size);
     assert!(!app.current_config().ui.remember_window_size);
 }
 
@@ -101,8 +101,14 @@ fn test_epub_reading_mode_changed() {
         &mut app,
         SettingsMsg::EpubReadingModeChanged(EpubReadingMode::Continuous),
     );
-    assert_eq!(app.state.epub_reading_mode, EpubReadingMode::Continuous);
-    assert_eq!(app.state.epub.reading_mode, EpubReadingMode::Continuous);
+    assert_eq!(
+        app.state.config.ui.epub_reading_mode,
+        EpubReadingMode::Continuous
+    );
+    assert_eq!(
+        app.state.config.ui.epub_reading_mode,
+        EpubReadingMode::Continuous
+    );
 }
 
 #[test]
@@ -135,7 +141,7 @@ fn test_epub_reading_mode_changed_with_active_content() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     }));
-    app.state.epub_reading_mode = EpubReadingMode::SingleChapter;
+    app.state.config.ui.epub_reading_mode = EpubReadingMode::SingleChapter;
     crate::features::epub::state::populate_state(
         &mut app.state,
         "Test Book",
@@ -146,8 +152,17 @@ fn test_epub_reading_mode_changed_with_active_content() {
     );
 
     // Initial SingleChapter mode: active_blocks returns chapter 0 blocks
-    assert_eq!(app.state.epub.reading_mode, EpubReadingMode::SingleChapter);
-    assert_eq!(app.state.epub.active_blocks().len(), 1);
+    assert_eq!(
+        app.state.config.ui.epub_reading_mode,
+        EpubReadingMode::SingleChapter
+    );
+    assert_eq!(
+        app.state
+            .epub
+            .active_blocks(app.state.config.ui.epub_reading_mode)
+            .len(),
+        1
+    );
     assert_eq!(app.state.epub.markdown_state.block_y_offsets.len(), 1);
     assert!(app.state.epub.continuous_blocks.is_empty());
 
@@ -158,10 +173,16 @@ fn test_epub_reading_mode_changed_with_active_content() {
     );
 
     // Content should now be continuous with blocks generated
-    assert_eq!(app.state.epub.reading_mode, EpubReadingMode::Continuous);
+    assert_eq!(
+        app.state.config.ui.epub_reading_mode,
+        EpubReadingMode::Continuous
+    );
     assert!(!app.state.epub.continuous_blocks.is_empty());
     assert_eq!(
-        app.state.epub.active_blocks().len(),
+        app.state
+            .epub
+            .active_blocks(app.state.config.ui.epub_reading_mode)
+            .len(),
         app.state.epub.continuous_blocks.len()
     );
     assert_eq!(
@@ -175,27 +196,45 @@ fn test_epub_reading_mode_changed_with_active_content() {
         SettingsMsg::EpubReadingModeChanged(EpubReadingMode::SingleChapter),
     );
 
-    assert_eq!(app.state.epub.reading_mode, EpubReadingMode::SingleChapter);
-    assert_eq!(app.state.epub.active_blocks().len(), 1);
+    assert_eq!(
+        app.state.config.ui.epub_reading_mode,
+        EpubReadingMode::SingleChapter
+    );
+    assert_eq!(
+        app.state
+            .epub
+            .active_blocks(app.state.config.ui.epub_reading_mode)
+            .len(),
+        1
+    );
     assert_eq!(app.state.epub.markdown_state.block_y_offsets.len(), 1);
 }
 
 #[test]
 fn test_ruby_display_mode_changed() {
     let mut app = test_app(None);
-    assert_eq!(app.state.ruby_display_mode, RubyDisplayMode::Stacked);
+    assert_eq!(
+        app.state.config.ui.ruby_display_mode,
+        RubyDisplayMode::Stacked
+    );
 
     let _ = handle_settings_message(
         &mut app,
         SettingsMsg::RubyDisplayModeChanged(RubyDisplayMode::Tooltip),
     );
-    assert_eq!(app.state.ruby_display_mode, RubyDisplayMode::Tooltip);
+    assert_eq!(
+        app.state.config.ui.ruby_display_mode,
+        RubyDisplayMode::Tooltip
+    );
 
     let _ = handle_settings_message(
         &mut app,
         SettingsMsg::RubyDisplayModeChanged(RubyDisplayMode::Parentheses),
     );
-    assert_eq!(app.state.ruby_display_mode, RubyDisplayMode::Parentheses);
+    assert_eq!(
+        app.state.config.ui.ruby_display_mode,
+        RubyDisplayMode::Parentheses
+    );
 }
 
 #[test]
@@ -204,14 +243,14 @@ fn test_prefer_mermaid_cli_changed() {
     let _ = handle_settings_message(&mut app, SettingsMsg::PreferMermaidCliChanged(true));
     assert!(app.state.prefer_mermaid_cli);
     assert_eq!(
-        app.state.mermaid_renderer,
+        app.state.config.ui.mermaid_renderer,
         crate::core::config::MermaidRenderer::MermaidCli
     );
 
     let _ = handle_settings_message(&mut app, SettingsMsg::PreferMermaidCliChanged(false));
     assert!(!app.state.prefer_mermaid_cli);
     assert_eq!(
-        app.state.mermaid_renderer,
+        app.state.config.ui.mermaid_renderer,
         crate::core::config::MermaidRenderer::Mmdr
     );
 }
@@ -224,7 +263,7 @@ fn test_mermaid_renderer_changed() {
         SettingsMsg::MermaidRendererChanged(crate::core::config::MermaidRenderer::Pele),
     );
     assert_eq!(
-        app.state.mermaid_renderer,
+        app.state.config.ui.mermaid_renderer,
         crate::core::config::MermaidRenderer::Pele
     );
     assert!(!app.state.prefer_mermaid_cli);
@@ -234,7 +273,7 @@ fn test_mermaid_renderer_changed() {
         SettingsMsg::MermaidRendererChanged(crate::core::config::MermaidRenderer::MermaidCli),
     );
     assert_eq!(
-        app.state.mermaid_renderer,
+        app.state.config.ui.mermaid_renderer,
         crate::core::config::MermaidRenderer::MermaidCli
     );
     assert!(app.state.prefer_mermaid_cli);
@@ -244,23 +283,23 @@ fn test_mermaid_renderer_changed() {
 fn test_cache_limits_changed() {
     let mut app = test_app(None);
     let _ = handle_settings_message(&mut app, SettingsMsg::MaxMemoryMbChanged(1024));
-    assert_eq!(app.state.cache_config.max_memory_mb, 1024);
+    assert_eq!(app.state.config.cache.max_memory_mb, 1024);
 
     let _ = handle_settings_message(&mut app, SettingsMsg::MaxDiskCacheMbChanged(2048));
-    assert_eq!(app.state.cache_config.max_disk_cache_mb, 2048);
+    assert_eq!(app.state.config.cache.max_disk_cache_mb, 2048);
 }
 
 #[test]
 fn test_smooth_scroll_physics_changed() {
     let mut app = test_app(None);
     let _ = handle_settings_message(&mut app, SettingsMsg::SmoothScrollChanged(false));
-    assert!(!app.state.scroll_config.smooth_scroll_enabled);
+    assert!(!app.state.config.scroll.smooth_scroll_enabled);
 
     let _ = handle_settings_message(&mut app, SettingsMsg::ScrollFrictionChanged(3.2));
-    assert!((app.state.scroll_config.friction - 3.2).abs() < f32::EPSILON);
+    assert!((app.state.config.scroll.friction - 3.2).abs() < f32::EPSILON);
 
     let _ = handle_settings_message(&mut app, SettingsMsg::ScrollSpringStiffnessChanged(250.0));
-    assert!((app.state.scroll_config.spring_stiffness - 250.0).abs() < f32::EPSILON);
+    assert!((app.state.config.scroll.spring_stiffness - 250.0).abs() < f32::EPSILON);
 }
 
 #[test]
@@ -269,29 +308,44 @@ fn test_reset_to_defaults() {
     // Alter settings
     app.state.font_size = 28.0;
     app.state.prefer_mermaid_cli = true;
-    app.state.cache_config.max_memory_mb = 1024;
-    app.state.scroll_config.smooth_scroll_enabled = false;
-    app.state.comic_reading_mode = crate::core::config::ComicReadingMode::SinglePage;
-    app.state.comic.reading_mode = crate::core::config::ComicReadingMode::SinglePage;
+    app.state.config.cache.max_memory_mb = 1024;
+    app.state.config.scroll.smooth_scroll_enabled = false;
+    app.state.config.ui.comic_reading_mode = crate::core::config::ComicReadingMode::SinglePage;
+    app.state.config.ui.comic_reading_mode = crate::core::config::ComicReadingMode::SinglePage;
 
     let _ = handle_settings_message(&mut app, SettingsMsg::ResetToDefaults);
 
     let defaults = crate::core::config::AppConfig::default();
     assert_eq!(app.state.font_size, defaults.ui.font_size);
-    assert_eq!(app.state.mermaid_renderer, defaults.ui.mermaid_renderer);
+    assert_eq!(
+        app.state.config.ui.mermaid_renderer,
+        defaults.ui.mermaid_renderer
+    );
     assert_eq!(
         app.state.prefer_mermaid_cli,
         defaults.ui.mermaid_renderer == crate::core::config::MermaidRenderer::MermaidCli
     );
-    assert_eq!(app.state.epub.reading_mode, defaults.ui.epub_reading_mode);
-    assert_eq!(app.state.comic_reading_mode, defaults.ui.comic_reading_mode);
-    assert_eq!(app.state.comic.reading_mode, defaults.ui.comic_reading_mode);
-    assert_eq!(app.state.json.tree_mode, defaults.ui.json_tree_view);
-    assert_eq!(app.state.cache_config, defaults.cache);
-    assert_eq!(app.state.scroll_config, defaults.scroll);
-    assert_eq!(app.state.selection_menu_config, defaults.selection_menu);
-    assert_eq!(app.state.trash_config, defaults.trash);
-    assert_eq!(app.state.keybinding_config, defaults.keybindings);
+    assert_eq!(
+        app.state.config.ui.epub_reading_mode,
+        defaults.ui.epub_reading_mode
+    );
+    assert_eq!(
+        app.state.config.ui.comic_reading_mode,
+        defaults.ui.comic_reading_mode
+    );
+    assert_eq!(
+        app.state.config.ui.comic_reading_mode,
+        defaults.ui.comic_reading_mode
+    );
+    assert_eq!(
+        app.state.config.ui.json_tree_view,
+        defaults.ui.json_tree_view
+    );
+    assert_eq!(app.state.config.cache, defaults.cache);
+    assert_eq!(app.state.config.scroll, defaults.scroll);
+    assert_eq!(app.state.config.selection_menu, defaults.selection_menu);
+    assert_eq!(app.state.config.trash, defaults.trash);
+    assert_eq!(app.state.config.keybindings, defaults.keybindings);
 }
 
 #[test]
@@ -322,12 +376,15 @@ fn test_font_family_selected_updates_epub_layout_when_no_custom_epub_font() {
         &std::collections::HashMap::new(),
     );
 
-    app.state.epub_font_family = None;
+    app.state.config.ui.epub_font_family = None;
     let _ = handle_settings_message(
         &mut app,
         SettingsMsg::FontFamilySelected("Noto Sans".to_string()),
     );
-    assert_eq!(app.state.font_family, Some("Noto Sans".to_string()));
+    assert_eq!(
+        app.state.config.ui.font_family,
+        Some("Noto Sans".to_string())
+    );
     assert!(!app.state.epub.markdown_state.block_y_offsets.is_empty());
 }
 
@@ -359,9 +416,9 @@ fn test_epub_override_book_font_toggled_updates_state_and_layout() {
         &std::collections::HashMap::new(),
     );
 
-    assert!(!app.state.epub_override_book_font);
+    assert!(!app.state.config.ui.epub_override_book_font);
     let _ = handle_settings_message(&mut app, SettingsMsg::EpubOverrideBookFontToggled(true));
-    assert!(app.state.epub_override_book_font);
+    assert!(app.state.config.ui.epub_override_book_font);
     assert!(!app.state.epub.markdown_state.block_y_offsets.is_empty());
 }
 
@@ -370,8 +427,8 @@ fn test_reset_to_defaults_updates_existing_read_positions() {
     let mut app = test_app(None);
     let path_str = "/fake/book.epub";
     app.state.file_name = path_str.to_string();
-    app.state.epub_reading_mode = EpubReadingMode::Continuous;
-    app.state.epub.reading_mode = EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = EpubReadingMode::Continuous;
     app.state.read_positions.insert(
         path_str.to_string(),
         crate::core::ReadPosition {
@@ -383,7 +440,10 @@ fn test_reset_to_defaults_updates_existing_read_positions() {
 
     let _ = handle_settings_message(&mut app, SettingsMsg::ResetToDefaults);
     let defaults = crate::core::config::AppConfig::default();
-    assert_eq!(app.state.epub_reading_mode, defaults.ui.epub_reading_mode);
+    assert_eq!(
+        app.state.config.ui.epub_reading_mode,
+        defaults.ui.epub_reading_mode
+    );
     assert_eq!(
         app.state
             .read_positions
@@ -396,19 +456,19 @@ fn test_reset_to_defaults_updates_existing_read_positions() {
 #[test]
 fn test_selection_menu_toggled() {
     let mut app = test_app(None);
-    assert!(app.state.selection_menu_config.enabled);
+    assert!(app.state.config.selection_menu.enabled);
 
     let _ = handle_settings_message(&mut app, SettingsMsg::SelectionMenuToggled(false));
-    assert!(!app.state.selection_menu_config.enabled);
+    assert!(!app.state.config.selection_menu.enabled);
 
     let _ = handle_settings_message(&mut app, SettingsMsg::SelectionMenuToggled(true));
-    assert!(app.state.selection_menu_config.enabled);
+    assert!(app.state.config.selection_menu.enabled);
 }
 
 #[test]
 fn test_custom_action_editor_workflow() {
     let mut app = test_app(None);
-    app.state.selection_menu_config.custom_actions.clear();
+    app.state.config.selection_menu.custom_actions.clear();
 
     // 1. Open Add
     let _ = handle_settings_message(
@@ -445,8 +505,8 @@ fn test_custom_action_editor_workflow() {
         SettingsMsg::CustomAction(CustomActionEditorMsg::Save),
     );
     assert!(app.state.action_editor.is_none());
-    assert_eq!(app.state.selection_menu_config.custom_actions.len(), 1);
-    let action = &app.state.selection_menu_config.custom_actions[0];
+    assert_eq!(app.state.config.selection_menu.custom_actions.len(), 1);
+    let action = &app.state.config.selection_menu.custom_actions[0];
     assert_eq!(action.name, "Translate");
     assert_eq!(action.command, "trans -b :vi");
     assert!(action.enabled);
@@ -461,7 +521,7 @@ fn test_custom_action_editor_workflow() {
             enabled: false,
         }),
     );
-    assert!(!app.state.selection_menu_config.custom_actions[0].enabled);
+    assert!(!app.state.config.selection_menu.custom_actions[0].enabled);
 
     // 5. Open Edit
     let _ = handle_settings_message(
@@ -485,7 +545,7 @@ fn test_custom_action_editor_workflow() {
         SettingsMsg::CustomAction(CustomActionEditorMsg::Save),
     );
     assert_eq!(
-        app.state.selection_menu_config.custom_actions[0].name,
+        app.state.config.selection_menu.custom_actions[0].name,
         "Translate VI"
     );
 
@@ -494,13 +554,13 @@ fn test_custom_action_editor_workflow() {
         &mut app,
         SettingsMsg::CustomAction(CustomActionEditorMsg::Delete(0)),
     );
-    assert!(app.state.selection_menu_config.custom_actions.is_empty());
+    assert!(app.state.config.selection_menu.custom_actions.is_empty());
 }
 
 #[test]
 fn test_custom_actions_persisted_when_changing_other_settings() {
     let mut app = test_app(None);
-    app.state.selection_menu_config.custom_actions =
+    app.state.config.selection_menu.custom_actions =
         vec![crate::core::selection_action::CustomAction {
             name: "Translate".to_string(),
             command: "trans -b :vi".to_string(),
@@ -512,17 +572,17 @@ fn test_custom_actions_persisted_when_changing_other_settings() {
 
     // Change font size
     let _ = handle_settings_message(&mut app, SettingsMsg::FontSizeChanged(18.0));
-    assert_eq!(app.state.selection_menu_config.custom_actions.len(), 1);
+    assert_eq!(app.state.config.selection_menu.custom_actions.len(), 1);
     assert_eq!(app.current_config().selection_menu.custom_actions.len(), 1);
 
     // Change word wrap
     let _ = handle_settings_message(&mut app, SettingsMsg::WordWrapChanged(true));
-    assert_eq!(app.state.selection_menu_config.custom_actions.len(), 1);
+    assert_eq!(app.state.config.selection_menu.custom_actions.len(), 1);
     assert_eq!(app.current_config().selection_menu.custom_actions.len(), 1);
 
     // Change theme
     let _ = handle_settings_message(&mut app, SettingsMsg::ThemeChanged("light".to_string()));
-    assert_eq!(app.state.selection_menu_config.custom_actions.len(), 1);
+    assert_eq!(app.state.config.selection_menu.custom_actions.len(), 1);
     assert_eq!(app.current_config().selection_menu.custom_actions.len(), 1);
 }
 
@@ -531,15 +591,15 @@ fn test_reset_to_defaults_clears_fonts_and_preserves_combo_options() {
     let mut app = test_app(None);
     let fonts = vec!["Inter".to_string(), "JetBrains Mono".to_string()];
     app.state.font_combos.populate(&fonts);
-    app.state.font_family = Some("Inter".to_string());
-    app.state.font_family_mono = Some("JetBrains Mono".to_string());
-    app.state.epub_font_family = Some("Inter".to_string());
+    app.state.config.ui.font_family = Some("Inter".to_string());
+    app.state.config.ui.font_family_mono = Some("JetBrains Mono".to_string());
+    app.state.config.ui.epub_font_family = Some("Inter".to_string());
 
     let _ = handle_settings_message(&mut app, SettingsMsg::ResetToDefaults);
 
-    assert_eq!(app.state.font_family, None);
-    assert_eq!(app.state.font_family_mono, None);
-    assert_eq!(app.state.epub_font_family, None);
+    assert_eq!(app.state.config.ui.font_family, None);
+    assert_eq!(app.state.config.ui.font_family_mono, None);
+    assert_eq!(app.state.config.ui.epub_font_family, None);
     assert_eq!(app.state.font_combos.main.options(), fonts.as_slice());
     assert_eq!(app.state.font_combos.mono.options(), fonts.as_slice());
     assert_eq!(app.state.font_combos.epub.options(), fonts.as_slice());

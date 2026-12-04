@@ -7,7 +7,7 @@ use crate::core::selection_action::{SelectionMenuState, execute_custom_action};
 pub fn handle_selection_menu_msg(app: &mut KglanceApp, msg: SelectionMenuMsg) -> Task<Message> {
     match msg {
         SelectionMenuMsg::Show { pos, text } => {
-            if app.state.selection_menu_config.enabled && !text.trim().is_empty() {
+            if app.state.config.selection_menu.enabled && !text.trim().is_empty() {
                 app.state.selection_menu = SelectionMenuState::Toolbar {
                     pos,
                     selected_text: text,

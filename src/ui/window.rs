@@ -18,7 +18,7 @@ fn toasts<'a>(state: &'a KglanceState) -> Element<'a, Message> {
         return Element::from(container(text("")).padding(0));
     }
 
-    let main_font = crate::ui::theme::font::get_main_font(state.font_family.as_deref());
+    let main_font = crate::ui::theme::font::get_main_font(state.config.ui.font_family.as_deref());
 
     let items: Vec<Element<'a, Message>> = state
         .toasts
@@ -116,7 +116,7 @@ pub fn view_window_with_options<'a>(
             &state.file_tree,
             std::path::Path::new(&state.file_name),
             state.app_theme,
-            state.font_family.as_deref(),
+            state.config.ui.font_family.as_deref(),
         );
         let drag = crate::ui::components::sidebar::drag_handle(
             state.file_tree.sidebar_resizing,
@@ -174,27 +174,27 @@ pub fn view_window_with_options<'a>(
 
     if show_settings_modal {
         let ui_config = crate::core::config::UiConfig {
-            theme: Some(state.theme_setting.clone()),
+            theme: state.config.ui.theme.clone(),
             theme_light: state.theme_light.name().to_string(),
             theme_dark: state.theme_dark.name().to_string(),
             font_size: state.font_size,
-            font_family: state.font_family.clone(),
-            font_family_mono: state.font_family_mono.clone(),
-            epub_font_family: state.epub_font_family.clone(),
-            epub_override_book_font: state.epub_override_book_font,
-            epub_reading_mode: state.epub_reading_mode,
-            comic_reading_mode: state.comic_reading_mode,
-            ruby_display_mode: state.ruby_display_mode,
-            max_text_width: state.max_text_width,
+            font_family: state.config.ui.font_family.clone(),
+            font_family_mono: state.config.ui.font_family_mono.clone(),
+            epub_font_family: state.config.ui.epub_font_family.clone(),
+            epub_override_book_font: state.config.ui.epub_override_book_font,
+            epub_reading_mode: state.config.ui.epub_reading_mode,
+            comic_reading_mode: state.config.ui.comic_reading_mode,
+            ruby_display_mode: state.config.ui.ruby_display_mode,
+            max_text_width: state.config.ui.max_text_width,
             default_width: state.window_default_size.width as u32,
             default_height: state.window_default_size.height as u32,
             min_width: state.window_min_size.width as u32,
             min_height: state.window_min_size.height as u32,
-            mermaid_renderer: state.mermaid_renderer,
+            mermaid_renderer: state.config.ui.mermaid_renderer,
             prefer_mermaid_cli: None,
-            word_wrap: state.word_wrap,
-            json_tree_view: state.json_tree_view,
-            remember_window_size: state.remember_window_size,
+            word_wrap: state.config.ui.word_wrap,
+            json_tree_view: state.config.ui.json_tree_view,
+            remember_window_size: state.config.ui.remember_window_size,
         };
 
         let theme = iced::Theme::from(state.app_theme);
@@ -203,12 +203,12 @@ pub fn view_window_with_options<'a>(
             crate::ui::views::setting_page::SettingsPageContext {
                 theme: &theme,
                 config: &ui_config,
-                cache_config: &state.cache_config,
-                scroll_config: &state.scroll_config,
-                selection_menu_config: &state.selection_menu_config,
+                cache_config: &state.config.cache,
+                scroll_config: &state.config.scroll,
+                selection_menu_config: &state.config.selection_menu,
                 action_editor: state.action_editor.as_ref(),
-                trash_config: &state.trash_config,
-                keybinding_config: &state.keybinding_config,
+                trash_config: &state.config.trash,
+                keybinding_config: &state.config.keybindings,
                 active_tab: state.settings_tab,
                 font_combos: &state.font_combos,
             },
@@ -235,7 +235,8 @@ pub fn view_window_with_options<'a>(
     }
 
     if state.show_trash_confirm_dialog {
-        let main_font = crate::ui::theme::font::get_main_font(state.font_family.as_deref());
+        let main_font =
+            crate::ui::theme::font::get_main_font(state.config.ui.font_family.as_deref());
         let file_name = std::path::Path::new(&state.file_name)
             .file_name()
             .map(|f| f.to_string_lossy())

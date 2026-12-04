@@ -59,10 +59,10 @@ pub struct ViewMenuOptions {
 impl ViewMenuOptions {
     pub fn from_state(state: &KglanceState) -> Self {
         Self {
-            word_wrap: state.word_wrap,
-            smooth_scroll_enabled: state.scroll_config.smooth_scroll_enabled,
-            selection_menu_enabled: state.selection_menu_config.enabled,
-            remember_window_size: state.remember_window_size,
+            word_wrap: state.config.ui.word_wrap,
+            smooth_scroll_enabled: state.config.scroll.smooth_scroll_enabled,
+            selection_menu_enabled: state.config.selection_menu.enabled,
+            remember_window_size: state.config.ui.remember_window_size,
             is_auto_theme: state.is_auto_theme(),
             active_theme: state.app_theme,
         }

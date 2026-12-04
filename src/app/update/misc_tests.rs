@@ -113,7 +113,7 @@ fn test_update_current_window_size_respects_remember_window_size() {
     app.state.window_width = 800.0;
     app.state.window_height = 600.0;
     app.state.window_default_size = iced::Size::new(800.0, 600.0);
-    app.state.remember_window_size = false;
+    app.state.config.ui.remember_window_size = false;
 
     let _ = update_current_window_size(&mut app, 1200.0, 900.0);
     assert_eq!(app.state.window_width, 1200.0);
@@ -121,7 +121,7 @@ fn test_update_current_window_size_respects_remember_window_size() {
     assert_eq!(app.state.remembered_window_size, None);
     assert!(!app.state.window_size_dirty);
 
-    app.state.remember_window_size = true;
+    app.state.config.ui.remember_window_size = true;
     let _ = update_current_window_size(&mut app, 1400.0, 1000.0);
     assert_eq!(app.state.window_width, 1400.0);
     assert_eq!(app.state.window_height, 1000.0);
@@ -151,7 +151,7 @@ fn test_stale_window_size_save_is_ignored() {
     let mut app = test_app(None);
     app.state.window_width = 800.0;
     app.state.window_height = 600.0;
-    app.state.remember_window_size = true;
+    app.state.config.ui.remember_window_size = true;
 
     let _ = update_current_window_size(&mut app, 1000.0, 700.0);
     let stale_generation = app.state.window_size_save_gen;
@@ -205,7 +205,7 @@ fn test_handle_open_link_epub_toc_chapter_jump() {
     });
     app.state.epub.chapters = vec![ch0, ch1];
     app.state.epub.active_chapter = 0;
-    app.state.epub.reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
     app.state.epub.chapter_block_offsets = vec![0, 1];
     app.state.epub.chapter_target_offsets = vec![0, 1];
     app.state.epub.markdown_state.block_y_offsets = vec![0.0, 500.0];
@@ -246,8 +246,8 @@ fn test_handle_epub_sidebar_resized_preserves_position() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     }));
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
-    app.state.max_text_width = None;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
+    app.state.config.ui.max_text_width = None;
     app.state.window_width = 1000.0;
     app.state.epub.sidebar_visible = true;
     app.state.epub.sidebar_width = 200.0;

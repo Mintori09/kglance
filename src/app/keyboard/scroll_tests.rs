@@ -662,7 +662,7 @@ fn test_pdf_wheel_scrolled_when_smooth_scroll_disabled() {
     app.state.pdf.viewport_height = 800.0;
     app.state.pdf.total_content_height = 8000.0;
     app.state.pdf.scroll_y = 150.0;
-    app.state.scroll_config.smooth_scroll_enabled = false;
+    app.state.config.scroll.smooth_scroll_enabled = false;
     app.state.apply_scroll_controllers();
 
     // Scroll down 1 notch (step = -( -1.0 ) * 120.0 = 120.0) -> scroll_y: 150.0 -> 270.0
@@ -1055,7 +1055,7 @@ fn test_json_tree_navigation_auto_scrolls_into_view_and_raw_hl_works() {
     app.state.json.expanded.insert(0);
     app.state.json.expanded.insert(1);
     app.state.json.nodes = nodes.clone();
-    app.state.json.tree_mode = true;
+    app.state.config.ui.json_tree_view = true;
     app.state.json.viewport_height = 100.0; // small viewport (~4 rows)
     app.state.json.total_content_height = 2000.0;
     app.state.json.scroll_y = 0.0;
@@ -1097,7 +1097,7 @@ fn test_json_tree_navigation_auto_scrolls_into_view_and_raw_hl_works() {
         pretty: json_content.to_string(),
         has_parse_error: false,
     }));
-    raw_app.state.json.tree_mode = false;
+    raw_app.state.config.ui.json_tree_view = false;
     raw_app.state.json.raw_text.viewport_height = 200.0;
     raw_app.state.json.raw_text.total_content_height = 2000.0;
     raw_app.state.json.raw_text.scroll_y = 100.0;
@@ -1129,11 +1129,11 @@ fn test_active_scroll_id_and_zero_viewport_height_fallback() {
     }));
 
     // 1. Raw mode: active_scroll_id must be "json_raw_scroll"
-    app.state.json.tree_mode = false;
+    app.state.config.ui.json_tree_view = false;
     assert_eq!(app.active_scroll_id(), "json_raw_scroll");
 
     // 2. Tree mode: active_scroll_id must be "content_scroll"
-    app.state.json.tree_mode = true;
+    app.state.config.ui.json_tree_view = true;
     assert_eq!(app.active_scroll_id(), "content_scroll");
 
     // 3. Typst source mode: active_scroll_id must be "typst_source_scroll"
@@ -1159,7 +1159,7 @@ fn test_active_scroll_id_and_zero_viewport_height_fallback() {
         pretty: "{}".to_string(),
         has_parse_error: false,
     });
-    app.state.json.tree_mode = false;
+    app.state.config.ui.json_tree_view = false;
     app.state.json.raw_text.viewport_height = 0.0;
     app.state.json.raw_text.total_content_height = 3000.0;
     app.state.json.raw_text.scroll_y = 0.0;

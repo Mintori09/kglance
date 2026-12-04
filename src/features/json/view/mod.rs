@@ -34,11 +34,19 @@ pub fn view_json<'a>(
     font_family: Option<&str>,
     font_family_mono: Option<&str>,
     word_wrap: bool,
+    tree_mode: bool,
 ) -> Element<'a, Message> {
-    let header = build_header(state, theme, font_family);
-    let search_bar = build_search_bar(state);
-    let breadcrumbs = build_breadcrumbs(state, theme, font_size);
-    let content = build_content(state, theme, font_size, font_family_mono, word_wrap);
+    let header = build_header(state, theme, font_family, tree_mode);
+    let search_bar = build_search_bar(state, tree_mode);
+    let breadcrumbs = build_breadcrumbs(state, theme, font_size, tree_mode);
+    let content = build_content(
+        state,
+        theme,
+        font_size,
+        font_family_mono,
+        word_wrap,
+        tree_mode,
+    );
 
     let mut layout = Vec::new();
     layout.push(header);
@@ -60,6 +68,7 @@ fn build_header<'a>(
     state: &'a JsonState,
     theme: AppTheme,
     font_family: Option<&str>,
+    tree_mode: bool,
 ) -> Element<'a, Message> {
     let main_font = crate::ui::theme::font::get_main_font(font_family);
     let status_text = if state.has_parse_error {
@@ -77,14 +86,14 @@ fn build_header<'a>(
         Space::new().width(Length::Fill).into(),
     ];
 
-    if state.tree_mode {
+    if tree_mode {
         header_items.push(build_expand_button());
         header_items.push(build_collapse_button());
     } else {
         header_items.push(build_format_button(state.raw_pretty));
     }
 
-    header_items.push(build_mode_toggle_button(state.tree_mode, font_family));
+    header_items.push(build_mode_toggle_button(tree_mode, font_family));
 
     let header_padding = Padding {
         left: spacing::S,
@@ -164,8 +173,8 @@ fn build_format_button<'a>(is_pretty: bool) -> Element<'a, Message> {
     .into()
 }
 
-fn build_search_bar<'a>(state: &'a JsonState) -> Option<Element<'a, Message>> {
-    if !state.search_visible || !state.tree_mode {
+fn build_search_bar<'a>(state: &'a JsonState, tree_mode: bool) -> Option<Element<'a, Message>> {
+    if !state.search_visible || !tree_mode {
         return None;
     }
 
@@ -186,8 +195,9 @@ fn build_breadcrumbs<'a>(
     state: &'a JsonState,
     theme: AppTheme,
     font_size: f32,
+    tree_mode: bool,
 ) -> Option<Element<'a, Message>> {
-    if state.tree_mode {
+    if tree_mode {
         render_breadcrumbs(state, theme, font_size)
     } else {
         None
@@ -200,8 +210,9 @@ fn build_content<'a>(
     font_size: f32,
     font_family_mono: Option<&str>,
     word_wrap: bool,
+    tree_mode: bool,
 ) -> Element<'a, Message> {
-    if state.tree_mode {
+    if tree_mode {
         let view_content = render_tree(state, theme, font_size, font_family_mono);
         scroll_pane(CONTENT_SCROLL_ID, view_content)
             .container_padding(CONTENT_CONTAINER_PADDING)

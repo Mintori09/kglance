@@ -90,8 +90,8 @@ fn ctrl_c_copies_epub_continuous_mode() {
         "Hello World chapter 1",
         "Second chapter content",
     ])));
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
-    app.state.epub.reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
     // Re-populate continuous blocks so they exist in state
     let (blocks, offsets) =
         crate::features::epub::state::build_continuous_blocks(&app.state.epub.chapters);
@@ -189,13 +189,13 @@ fn ctrl_w_toggles_word_wrap() {
         line_numbers: "1".to_string(),
         language: "plaintext".to_string(),
     }));
-    let initial_wrap = app.state.word_wrap;
+    let initial_wrap = app.state.config.ui.word_wrap;
     let key = iced::keyboard::Key::Character("w".into());
     let modifiers = iced::keyboard::Modifiers::CTRL;
 
     let task = app.handle_ctrl_shortcuts(&key, modifiers);
     assert!(task.is_some());
-    assert_eq!(app.state.word_wrap, !initial_wrap);
+    assert_eq!(app.state.config.ui.word_wrap, !initial_wrap);
 }
 
 #[test]
@@ -207,7 +207,7 @@ fn ctrl_w_toggles_word_wrap_json_raw_preserves_highlight() {
         pretty: json_str,
         has_parse_error: false,
     }));
-    app.state.json.tree_mode = false;
+    app.state.config.ui.json_tree_view = false;
     assert_eq!(app.state.json.raw_text.cached_tokens.len(), 4);
     assert!(!app.state.json.raw_text.cached_tokens[1].is_empty());
 
@@ -218,13 +218,13 @@ fn ctrl_w_toggles_word_wrap_json_raw_preserves_highlight() {
     // Verify tokens still present and wrap updated
     assert_eq!(app.state.json.raw_text.cached_tokens.len(), 4);
     assert!(!app.state.json.raw_text.cached_tokens[1].is_empty());
-    assert!(app.state.json.raw_text.wrap);
+    assert!(app.state.config.ui.word_wrap);
 
     // Toggle back to non-wrap
     let _ = app.handle_ctrl_shortcuts(&key, modifiers);
     assert_eq!(app.state.json.raw_text.cached_tokens.len(), 4);
     assert!(!app.state.json.raw_text.cached_tokens[1].is_empty());
-    assert!(!app.state.json.raw_text.wrap);
+    assert!(!app.state.config.ui.word_wrap);
 }
 
 #[test]
@@ -274,6 +274,7 @@ fn ctrl_plus_preserves_scroll_position_for_text_and_json() {
         has_parse_error: false,
     }));
     json_app.state.font_size = 14.0;
+    json_app.state.config.ui.json_tree_view = false;
     json_app.state.json.scroll_y = 280.0;
     json_app.state.json.raw_text.scroll_y = 280.0;
 
@@ -290,7 +291,7 @@ fn ctrl_plus_preserves_scroll_position_for_text_and_json() {
         has_parse_error: false,
     }));
     json_tree_app.state.font_size = 14.0;
-    json_tree_app.state.json.tree_mode = true;
+    json_tree_app.state.config.ui.json_tree_view = true;
     json_tree_app.state.json.scroll_y = 220.0;
 
     let task = json_tree_app.handle_ctrl_shortcuts(&plus_key, modifiers);
@@ -357,8 +358,8 @@ fn wrap_toggle_recalculates_toc_line_numbers_and_symbol_positions() {
     app.state.text.viewport_height = 200.0;
 
     // 1. Initial state (word_wrap enabled)
-    app.state.word_wrap = true;
-    app.state.text.wrap = true;
+    app.state.config.ui.word_wrap = true;
+    app.state.config.ui.word_wrap = true;
     app.state.text.display_map.update_geometry(
         &app.state.text.document,
         300.0,
@@ -380,8 +381,8 @@ fn wrap_toggle_recalculates_toc_line_numbers_and_symbol_positions() {
     let w_key = iced::keyboard::Key::Character("w".into());
     let modifiers = iced::keyboard::Modifiers::CTRL;
     let _ = app.handle_ctrl_shortcuts(&w_key, modifiers);
-    assert!(!app.state.word_wrap);
-    assert!(!app.state.text.wrap);
+    assert!(!app.state.config.ui.word_wrap);
+    assert!(!app.state.config.ui.word_wrap);
 
     let unwrapped_line_2_y = app.state.text.display_map.get_line_y(1);
     // With wrap off, line 2 Y is exactly 1 * line_height
@@ -575,7 +576,7 @@ fn test_ctrl_t_toggles_theme_and_syncs_setting() {
     // Calling handle_theme_toggled directly updates app_theme and theme_setting
     let _ = crate::app::update::misc::handle_theme_toggled(&mut app);
     assert_eq!(app.state.app_theme, crate::ui::theme::AppTheme::Light);
-    assert_eq!(app.state.theme_setting, "light");
+    assert_eq!(app.state.config.ui.theme.as_deref(), Some("light"));
 }
 
 #[test]
@@ -698,7 +699,7 @@ fn ctrl_plus_minus_resizes_spreadsheet_font_size() {
     let zero_key = iced::keyboard::Key::Character("0".into());
     let task = app.handle_ctrl_shortcuts(&zero_key, modifiers);
     assert!(task.is_some());
-    assert_eq!(app.state.font_size, app.state.default_font_size);
+    assert_eq!(app.state.font_size, app.state.config.ui.font_size);
 
     // Ctrl + Mouse Wheel
     app.ctrl_held = true;
@@ -823,24 +824,27 @@ fn ctrl_plus_minus_resizes_notebook_font_and_page_width() {
     app.state.font_size = initial_font_size + 5.0;
     let task = app.handle_ctrl_shortcuts(&zero_key, iced::keyboard::Modifiers::CTRL);
     assert!(task.is_some());
-    assert_eq!(app.state.font_size, app.state.default_font_size);
+    assert_eq!(app.state.font_size, app.state.config.ui.font_size);
 
     // 4. Page width zoom: Ctrl + Shift + Plus
     let shift_ctrl = iced::keyboard::Modifiers::CTRL | iced::keyboard::Modifiers::SHIFT;
     let task = app.handle_ctrl_shortcuts(&plus_key, shift_ctrl);
     assert!(task.is_some());
-    assert_eq!(app.state.max_text_width, Some(initial_width + 40.0));
+    assert_eq!(
+        app.state.config.ui.max_text_width,
+        Some(initial_width + 40.0)
+    );
 
     // 5. Page width zoom: Ctrl + Shift + Minus
     let task = app.handle_ctrl_shortcuts(&minus_key, shift_ctrl);
     assert!(task.is_some());
-    assert_eq!(app.state.max_text_width, Some(initial_width));
+    assert_eq!(app.state.config.ui.max_text_width, Some(initial_width));
 
     // 6. Page width reset: Ctrl + Shift + 0
-    app.state.max_text_width = Some(initial_width + 200.0);
+    app.state.config.ui.max_text_width = Some(initial_width + 200.0);
     let task = app.handle_ctrl_shortcuts(&zero_key, shift_ctrl);
     assert!(task.is_some());
-    assert_eq!(app.state.max_text_width, Some(820.0));
+    assert_eq!(app.state.config.ui.max_text_width, Some(820.0));
 }
 
 #[test]
@@ -869,9 +873,12 @@ fn ctrl_and_shift_scroll_resizes_notebook_font_and_page_width() {
     app.ctrl_held = false;
     app.shift_held = true;
     let _ = app.handle_scroll_delta(0.0, 1.0);
-    assert_eq!(app.state.max_text_width, Some(initial_width + 40.0));
+    assert_eq!(
+        app.state.config.ui.max_text_width,
+        Some(initial_width + 40.0)
+    );
 
     // 4. Shift + Scroll up (scroll_val < 0) -> page width decreases
     let _ = app.handle_scroll_delta(0.0, -1.0);
-    assert_eq!(app.state.max_text_width, Some(initial_width));
+    assert_eq!(app.state.config.ui.max_text_width, Some(initial_width));
 }

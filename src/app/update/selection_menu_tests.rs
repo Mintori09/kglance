@@ -5,7 +5,7 @@ use crate::core::selection_action::{CustomAction, SelectionMenuState};
 #[test]
 fn test_show_when_enabled_and_non_empty() {
     let mut app = test_app(None);
-    app.state.selection_menu_config.enabled = true;
+    app.state.config.selection_menu.enabled = true;
     assert!(matches!(
         app.state.selection_menu,
         SelectionMenuState::Hidden
@@ -35,7 +35,7 @@ fn test_show_when_enabled_and_non_empty() {
 #[test]
 fn test_show_ignored_when_disabled_or_empty() {
     let mut app = test_app(None);
-    app.state.selection_menu_config.enabled = false;
+    app.state.config.selection_menu.enabled = false;
 
     let pos = iced::Point::new(200.0, 300.0);
     let _ = handle_selection_menu_msg(
@@ -51,7 +51,7 @@ fn test_show_ignored_when_disabled_or_empty() {
     ));
 
     // Enabled but empty/whitespace text
-    app.state.selection_menu_config.enabled = true;
+    app.state.config.selection_menu.enabled = true;
     let _ = handle_selection_menu_msg(
         &mut app,
         SelectionMenuMsg::Show {

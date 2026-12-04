@@ -386,7 +386,7 @@ pub fn populate_state(
         .read_positions
         .get(&state.file_name)
         .and_then(|p| p.reading_mode)
-        .unwrap_or(state.epub_reading_mode);
+        .unwrap_or(state.config.ui.epub_reading_mode);
     let old_sidebar = state.epub.sidebar_visible;
     let old_scroll = state.epub.markdown_state.scroll_y;
     let old_collapsed = std::mem::take(&mut state.epub.collapsed_chapters);
@@ -550,7 +550,6 @@ pub fn populate_state(
         author: author.to_string(),
         chapters: loaded_chapters,
         active_chapter,
-        reading_mode,
         chapter_block_offsets,
         chapter_target_offsets,
         continuous_blocks: effective_blocks,
@@ -578,12 +577,12 @@ pub fn populate_state(
         .epub
         .markdown_state
         .scroll_controller
-        .apply_config(&state.scroll_config);
+        .apply_config(&state.config.scroll);
     state
         .epub
         .markdown_state
         .smooth_scroll
-        .apply_config(&state.scroll_config);
+        .apply_config(&state.config.scroll);
     state.file_type_text = format!("EPUB E-Book ({} chapters)", chapters.len());
 }
 
@@ -753,10 +752,8 @@ mod tests {
 
     #[test]
     fn test_populate_state_continuous_subchapters_no_double_offset() {
-        let mut state = KglanceState {
-            epub_reading_mode: EpubReadingMode::Continuous,
-            ..Default::default()
-        };
+        let mut state = KglanceState::default();
+        state.config.ui.epub_reading_mode = EpubReadingMode::Continuous;
 
         let sample_blocks = vec![
             Block::Heading {

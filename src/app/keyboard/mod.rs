@@ -196,7 +196,8 @@ impl super::KglanceApp {
         if matches!(key, iced::keyboard::Key::Named(Named::Delete)) {
             let matches_shortcut = self
                 .state
-                .keybinding_config
+                .config
+                .keybindings
                 .trash_file
                 .eq_ignore_ascii_case("delete");
             if matches_shortcut {

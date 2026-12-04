@@ -13,6 +13,7 @@ use crate::ui::theme::tokens::{border, sidebar as sidebar_tokens, spacing, typog
 
 pub fn view_comic<'a>(
     state: &'a ComicState,
+    reading_mode: ComicReadingMode,
     theme: AppTheme,
     font_family: Option<&str>,
 ) -> Element<'a, Message> {
@@ -31,7 +32,7 @@ pub fn view_comic<'a>(
 
     let font = crate::ui::theme::font::get_main_font(font_family);
 
-    let main_viewport: Element<'a, Message> = match state.reading_mode {
+    let main_viewport: Element<'a, Message> = match reading_mode {
         ComicReadingMode::SinglePage => view_single_page(state, theme, font),
         ComicReadingMode::Continuous => view_continuous_pages(state, theme, font),
     };

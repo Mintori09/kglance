@@ -33,7 +33,6 @@ pub struct EpubState {
     pub author: String,
     pub chapters: Vec<EpubChapterInfo>,
     pub active_chapter: usize,
-    pub reading_mode: EpubReadingMode,
     pub chapter_block_offsets: Vec<usize>,
     pub chapter_target_offsets: Vec<usize>,
     pub continuous_blocks: Vec<Block>,
@@ -54,8 +53,8 @@ pub struct EpubState {
 }
 
 impl EpubState {
-    pub fn active_blocks(&self) -> &[Block] {
-        if self.reading_mode == EpubReadingMode::Continuous {
+    pub fn active_blocks(&self, reading_mode: EpubReadingMode) -> &[Block] {
+        if reading_mode == EpubReadingMode::Continuous {
             self.continuous_blocks.as_slice()
         } else {
             self.chapters
@@ -72,7 +71,6 @@ impl Default for EpubState {
             author: String::new(),
             chapters: Vec::new(),
             active_chapter: 0,
-            reading_mode: EpubReadingMode::default(),
             chapter_block_offsets: Vec::new(),
             chapter_target_offsets: Vec::new(),
             continuous_blocks: Vec::new(),

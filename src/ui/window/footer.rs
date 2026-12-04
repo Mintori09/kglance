@@ -106,7 +106,7 @@ pub(super) fn footer<'a>(state: &'a KglanceState) -> Element<'a, Message> {
         return container(text("")).padding(0).into();
     }
 
-    let main_font = crate::ui::theme::font::get_main_font(state.font_family.as_deref());
+    let main_font = crate::ui::theme::font::get_main_font(state.config.ui.font_family.as_deref());
     let file_tree_btn = file_tree_toggle_button(state, main_font);
     let counter = playlist_position_button(state, main_font);
     let page_counter = page_indicator(state, main_font);

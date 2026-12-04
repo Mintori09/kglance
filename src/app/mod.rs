@@ -94,7 +94,7 @@ impl KglanceApp {
     pub fn active_code_viewer(&self) -> Option<&crate::core::TextState> {
         match self.current_content {
             Some(PreviewData::Text { .. }) => Some(&self.state.text),
-            Some(PreviewData::Json { .. }) if !self.state.json.tree_mode => {
+            Some(PreviewData::Json { .. }) if !self.state.config.ui.json_tree_view => {
                 Some(&self.state.json.raw_text)
             }
             Some(PreviewData::Typst { .. }) if self.state.typst.show_source => {
@@ -136,7 +136,7 @@ impl KglanceApp {
             Some(crate::core::PreviewData::Spreadsheet { .. }) => {
                 self.state.spreadsheet.selection.is_some()
             }
-            Some(crate::core::PreviewData::Json { .. }) if self.state.json.tree_mode => {
+            Some(crate::core::PreviewData::Json { .. }) if self.state.config.ui.json_tree_view => {
                 self.state.json.active_node.is_some()
             }
             Some(crate::core::PreviewData::Pdf { .. }) => self
@@ -230,36 +230,7 @@ impl KglanceApp {
     }
 
     pub fn current_config(&self) -> crate::core::config::AppConfig {
-        crate::core::config::AppConfig {
-            ui: crate::core::config::UiConfig {
-                theme: Some(self.state.theme_setting.clone()),
-                theme_light: self.state.theme_light.name().to_string(),
-                theme_dark: self.state.theme_dark.name().to_string(),
-                font_size: self.state.font_size,
-                font_family: self.state.font_family.clone(),
-                font_family_mono: self.state.font_family_mono.clone(),
-                epub_font_family: self.state.epub_font_family.clone(),
-                epub_override_book_font: self.state.epub_override_book_font,
-                epub_reading_mode: self.state.epub_reading_mode,
-                comic_reading_mode: self.state.comic_reading_mode,
-                ruby_display_mode: self.state.ruby_display_mode,
-                max_text_width: self.state.max_text_width,
-                default_width: self.state.window_default_size.width.round() as u32,
-                default_height: self.state.window_default_size.height.round() as u32,
-                min_width: self.state.window_min_size.width.round() as u32,
-                min_height: self.state.window_min_size.height.round() as u32,
-                mermaid_renderer: self.state.mermaid_renderer,
-                prefer_mermaid_cli: None,
-                word_wrap: self.state.word_wrap,
-                json_tree_view: self.state.json_tree_view,
-                remember_window_size: self.state.remember_window_size,
-            },
-            cache: self.state.cache_config.clone(),
-            scroll: self.state.scroll_config.clone(),
-            selection_menu: self.state.selection_menu_config.clone(),
-            trash: self.state.trash_config.clone(),
-            keybindings: self.state.keybinding_config.clone(),
-        }
+        self.state.config.clone()
     }
 
     pub fn save_current_config(&self) -> Result<(), String> {
@@ -271,6 +242,28 @@ impl KglanceApp {
         if let Err(e) = self.save_current_config() {
             crate::log_error!("Failed to save config on {context}: {e}");
         }
+    }
+
+    /// Synchronize derived runtime state and controllers from `self.state.config`.
+    pub fn sync_config_effects(&mut self) {
+        self.state.apply_scroll_controllers();
+        self.state.cache.set_max_bytes(
+            self.state
+                .config
+                .cache
+                .max_memory_mb
+                .saturating_mul(1024 * 1024),
+        );
+        self.state.prefer_mermaid_cli = self.state.config.ui.mermaid_renderer
+            == crate::core::config::MermaidRenderer::MermaidCli;
+    }
+
+    /// Synchronize derived runtime state, persist config, and update global menu states.
+    pub fn commit_config_change(&mut self, reason: &str) {
+        self.sync_config_effects();
+        self.save_current_config_logged(reason);
+        self.sync_global_menu_context();
+        self.sync_global_menu_view_states();
     }
 
     pub fn load_config(&self) -> crate::core::config::AppConfig {
@@ -361,52 +354,40 @@ impl KglanceApp {
             .as_deref()
             .and_then(crate::core::window_state::load);
 
+        let font_size = config.ui.font_size;
+        let window_default_size = iced::Size::new(
+            config.ui.default_width as f32,
+            config.ui.default_height as f32,
+        );
+        let window_min_size =
+            iced::Size::new(config.ui.min_width as f32, config.ui.min_height as f32);
+        let prefer_mermaid_cli =
+            config.ui.mermaid_renderer == crate::core::config::MermaidRenderer::MermaidCli;
+        let max_memory_mb = config.cache.max_memory_mb;
+        let _ = config.ui.json_tree_view;
+        let scroll_config = config.scroll.clone();
+
         let mut state = KglanceState {
+            config,
             app_theme,
-            theme_setting,
             theme_light,
             theme_dark,
             system_dark,
-            font_size: config.ui.font_size,
-            default_font_size: config.ui.font_size,
-            font_family: config.ui.font_family.clone(),
-            font_family_mono: config.ui.font_family_mono.clone(),
-            epub_font_family: config.ui.epub_font_family.clone(),
-            epub_override_book_font: config.ui.epub_override_book_font,
-            epub_reading_mode: config.ui.epub_reading_mode,
-            comic_reading_mode: config.ui.comic_reading_mode,
-            ruby_display_mode: config.ui.ruby_display_mode,
-            max_text_width: config.ui.max_text_width,
-            window_default_size: iced::Size::new(
-                config.ui.default_width as f32,
-                config.ui.default_height as f32,
-            ),
-            window_min_size: iced::Size::new(
-                config.ui.min_width as f32,
-                config.ui.min_height as f32,
-            ),
-            mermaid_renderer: config.ui.mermaid_renderer,
-            prefer_mermaid_cli: config.ui.mermaid_renderer
-                == crate::core::config::MermaidRenderer::MermaidCli,
-            word_wrap: config.ui.word_wrap,
-            json_tree_view: config.ui.json_tree_view,
-            remember_window_size: config.ui.remember_window_size,
+            font_size,
+            window_default_size,
+            window_min_size,
+            prefer_mermaid_cli,
             remembered_window_size,
-            cache_config: config.cache.clone(),
-            selection_menu_config: config.selection_menu.clone(),
-            trash_config: config.trash.clone(),
-            keybinding_config: config.keybindings.clone(),
 
             ..Default::default()
         };
 
         state
             .cache
-            .set_max_bytes(config.cache.max_memory_mb.saturating_mul(1024 * 1024));
+            .set_max_bytes(max_memory_mb.saturating_mul(1024 * 1024));
 
         state.read_positions = read_positions;
-        state.json.tree_mode = config.ui.json_tree_view;
-        state.apply_scroll_config(&config.scroll);
+        state.apply_scroll_config(&scroll_config);
 
         if !initial_paths.is_empty() {
             state.playlist = initial_paths.to_vec();
@@ -420,17 +401,20 @@ impl KglanceApp {
         }
 
         let (action_tx, action_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
-        let (global_menu, menu_handle) =
-            match crate::dbus::global_menu::init_global_menu(action_tx, &config, &app_theme) {
-                Ok((menu, handle)) => (
-                    Some(std::sync::Arc::new(std::sync::Mutex::new(menu))),
-                    Some(handle),
-                ),
-                Err(e) => {
-                    crate::log_error!("Failed to initialize Global Menu: {e}");
-                    (None, None)
-                }
-            };
+        let (global_menu, menu_handle) = match crate::dbus::global_menu::init_global_menu(
+            action_tx,
+            &state.config,
+            &app_theme,
+        ) {
+            Ok((menu, handle)) => (
+                Some(std::sync::Arc::new(std::sync::Mutex::new(menu))),
+                Some(handle),
+            ),
+            Err(e) => {
+                crate::log_error!("Failed to initialize Global Menu: {e}");
+                (None, None)
+            }
+        };
 
         let app = Self {
             state,
@@ -491,7 +475,7 @@ impl KglanceApp {
             Some(crate::core::PreviewData::Epub { .. }) => crate::core::ReadPosition {
                 scroll_y: self.state.epub.markdown_state.scroll_y,
                 chapter: self.state.epub.active_chapter,
-                reading_mode: Some(self.state.epub.reading_mode),
+                reading_mode: Some(self.state.config.ui.epub_reading_mode),
             },
             Some(crate::core::PreviewData::Pdf { .. }) => crate::core::ReadPosition {
                 scroll_y: self.state.pdf.scroll_y,
@@ -523,7 +507,8 @@ impl KglanceApp {
                 true
             }
             Some(crate::core::PreviewData::Epub { .. }) => {
-                if self.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous
+                if self.state.config.ui.epub_reading_mode
+                    == crate::core::config::EpubReadingMode::Continuous
                 {
                     self.state.epub.markdown_state.scroll_y = scroll_y;
                     let chapter_offsets = &self.state.epub.chapter_block_offsets;
@@ -811,7 +796,7 @@ impl KglanceApp {
                 iced::widget::Id::new(crate::features::comic::types::COMIC_SINGLE_SCROLL_ID),
                 iced::widget::scrollable::AbsoluteOffset { x: 0.0, y: 0.0 },
             ));
-            if self.state.comic.reading_mode.is_continuous() {
+            if self.state.config.ui.comic_reading_mode.is_continuous() {
                 tasks.push(crate::features::comic::update::load_continuous_window(self));
             }
         }
@@ -959,7 +944,7 @@ impl KglanceApp {
                 {
                     log_debug!("Spawning async render for Mermaid block[{}]", i);
                     let code = lines.join("\n");
-                    let mermaid_renderer = self.state.mermaid_renderer;
+                    let mermaid_renderer = self.state.config.ui.mermaid_renderer;
                     let gen_arc = Arc::clone(&self.state.markdown.generation_id);
                     tasks.push(Task::perform(
                         async move {
@@ -1042,7 +1027,7 @@ impl KglanceApp {
             ..
         } = content
         {
-            let blocks: Vec<&Block> = if self.state.epub.reading_mode
+            let blocks: Vec<&Block> = if self.state.config.ui.epub_reading_mode
                 == crate::core::config::EpubReadingMode::Continuous
             {
                 self.state.epub.continuous_blocks.iter().collect()
@@ -1426,24 +1411,24 @@ impl KglanceApp {
                     &self.state.text,
                     self.state.app_theme,
                     self.state.font_size,
-                    self.state.font_family.as_deref(),
-                    self.state.font_family_mono.as_deref(),
-                    self.state.word_wrap,
+                    self.state.config.ui.font_family.as_deref(),
+                    self.state.config.ui.font_family_mono.as_deref(),
+                    self.state.config.ui.word_wrap,
                 ),
                 PreviewData::Markdown { blocks, .. } => crate::ui::views::view_markdown(
                     blocks,
                     &self.state.markdown,
                     self.state.font_size,
                     self.state.app_theme,
-                    self.state.font_family.as_deref(),
-                    self.state.font_family_mono.as_deref(),
+                    self.state.config.ui.font_family.as_deref(),
+                    self.state.config.ui.font_family_mono.as_deref(),
                     self.state.markdown_max_text_width(),
-                    self.state.ruby_display_mode,
+                    self.state.config.ui.ruby_display_mode,
                     self.state.window_width,
                 ),
                 PreviewData::Image { .. } => crate::ui::views::view_image(
                     &self.state.image,
-                    self.state.font_family.as_deref(),
+                    self.state.config.ui.font_family.as_deref(),
                 ),
                 PreviewData::Font {
                     name,
@@ -1472,40 +1457,44 @@ impl KglanceApp {
                     &self.state.pdf,
                     self.state.app_theme,
                     self.state.font_size,
-                    self.state.font_family_mono.as_deref(),
-                    self.state.word_wrap,
+                    self.state.config.ui.font_family_mono.as_deref(),
+                    self.state.config.ui.word_wrap,
                 ),
                 PreviewData::Folder { .. } => crate::ui::views::view_folder(
                     &self.state.folder,
                     self.state.app_theme,
-                    self.state.font_family.as_deref(),
+                    self.state.config.ui.font_family.as_deref(),
                 ),
                 PreviewData::Spreadsheet { .. } => crate::ui::views::view_spreadsheet(
                     &self.state.spreadsheet,
                     self.state.font_size,
                     self.state.app_theme,
-                    self.state.font_family.as_deref(),
+                    self.state.config.ui.font_family.as_deref(),
                 ),
                 PreviewData::Json { .. } => crate::ui::views::view_json(
                     &self.state.json,
                     self.state.font_size,
                     self.state.app_theme,
-                    self.state.font_family.as_deref(),
-                    self.state.font_family_mono.as_deref(),
-                    self.state.word_wrap,
+                    self.state.config.ui.font_family.as_deref(),
+                    self.state.config.ui.font_family_mono.as_deref(),
+                    self.state.config.ui.word_wrap,
+                    self.state.config.ui.json_tree_view,
                 ),
                 PreviewData::Epub { .. } => crate::ui::views::view_epub(
                     &self.state.epub,
                     self.state.font_size,
                     self.state.app_theme,
-                    self.state
-                        .epub_font_family
-                        .as_deref()
-                        .or(self.state.font_family.as_deref()),
-                    self.state.font_family_mono.as_deref(),
-                    self.state.max_text_width,
-                    self.state.ruby_display_mode,
-                    self.state.epub_override_book_font,
+                    self.state.config.ui.epub_font_family.as_deref().or(self
+                        .state
+                        .config
+                        .ui
+                        .font_family
+                        .as_deref()),
+                    self.state.config.ui.font_family_mono.as_deref(),
+                    self.state.config.ui.max_text_width,
+                    self.state.config.ui.ruby_display_mode,
+                    self.state.config.ui.epub_override_book_font,
+                    self.state.config.ui.epub_reading_mode,
                     self.state.window_width,
                 ),
                 PreviewData::Audio { .. } => crate::ui::views::view_audio(&self.state.audio),
@@ -1527,21 +1516,22 @@ impl KglanceApp {
                     &self.state.markdown,
                     self.state.font_size,
                     self.state.app_theme,
-                    self.state.font_family.as_deref(),
-                    self.state.font_family_mono.as_deref(),
-                    self.state.max_text_width,
+                    self.state.config.ui.font_family.as_deref(),
+                    self.state.config.ui.font_family_mono.as_deref(),
+                    self.state.config.ui.max_text_width,
                     self.state.window_width,
                 ),
                 PreviewData::Comic { .. } => crate::features::comic::view_comic(
                     &self.state.comic,
+                    self.state.config.ui.comic_reading_mode,
                     self.state.app_theme,
-                    self.state.font_family.as_deref(),
+                    self.state.config.ui.font_family.as_deref(),
                 ),
                 PreviewData::Unsupported(info) => crate::ui::views::view_unsupported(
                     info,
                     self.state.app_theme,
-                    self.state.font_family.as_deref(),
-                    self.state.font_family_mono.as_deref(),
+                    self.state.config.ui.font_family.as_deref(),
+                    self.state.config.ui.font_family_mono.as_deref(),
                 ),
                 PreviewData::Error(err) => iced::widget::text(err)
                     .size(crate::ui::theme::tokens::typography::DISPLAY)
@@ -1833,7 +1823,7 @@ impl KglanceApp {
                     || text.scroll_controller.state() == crate::core::scroll::GestureState::Dragging
             }
             Some(crate::core::PreviewData::Json { .. }) => {
-                if !self.state.json.tree_mode {
+                if !self.state.config.ui.json_tree_view {
                     let text = &self.state.json.raw_text;
                     text.smooth_scroll.is_animating
                         || text.scroll_controller.is_animating()

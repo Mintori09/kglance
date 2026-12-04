@@ -32,7 +32,7 @@ pub fn handle_trash_msg(app: &mut KglanceApp, msg: TrashMsg) -> Task<Message> {
 }
 
 pub fn handle_request_trash(app: &mut KglanceApp) -> Task<Message> {
-    if !app.state.trash_config.enabled {
+    if !app.state.config.trash.enabled {
         return Task::none();
     }
 
@@ -40,7 +40,7 @@ pub fn handle_request_trash(app: &mut KglanceApp) -> Task<Message> {
         return Task::none();
     }
 
-    if app.state.trash_config.confirm_on_delete {
+    if app.state.config.trash.confirm_on_delete {
         app.state.show_trash_confirm_dialog = true;
         Task::none()
     } else {
@@ -115,7 +115,7 @@ fn handle_trash_completed(
                 .map(|f| f.to_string_lossy().into_owned())
                 .unwrap_or_else(|| file_to_trash.clone());
 
-            let undo_timeout = app.state.trash_config.undo_timeout_seconds;
+            let undo_timeout = app.state.config.trash.undo_timeout_seconds;
             crate::log_info!("Showing toast: Moved \"{file_name_display}\" to Trash");
             app.show_toast_with_action(
                 format!("Moved \"{file_name_display}\" to Trash"),

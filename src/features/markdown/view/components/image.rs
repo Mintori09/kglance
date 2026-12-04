@@ -276,15 +276,15 @@ pub fn handle_markdown_image_loaded(
             if is_epub {
                 let content_width = app.state.epub_content_width();
                 let font_size = app.state.font_size;
+                let reading_mode = app.state.config.ui.epub_reading_mode;
                 let epub = &mut app.state.epub;
-                let blocks =
-                    if epub.reading_mode == crate::core::config::EpubReadingMode::Continuous {
-                        epub.continuous_blocks.as_slice()
-                    } else {
-                        epub.chapters
-                            .get(epub.active_chapter)
-                            .map_or([].as_slice(), |c| c.blocks.as_slice())
-                    };
+                let blocks = if reading_mode == crate::core::config::EpubReadingMode::Continuous {
+                    epub.continuous_blocks.as_slice()
+                } else {
+                    epub.chapters
+                        .get(epub.active_chapter)
+                        .map_or([].as_slice(), |c| c.blocks.as_slice())
+                };
                 crate::features::markdown::force_recompute_markdown_layout(
                     &mut epub.markdown_state,
                     blocks,

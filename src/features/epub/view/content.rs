@@ -15,10 +15,11 @@ pub const VIRTUAL_THRESHOLD: usize = 60;
 pub(crate) fn build_epub_content<'a>(
     state: &'a EpubState,
     _active_chapter: usize,
+    reading_mode: crate::core::config::EpubReadingMode,
     ctx: &RenderContext<'_>,
     max_text_width: Option<f32>,
 ) -> Element<'a, Message> {
-    let chapter_blocks = state.active_blocks();
+    let chapter_blocks = state.active_blocks(reading_mode);
     if chapter_blocks.is_empty() {
         return container(
             iced::widget::text("No content in this chapter")

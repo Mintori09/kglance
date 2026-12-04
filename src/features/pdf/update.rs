@@ -73,7 +73,7 @@ pub fn handle_wheel_scrolled(
         app.state.last_cursor_position,
         win_w,
         win_h,
-        &app.state.selection_menu_config.custom_actions,
+        &app.state.config.selection_menu.custom_actions,
     ) {
         return Task::none();
     }
@@ -478,7 +478,7 @@ pub fn handle_selection_drag_end(app: &mut KglanceApp) -> Task<Message> {
         return Task::none();
     }
 
-    if app.state.selection_menu_config.enabled
+    if app.state.config.selection_menu.enabled
         && let Some(text) = active_pdf_state(app).selected_text.as_deref()
     {
         let trimmed = text.trim();

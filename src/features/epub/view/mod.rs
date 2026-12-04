@@ -28,13 +28,14 @@ pub fn view_epub<'a>(
     max_text_width: Option<f32>,
     ruby_display_mode: crate::core::config::RubyDisplayMode,
     epub_override_book_font: bool,
+    reading_mode: crate::core::config::EpubReadingMode,
     window_width: f32,
 ) -> Element<'a, Message> {
     let active_chapter = clamp_active_chapter(state);
     let search_counter = Cell::new(0);
     let block_counter = Cell::new(0);
 
-    let active_blocks = state.active_blocks();
+    let active_blocks = state.active_blocks(reading_mode);
     let footnotes: std::collections::HashMap<String, String> = active_blocks
         .iter()
         .filter_map(|b| {
@@ -82,7 +83,8 @@ pub fn view_epub<'a>(
         content_width,
     };
 
-    let main_content = build_epub_content(state, active_chapter, &ctx, max_text_width);
+    let main_content =
+        build_epub_content(state, active_chapter, reading_mode, &ctx, max_text_width);
     let main_view = column![main_content].height(Length::Fill);
 
     with_sidebar_layout(

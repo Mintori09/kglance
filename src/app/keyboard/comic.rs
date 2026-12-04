@@ -24,7 +24,7 @@ impl KglanceApp {
             return None;
         }
 
-        let is_continuous = self.state.comic.reading_mode == ComicReadingMode::Continuous;
+        let is_continuous = self.state.config.ui.comic_reading_mode == ComicReadingMode::Continuous;
 
         match key {
             Key::Character(c) if c.eq_ignore_ascii_case("c") => {
@@ -92,7 +92,7 @@ mod tests {
         app.state.view_mode = ViewMode::Detail;
 
         // SinglePage: 'd' navigates
-        app.state.comic.reading_mode = ComicReadingMode::SinglePage;
+        app.state.config.ui.comic_reading_mode = ComicReadingMode::SinglePage;
         assert!(
             app.handle_comic_navigation(
                 &Key::Character("d".into()),
@@ -102,7 +102,7 @@ mod tests {
         );
 
         // Continuous: 'd' returns None so handle_scroll_shortcuts scrolls half-page down
-        app.state.comic.reading_mode = ComicReadingMode::Continuous;
+        app.state.config.ui.comic_reading_mode = ComicReadingMode::Continuous;
         assert!(
             app.handle_comic_navigation(
                 &Key::Character("d".into()),

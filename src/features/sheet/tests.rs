@@ -654,7 +654,7 @@ fn test_spreadsheet_wheel_scrolled_when_smooth_scroll_disabled() {
     app.state.spreadsheet.total_content_height = 5000.0;
     app.state.spreadsheet.scroll_x = 0.0;
     app.state.spreadsheet.scroll_y = 100.0;
-    app.state.scroll_config.smooth_scroll_enabled = false;
+    app.state.config.scroll.smooth_scroll_enabled = false;
     app.state.apply_scroll_controllers();
 
     // Scroll down 1 notch and right 1 notch (step_y = 90.0, step_x = 120.0) -> scroll_y = 190.0, scroll_x = 120.0

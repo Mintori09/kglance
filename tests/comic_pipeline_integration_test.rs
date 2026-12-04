@@ -136,13 +136,18 @@ fn test_comic_state_and_navigation() {
     assert_eq!(state.comic.fit_mode, ComicFitMode::FitWidth);
 
     // Continuous mode toggle and scroll offset estimation
-    assert_eq!(state.comic.reading_mode, ComicReadingMode::Continuous);
     assert_eq!(
-        state.comic.toggle_reading_mode(),
+        state.config.ui.comic_reading_mode,
+        ComicReadingMode::Continuous
+    );
+    state.config.ui.comic_reading_mode = state.config.ui.comic_reading_mode.toggle();
+    assert_eq!(
+        state.config.ui.comic_reading_mode,
         ComicReadingMode::SinglePage
     );
+    state.config.ui.comic_reading_mode = state.config.ui.comic_reading_mode.toggle();
     assert_eq!(
-        state.comic.toggle_reading_mode(),
+        state.config.ui.comic_reading_mode,
         ComicReadingMode::Continuous
     );
     let page2_y = state.comic.page_y_offset(2);

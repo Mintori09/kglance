@@ -112,7 +112,7 @@ impl KglanceApp {
     fn active_code_viewer_mut(&mut self) -> Option<&mut crate::core::TextState> {
         match self.current_content {
             Some(PreviewData::Text { .. }) => Some(&mut self.state.text),
-            Some(PreviewData::Json { .. }) if !self.state.json.tree_mode => {
+            Some(PreviewData::Json { .. }) if !self.state.config.ui.json_tree_view => {
                 Some(&mut self.state.json.raw_text)
             }
             Some(PreviewData::Typst { .. }) if self.state.typst.show_source => {
@@ -198,7 +198,7 @@ impl KglanceApp {
                     (self.state.spreadsheet.selected_text(), None)
                 }
 
-                Some(PreviewData::Json { .. }) if self.state.json.tree_mode => {
+                Some(PreviewData::Json { .. }) if self.state.config.ui.json_tree_view => {
                     let txt = self.state.json.active_node.and_then(|idx| {
                         crate::features::json::parser::JsonParser::extract_subtree_json(
                             &self.state.json.nodes,
@@ -324,7 +324,7 @@ impl KglanceApp {
             Some(PreviewData::Json { .. }) => {
                 self.state.json.search_visible = !self.state.json.search_visible;
 
-                let y = if self.state.json.tree_mode {
+                let y = if self.state.config.ui.json_tree_view {
                     self.state.json.scroll_y
                 } else {
                     self.state.json.raw_text.scroll_y
@@ -432,7 +432,7 @@ impl KglanceApp {
     ) -> Option<Task<Message>> {
         match key {
             iced::keyboard::Key::Character(c) if (c == "+" || c == "=") && modifiers.shift() => {
-                let default_size = self.state.default_font_size;
+                let default_size = self.state.config.ui.font_size;
                 match self.current_content {
                     Some(PreviewData::Pdf { .. }) => {
                         Some(crate::features::pdf::update::reset_pdf_width(self))

@@ -122,7 +122,7 @@ impl KglanceApp {
                 let had_search = self.state.json.search_visible;
                 self.close_json_search_or_editing();
                 if had_search {
-                    let y = if self.state.json.tree_mode {
+                    let y = if self.state.config.ui.json_tree_view {
                         self.state.json.scroll_y
                     } else {
                         self.state.json.raw_text.scroll_y

@@ -60,7 +60,7 @@ pub fn populate_state(
     state
         .pdf
         .scroll_controller
-        .apply_config(&state.scroll_config);
-    state.pdf.smooth_scroll.apply_config(&state.scroll_config);
+        .apply_config(&state.config.scroll);
+    state.pdf.smooth_scroll.apply_config(&state.config.scroll);
     state.file_type_text = "PDF Document".to_string();
 }

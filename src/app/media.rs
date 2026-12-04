@@ -11,7 +11,7 @@ impl super::KglanceApp {
             self.state.last_cursor_position,
             win_w,
             win_h,
-            &self.state.selection_menu_config.custom_actions,
+            &self.state.config.selection_menu.custom_actions,
         ) {
             return Task::none();
         }

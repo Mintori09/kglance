@@ -10,7 +10,7 @@ use crate::core::types::ToastAction;
 #[test]
 fn test_request_trash_when_disabled_does_nothing() {
     let mut app = test_app(None);
-    app.state.trash_config.enabled = false;
+    app.state.config.trash.enabled = false;
     app.state.file_name = "/tmp/test.txt".to_string();
 
     let _ = handle_trash_msg(&mut app, TrashMsg::RequestTrashCurrent);
@@ -20,8 +20,8 @@ fn test_request_trash_when_disabled_does_nothing() {
 #[test]
 fn test_request_trash_with_confirm_enabled_shows_dialog() {
     let mut app = test_app(None);
-    app.state.trash_config.enabled = true;
-    app.state.trash_config.confirm_on_delete = true;
+    app.state.config.trash.enabled = true;
+    app.state.config.trash.confirm_on_delete = true;
     app.state.file_name = "/tmp/test.txt".to_string();
 
     let _ = handle_trash_msg(&mut app, TrashMsg::RequestTrashCurrent);
@@ -40,8 +40,8 @@ fn test_trash_advances_playlist_and_undo_restores() {
     File::create(&file2).expect("create file 2");
 
     let mut app = test_app(None);
-    app.state.trash_config.enabled = true;
-    app.state.trash_config.confirm_on_delete = false;
+    app.state.config.trash.enabled = true;
+    app.state.config.trash.confirm_on_delete = false;
     app.state.active_dir = Some(dir.path().to_path_buf());
     app.state.playlist = vec![
         file1.to_string_lossy().into_owned(),
@@ -111,8 +111,8 @@ fn test_trash_last_file_moves_to_previous() {
     File::create(&file3).expect("create file 3");
 
     let mut app = test_app(None);
-    app.state.trash_config.enabled = true;
-    app.state.trash_config.confirm_on_delete = false;
+    app.state.config.trash.enabled = true;
+    app.state.config.trash.confirm_on_delete = false;
     app.state.active_dir = Some(dir.path().to_path_buf());
     app.state.playlist = vec![
         file1.to_string_lossy().into_owned(),
@@ -144,8 +144,8 @@ fn test_trash_suppresses_directory_sync_file_removed_toast() {
     let f2_str = file2.to_string_lossy().into_owned();
 
     let mut app = test_app(None);
-    app.state.trash_config.enabled = true;
-    app.state.trash_config.confirm_on_delete = false;
+    app.state.config.trash.enabled = true;
+    app.state.config.trash.confirm_on_delete = false;
     app.state.active_dir = Some(dir.path().to_path_buf());
     app.state.playlist = vec![f1_str.clone(), f2_str.clone()];
     app.state.current_index = 0;
@@ -197,8 +197,8 @@ fn test_trash_single_file_shows_toast_and_undo_recovers() {
     let f1_str = file1.to_string_lossy().into_owned();
 
     let mut app = test_app(None);
-    app.state.trash_config.enabled = true;
-    app.state.trash_config.confirm_on_delete = false;
+    app.state.config.trash.enabled = true;
+    app.state.config.trash.confirm_on_delete = false;
     app.state.active_dir = Some(dir.path().to_path_buf());
     app.state.playlist = vec![f1_str.clone()];
     app.state.current_index = 0;
@@ -261,9 +261,9 @@ fn test_real_file_trash_and_restore_cycle() {
     let f2_str = file2.canonicalize().unwrap().to_string_lossy().into_owned();
 
     let mut app = test_app(None);
-    app.state.trash_config.enabled = true;
-    app.state.trash_config.confirm_on_delete = false;
-    app.state.trash_config.undo_timeout_seconds = 6;
+    app.state.config.trash.enabled = true;
+    app.state.config.trash.confirm_on_delete = false;
+    app.state.config.trash.undo_timeout_seconds = 6;
     app.state.active_dir = Some(dir.path().to_path_buf());
     app.state.playlist = vec![f1_str.clone(), f2_str.clone()];
     app.state.current_index = 0;

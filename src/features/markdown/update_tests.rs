@@ -233,7 +233,7 @@ fn test_handle_wheel_scrolled_when_smooth_scroll_disabled() {
     app.state.markdown.viewport_height = 800.0;
     app.state.markdown.total_content_height = 3000.0;
     app.state.markdown.scroll_y = 100.0;
-    app.state.scroll_config.smooth_scroll_enabled = false;
+    app.state.config.scroll.smooth_scroll_enabled = false;
     app.state.apply_scroll_controllers();
 
     // Lines: 1 notch down (-1.0) with viewport_height = 800.0 (step = 120.0px) -> scroll_y: 100.0 -> 220.0
@@ -377,13 +377,13 @@ fn test_shift_wheel_scroll_resizes_page_width_lines() {
     let mut app = test_app(Some(markdown_content(
         "# Heading\n\nContent paragraph with lots of words for testing.",
     )));
-    app.state.max_text_width = Some(820.0);
+    app.state.config.ui.max_text_width = Some(820.0);
     app.shift_held = true;
 
     // 1. Scroll Up (y = 1.0) -> Increases width by PAGE_WIDTH_STEP (40px) -> 860px
     let delta_up = iced::mouse::ScrollDelta::Lines { x: 0.0, y: 1.0 };
     let _ = handle_smooth_wheel_scrolled(&mut app, delta_up);
-    assert_eq!(app.state.max_text_width, Some(860.0));
+    assert_eq!(app.state.config.ui.max_text_width, Some(860.0));
     assert!(
         app.state
             .toasts
@@ -394,7 +394,7 @@ fn test_shift_wheel_scroll_resizes_page_width_lines() {
     // 2. Scroll Down (y = -2.0) -> Decreases width by 80px -> 780px
     let delta_down = iced::mouse::ScrollDelta::Lines { x: 0.0, y: -2.0 };
     let _ = handle_smooth_wheel_scrolled(&mut app, delta_down);
-    assert_eq!(app.state.max_text_width, Some(780.0));
+    assert_eq!(app.state.config.ui.max_text_width, Some(780.0));
     assert!(
         app.state
             .toasts
@@ -405,12 +405,12 @@ fn test_shift_wheel_scroll_resizes_page_width_lines() {
     // 3. Excessive downward scroll clamps to MIN_PAGE_WIDTH (400px)
     let delta_excess_down = iced::mouse::ScrollDelta::Lines { x: 0.0, y: -100.0 };
     let _ = handle_smooth_wheel_scrolled(&mut app, delta_excess_down);
-    assert_eq!(app.state.max_text_width, Some(MIN_PAGE_WIDTH));
+    assert_eq!(app.state.config.ui.max_text_width, Some(MIN_PAGE_WIDTH));
 
     // 4. Excessive upward scroll clamps to MAX_PAGE_WIDTH (2400px)
     let delta_excess_up = iced::mouse::ScrollDelta::Lines { x: 0.0, y: 100.0 };
     let _ = handle_smooth_wheel_scrolled(&mut app, delta_excess_up);
-    assert_eq!(app.state.max_text_width, Some(MAX_PAGE_WIDTH));
+    assert_eq!(app.state.config.ui.max_text_width, Some(MAX_PAGE_WIDTH));
 }
 
 #[test]
@@ -418,17 +418,17 @@ fn test_shift_wheel_scroll_horizontal_axis_fallback() {
     use crate::app::test_util::{markdown_content, test_app};
 
     let mut app = test_app(Some(markdown_content("# Heading\n\nContent paragraph.")));
-    app.state.max_text_width = Some(820.0);
+    app.state.config.ui.max_text_width = Some(820.0);
     app.shift_held = true;
 
     // When compositor reports horizontal delta (x = 1.0, y = 0.0) with Shift held:
     let delta_x_up = iced::mouse::ScrollDelta::Lines { x: 1.0, y: 0.0 };
     let _ = handle_smooth_wheel_scrolled(&mut app, delta_x_up);
-    assert_eq!(app.state.max_text_width, Some(860.0));
+    assert_eq!(app.state.config.ui.max_text_width, Some(860.0));
 
     let delta_x_down = iced::mouse::ScrollDelta::Lines { x: -1.0, y: 0.0 };
     let _ = handle_smooth_wheel_scrolled(&mut app, delta_x_down);
-    assert_eq!(app.state.max_text_width, Some(820.0));
+    assert_eq!(app.state.config.ui.max_text_width, Some(820.0));
 }
 
 #[test]
@@ -436,13 +436,13 @@ fn test_shift_wheel_scroll_touchpad_pixels() {
     use crate::app::test_util::{markdown_content, test_app};
 
     let mut app = test_app(Some(markdown_content("# Heading\n\nContent paragraph.")));
-    app.state.max_text_width = Some(820.0);
+    app.state.config.ui.max_text_width = Some(820.0);
     app.shift_held = true;
 
     // Touchpad pixel scrolling: 10px * 1.5 = +15px
     let delta_pixel = iced::mouse::ScrollDelta::Pixels { x: 0.0, y: 10.0 };
     let _ = handle_smooth_wheel_scrolled(&mut app, delta_pixel);
-    assert_eq!(app.state.max_text_width, Some(835.0));
+    assert_eq!(app.state.config.ui.max_text_width, Some(835.0));
 }
 
 #[test]
@@ -453,7 +453,7 @@ fn test_shift_wheel_scroll_stops_in_flight_vertical_animation() {
     app.state.markdown.smooth_scroll.is_animating = true;
     app.state.markdown.smooth_scroll.target_y = 1000.0;
     app.state.markdown.scroll_y = 200.0;
-    app.state.max_text_width = Some(820.0);
+    app.state.config.ui.max_text_width = Some(820.0);
     app.shift_held = true;
 
     let delta = iced::mouse::ScrollDelta::Lines { x: 0.0, y: 1.0 };
@@ -465,7 +465,7 @@ fn test_shift_wheel_scroll_stops_in_flight_vertical_animation() {
         app.state.markdown.smooth_scroll.target_y,
         app.state.markdown.scroll_y
     );
-    assert_eq!(app.state.max_text_width, Some(860.0));
+    assert_eq!(app.state.config.ui.max_text_width, Some(860.0));
 }
 
 #[test]
@@ -473,13 +473,13 @@ fn test_shift_zero_resets_page_width() {
     use crate::app::test_util::{markdown_content, test_app};
 
     let mut app = test_app(Some(markdown_content("# Heading\n\nContent paragraph.")));
-    app.state.max_text_width = Some(1400.0);
+    app.state.config.ui.max_text_width = Some(1400.0);
 
     let key = iced::keyboard::Key::Character("0".into());
     let modifiers = iced::keyboard::Modifiers::SHIFT;
     let _ = app.handle_key_pressed(key, modifiers);
 
-    assert_eq!(app.state.max_text_width, Some(DEFAULT_PAGE_WIDTH));
+    assert_eq!(app.state.config.ui.max_text_width, Some(DEFAULT_PAGE_WIDTH));
     assert!(
         app.state
             .toasts
@@ -495,33 +495,33 @@ fn test_ctrl_shift_resize_page_width_markdown_and_epub() {
 
     // 1. Markdown: Ctrl + Shift + '+' (or '=') increases page width by 40px
     let mut app = test_app(Some(markdown_content("# Heading\n\nContent paragraph.")));
-    app.state.max_text_width = Some(820.0);
+    app.state.config.ui.max_text_width = Some(820.0);
 
     let plus_key = iced::keyboard::Key::Character("+".into());
     let ctrl_shift = iced::keyboard::Modifiers::CTRL | iced::keyboard::Modifiers::SHIFT;
     let _ = app.handle_key_pressed(plus_key, ctrl_shift);
-    assert_eq!(app.state.max_text_width, Some(860.0));
+    assert_eq!(app.state.config.ui.max_text_width, Some(860.0));
 
     // Also test '=' with Shift
     let equal_key = iced::keyboard::Key::Character("=".into());
     let _ = app.handle_key_pressed(equal_key, ctrl_shift);
-    assert_eq!(app.state.max_text_width, Some(900.0));
+    assert_eq!(app.state.config.ui.max_text_width, Some(900.0));
 
     // Ctrl + Shift + '-' decreases page width by 40px
     let minus_key = iced::keyboard::Key::Character("-".into());
     let _ = app.handle_key_pressed(minus_key, ctrl_shift);
-    assert_eq!(app.state.max_text_width, Some(860.0));
+    assert_eq!(app.state.config.ui.max_text_width, Some(860.0));
 
     // Also test '_' with Shift
     let underscore_key = iced::keyboard::Key::Character("_".into());
     let _ = app.handle_key_pressed(underscore_key, ctrl_shift);
-    assert_eq!(app.state.max_text_width, Some(820.0));
+    assert_eq!(app.state.config.ui.max_text_width, Some(820.0));
 
     // Ctrl + Shift + '0' resets page width to DEFAULT_PAGE_WIDTH (820px)
-    app.state.max_text_width = Some(1200.0);
+    app.state.config.ui.max_text_width = Some(1200.0);
     let zero_key = iced::keyboard::Key::Character("0".into());
     let _ = app.handle_key_pressed(zero_key, ctrl_shift);
-    assert_eq!(app.state.max_text_width, Some(DEFAULT_PAGE_WIDTH));
+    assert_eq!(app.state.config.ui.max_text_width, Some(DEFAULT_PAGE_WIDTH));
 
     // 2. EPUB: test resize and reset
     let mut epub_app = test_app(None);
@@ -548,20 +548,23 @@ fn test_ctrl_shift_resize_page_width_markdown_and_epub() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     });
-    epub_app.state.max_text_width = Some(820.0);
+    epub_app.state.config.ui.max_text_width = Some(820.0);
 
     let plus_key = iced::keyboard::Key::Character("+".into());
     let _ = epub_app.handle_key_pressed(plus_key, ctrl_shift);
-    assert_eq!(epub_app.state.max_text_width, Some(860.0));
+    assert_eq!(epub_app.state.config.ui.max_text_width, Some(860.0));
 
     let minus_key = iced::keyboard::Key::Character("-".into());
     let _ = epub_app.handle_key_pressed(minus_key, ctrl_shift);
-    assert_eq!(epub_app.state.max_text_width, Some(820.0));
+    assert_eq!(epub_app.state.config.ui.max_text_width, Some(820.0));
 
-    epub_app.state.max_text_width = Some(1500.0);
+    epub_app.state.config.ui.max_text_width = Some(1500.0);
     let zero_key = iced::keyboard::Key::Character("0".into());
     let _ = epub_app.handle_key_pressed(zero_key, ctrl_shift);
-    assert_eq!(epub_app.state.max_text_width, Some(DEFAULT_PAGE_WIDTH));
+    assert_eq!(
+        epub_app.state.config.ui.max_text_width,
+        Some(DEFAULT_PAGE_WIDTH)
+    );
 }
 
 #[test]
@@ -593,12 +596,12 @@ fn test_epub_page_width_resize_anchoring() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     });
-    app.state.max_text_width = Some(800.0);
+    app.state.config.ui.max_text_width = Some(800.0);
     app.shift_held = true;
 
     let delta = iced::mouse::ScrollDelta::Lines { x: 0.0, y: 1.0 };
     let _ = handle_smooth_wheel_scrolled(&mut app, delta);
-    assert_eq!(app.state.max_text_width, Some(840.0));
+    assert_eq!(app.state.config.ui.max_text_width, Some(840.0));
 }
 
 #[test]
@@ -979,7 +982,7 @@ fn test_toc_heading_click_when_smooth_scroll_disabled() {
     app.state.markdown.total_content_height = 6000.0;
     app.state.markdown.scroll_y = 200.0;
     app.state.markdown.block_y_offsets = vec![0.0, 1500.0, 3000.0];
-    app.state.scroll_config.smooth_scroll_enabled = false;
+    app.state.config.scroll.smooth_scroll_enabled = false;
     app.state.apply_scroll_controllers();
 
     let _ = handle_toc_heading_clicked(&mut app, 1);
@@ -1173,7 +1176,7 @@ fn test_sync_epub_active_chapter_continuous_subheadings_and_auto_expand() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     });
-    app.state.epub.reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
     app.state.epub.chapters = chapters;
     // Mock target offsets: Ch1 -> block 0, Sub 1.1 -> block 2, Sub 1.2 -> block 4, Ch2 -> block 6
     app.state.epub.chapter_block_offsets = vec![0, 0, 0, 6];

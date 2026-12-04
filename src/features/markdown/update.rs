@@ -536,7 +536,7 @@ pub fn handle_selection_drag_end(app: &mut KglanceApp) -> Task<Message> {
         return Task::none();
     }
 
-    if app.state.selection_menu_config.enabled
+    if app.state.config.selection_menu.enabled
         && let Some(text) = active_markdown_state(app).selected_text.as_deref()
     {
         let trimmed = text.trim();
@@ -569,7 +569,10 @@ pub fn handle_selection_clear(app: &mut KglanceApp) -> Task<Message> {
 pub fn handle_select_all(app: &mut KglanceApp) -> Task<Message> {
     let blocks: &[Block] = match &app.current_content {
         Some(PreviewData::Markdown { blocks, .. }) => blocks.as_slice(),
-        Some(PreviewData::Epub { .. }) => app.state.epub.active_blocks(),
+        Some(PreviewData::Epub { .. }) => app
+            .state
+            .epub
+            .active_blocks(app.state.config.ui.epub_reading_mode),
         _ => return Task::none(),
     };
 
@@ -613,7 +616,11 @@ pub fn handle_auto_scroll_tick(app: &mut KglanceApp) -> Task<Message> {
 
     let total_blocks = match &app.current_content {
         Some(PreviewData::Markdown { blocks, .. }) => blocks.len(),
-        Some(PreviewData::Epub { .. }) => app.state.epub.active_blocks().len(),
+        Some(PreviewData::Epub { .. }) => app
+            .state
+            .epub
+            .active_blocks(app.state.config.ui.epub_reading_mode)
+            .len(),
         _ => 0,
     };
     if total_blocks > 0 {
@@ -711,7 +718,7 @@ pub fn handle_smooth_wheel_scrolled(
         app.state.last_cursor_position,
         win_w,
         win_h,
-        &app.state.selection_menu_config.custom_actions,
+        &app.state.config.selection_menu.custom_actions,
     ) {
         return Task::none();
     }
@@ -767,7 +774,10 @@ pub fn handle_smooth_wheel_scrolled(
                             .map(|(idx, tbl)| (idx, tbl.clone()))
                     }
                     Some(PreviewData::Epub { .. }) => {
-                        let blocks = app.state.epub.active_blocks();
+                        let blocks = app
+                            .state
+                            .epub
+                            .active_blocks(app.state.config.ui.epub_reading_mode);
                         let state = &app.state.epub.markdown_state;
                         find_table_under_cursor(blocks, state, cursor)
                             .map(|(idx, tbl)| (idx, tbl.clone()))
@@ -847,7 +857,10 @@ pub fn handle_smooth_wheel_scrolled(
                         })
                     }
                     Some(PreviewData::Epub { .. }) => {
-                        let blocks = app.state.epub.active_blocks();
+                        let blocks = app
+                            .state
+                            .epub
+                            .active_blocks(app.state.config.ui.epub_reading_mode);
                         let state = &app.state.epub.markdown_state;
                         find_table_under_cursor(blocks, state, cursor).map(|(idx, tbl)| {
                             let w = crate::features::markdown::view::components::estimate_table_total_width(
@@ -918,7 +931,7 @@ pub(crate) fn sync_epub_active_chapter_on_scroll(
     current_y: f32,
 ) -> Task<Message> {
     if matches!(app.current_content, Some(PreviewData::Epub { .. }))
-        && app.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous
+        && app.state.config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous
         && !app.state.epub.chapter_block_offsets.is_empty()
     {
         let offsets = &app.state.epub.markdown_state.block_y_offsets;
@@ -1091,7 +1104,10 @@ pub(crate) fn update_selected_text_from_range(app: &mut KglanceApp) {
     let selected = match &app.current_content {
         Some(PreviewData::Markdown { blocks, .. }) => build_selected_text(blocks, range),
         Some(PreviewData::Epub { .. }) => {
-            let blocks = app.state.epub.active_blocks();
+            let blocks = app
+                .state
+                .epub
+                .active_blocks(app.state.config.ui.epub_reading_mode);
             build_selected_text(blocks, range)
         }
         _ => None,
@@ -1585,7 +1601,7 @@ pub fn rescale_markdown_font(app: &mut KglanceApp, new_size: f32) -> Option<Task
     }
     app.state.font_size = new_size;
 
-    let _ = app.save_current_config();
+    app.commit_config_change("markdown config updated");
 
     app.state
         .toasts
@@ -1612,8 +1628,9 @@ pub fn rescale_markdown_font(app: &mut KglanceApp, new_size: f32) -> Option<Task
         }
         Some(PreviewData::Epub { .. }) => {
             let epub_content_width = app.state.epub_content_width();
+            let reading_mode = app.state.config.ui.epub_reading_mode;
             let epub = &mut app.state.epub;
-            let blocks = if epub.reading_mode == crate::core::config::EpubReadingMode::Continuous {
+            let blocks = if reading_mode == crate::core::config::EpubReadingMode::Continuous {
                 epub.continuous_blocks.as_slice()
             } else {
                 let active_chapter = epub.active_chapter;
@@ -1661,16 +1678,16 @@ pub fn zoom_markdown_page_width(app: &mut KglanceApp, delta: f32) -> Option<Task
 }
 
 pub fn rescale_markdown_page_width(app: &mut KglanceApp, new_width: f32) -> Option<Task<Message>> {
-    let old_width = app.state.max_text_width;
+    let old_width = app.state.config.ui.max_text_width;
     let clamped_width = new_width.clamp(MIN_PAGE_WIDTH, MAX_PAGE_WIDTH);
     if let Some(old) = old_width
         && (clamped_width - old).abs() < f32::EPSILON
     {
         return Some(Task::none());
     }
-    app.state.max_text_width = Some(clamped_width);
+    app.state.config.ui.max_text_width = Some(clamped_width);
 
-    let _ = app.save_current_config();
+    app.commit_config_change("markdown config updated");
 
     app.state
         .toasts
@@ -1699,8 +1716,9 @@ pub fn rescale_markdown_page_width(app: &mut KglanceApp, new_width: f32) -> Opti
         Some(PreviewData::Epub { .. }) => {
             let s = app.state.font_size;
             let epub_content_width = app.state.epub_content_width();
+            let reading_mode = app.state.config.ui.epub_reading_mode;
             let epub = &mut app.state.epub;
-            let blocks = if epub.reading_mode == crate::core::config::EpubReadingMode::Continuous {
+            let blocks = if reading_mode == crate::core::config::EpubReadingMode::Continuous {
                 epub.continuous_blocks.as_slice()
             } else {
                 let active_chapter = epub.active_chapter;

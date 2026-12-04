@@ -127,7 +127,7 @@ fn test_text_selection_drag_ended_triggers_selection_menu() {
         AppTheme::Dark,
         800.0,
     );
-    app.state.selection_menu_config.enabled = true;
+    app.state.config.selection_menu.enabled = true;
     app.state.last_cursor_position = Some(iced::Point::new(150.0, 200.0));
 
     assert!(matches!(
@@ -165,7 +165,7 @@ fn test_text_wheel_scrolled_when_smooth_scroll_disabled() {
     app.state.text = create_text_state(content, "txt", 14.0, false, AppTheme::Dark, 800.0);
     app.state.text.viewport_height = 800.0;
     app.state.text.scroll_y = 100.0;
-    app.state.scroll_config.smooth_scroll_enabled = false;
+    app.state.config.scroll.smooth_scroll_enabled = false;
     app.state.apply_scroll_controllers();
 
     // Lines: 1 notch down (-1.0) with viewport_height = 800.0 (step = 120.0px) -> scroll_y: 100.0 -> 220.0

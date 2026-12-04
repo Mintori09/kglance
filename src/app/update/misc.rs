@@ -56,18 +56,19 @@ fn handle_anchor_jump(app: &mut KglanceApp, anchor: &str) -> Task<Message> {
 
     if matches!(app.current_content, Some(PreviewData::Epub { .. })) {
         let active_chapter = app.state.epub.active_chapter;
-        let target_block_idx =
-            if app.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous {
-                crate::features::epub::parser::find_block_index(
-                    &app.state.epub.continuous_blocks,
-                    Some(anchor),
-                    None,
-                )
-            } else if let Some(ch) = app.state.epub.chapters.get(active_chapter) {
-                crate::features::epub::parser::find_block_index(&ch.blocks, Some(anchor), None)
-            } else {
-                None
-            };
+        let target_block_idx = if app.state.config.ui.epub_reading_mode
+            == crate::core::config::EpubReadingMode::Continuous
+        {
+            crate::features::epub::parser::find_block_index(
+                &app.state.epub.continuous_blocks,
+                Some(anchor),
+                None,
+            )
+        } else if let Some(ch) = app.state.epub.chapters.get(active_chapter) {
+            crate::features::epub::parser::find_block_index(&ch.blocks, Some(anchor), None)
+        } else {
+            None
+        };
 
         if let Some(block_idx) = target_block_idx {
             let state = &mut app.state.epub.markdown_state;
@@ -183,7 +184,7 @@ pub fn set_theme_setting(app: &mut KglanceApp, setting: String) {
         app.state.system_dark =
             crate::core::system_theme::detect_dark().unwrap_or(app.state.app_theme.is_dark());
     }
-    app.state.theme_setting = setting;
+    app.state.config.ui.theme = Some(setting);
     apply_resolved_theme(app);
 }
 
@@ -194,7 +195,7 @@ pub fn handle_theme_toggled(app: &mut KglanceApp) -> Task<Message> {
         crate::ui::theme::color::AppTheme::Dark
     };
     set_theme_setting(app, new_theme.name().to_string());
-    let _ = app.save_current_config();
+    app.commit_config_change("theme toggled");
 
     app.show_toast(format!("Theme: {}", new_theme.display_name()))
 }
@@ -238,8 +239,8 @@ pub fn handle_epub_sidebar_resized(app: &mut KglanceApp, width: f32) -> Task<Mes
         app.state.epub.sidebar_width = new_w;
         crate::features::epub::view::sidebar::rebuild_chapter_y_offsets(&mut app.state.epub);
 
-        let is_continuous =
-            app.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous;
+        let is_continuous = app.state.config.ui.epub_reading_mode
+            == crate::core::config::EpubReadingMode::Continuous;
         let anchor = if is_continuous {
             capture_continuous_anchor(&app.state.epub)
         } else {
@@ -378,7 +379,7 @@ pub fn handle_mouse_pressed(app: &mut KglanceApp, x: f32, y: f32) -> Task<Messag
                 click_pt,
                 win_w,
                 win_h,
-                &app.state.selection_menu_config.custom_actions,
+                &app.state.config.selection_menu.custom_actions,
             );
 
             if is_inside {
@@ -762,7 +763,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
             && old_h > 0.0
             && ((old_w - width).abs() > 1.0 || (old_h - height).abs() > 1.0)
         {
-            if app.state.remember_window_size {
+            if app.state.config.ui.remember_window_size {
                 app.state.remembered_window_size = Some(iced::Size::new(
                     width.max(app.state.window_min_size.width),
                     height.max(app.state.window_min_size.height),
@@ -802,7 +803,9 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
             ) {
                 let content_width = app.state.epub_content_width();
                 let old_y = app.state.epub.markdown_state.scroll_y;
-                if app.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous {
+                if app.state.config.ui.epub_reading_mode
+                    == crate::core::config::EpubReadingMode::Continuous
+                {
                     crate::features::markdown::recompute_markdown_layout(
                         &mut app.state.epub.markdown_state,
                         &app.state.epub.continuous_blocks,
@@ -826,7 +829,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
                 Some(crate::core::PreviewData::Text { .. })
             ) {
                 app.state.text.viewport_height = height;
-                let wrap_mode = if app.state.word_wrap {
+                let wrap_mode = if app.state.config.ui.word_wrap {
                     crate::features::text::WrapMode::Word
                 } else {
                     crate::features::text::WrapMode::None
@@ -851,7 +854,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
                 Some(crate::core::PreviewData::Json { .. })
             ) {
                 app.state.json.raw_text.viewport_height = height;
-                let wrap_mode = if app.state.word_wrap {
+                let wrap_mode = if app.state.config.ui.word_wrap {
                     crate::features::text::WrapMode::Word
                 } else {
                     crate::features::text::WrapMode::None
@@ -876,7 +879,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
                 Some(crate::core::PreviewData::Typst { .. })
             ) {
                 app.state.typst.source_text.viewport_height = height;
-                let wrap_mode = if app.state.word_wrap {
+                let wrap_mode = if app.state.config.ui.word_wrap {
                     crate::features::text::WrapMode::Word
                 } else {
                     crate::features::text::WrapMode::None

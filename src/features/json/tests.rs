@@ -10,7 +10,7 @@ fn create_json_test_app() -> crate::app::KglanceApp {
         pretty: "{}".to_string(),
         has_parse_error: false,
     }));
-    app.state.json.tree_mode = true;
+    app.state.config.ui.json_tree_view = true;
     app.state.json.viewport_height = 800.0;
     app.state.json.total_content_height = 4000.0;
     app.state.json.scroll_y = 100.0;
@@ -110,7 +110,7 @@ fn test_json_wheel_scroll_interrupts_active_kinetic_scroll() {
 #[test]
 fn test_json_wheel_scrolled_when_smooth_scroll_disabled() {
     let mut app = create_json_test_app();
-    app.state.scroll_config.smooth_scroll_enabled = false;
+    app.state.config.scroll.smooth_scroll_enabled = false;
     app.state.apply_scroll_controllers();
 
     // Lines: 1 notch down (-1.0) with viewport_height = 800.0, initial scroll_y = 100.0 (step = 120.0px) -> scroll_y: 220.0
@@ -133,12 +133,12 @@ fn test_json_wheel_scrolled_when_smooth_scroll_disabled() {
 fn test_json_toggle_mode_applies_scroll_config_to_raw_text() {
     let mut app = create_json_test_app();
     app.state.json.pretty_content = "{\n  \"key\": \"value\"\n}".to_string();
-    app.state.scroll_config.smooth_scroll_enabled = false;
+    app.state.config.scroll.smooth_scroll_enabled = false;
     app.state.apply_scroll_controllers();
 
     let _ = crate::features::json::update::handle_toggle_mode(&mut app);
 
-    assert!(!app.state.json.tree_mode);
+    assert!(!app.state.config.ui.json_tree_view);
     assert!(!app.state.json.raw_text.scroll_controller.smooth_enabled);
     assert!(!app.state.json.raw_text.smooth_scroll.smooth_enabled);
 }

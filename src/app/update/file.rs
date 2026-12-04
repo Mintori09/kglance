@@ -71,9 +71,9 @@ pub fn handle_daemon_open_with_playlist(
     if app.state.file_tree.visible {
         crate::app::update::file_tree::sync_file_tree_watcher(app);
     }
-    app.state.selection_menu_config = config.selection_menu;
-    app.state.trash_config = config.trash;
-    app.state.keybinding_config = config.keybindings;
+    app.state.config.selection_menu = config.selection_menu;
+    app.state.config.trash = config.trash;
+    app.state.config.keybindings = config.keybindings;
 
     app.state.set_playlist(playlist, &path);
     let file_task = app.handle_file_loaded(path, content);
@@ -128,9 +128,9 @@ pub fn handle_daemon_open_loading(
     if app.state.file_tree.visible {
         crate::app::update::file_tree::sync_file_tree_watcher(app);
     }
-    app.state.selection_menu_config = config.selection_menu;
-    app.state.trash_config = config.trash;
-    app.state.keybinding_config = config.keybindings;
+    app.state.config.selection_menu = config.selection_menu;
+    app.state.config.trash = config.trash;
+    app.state.config.keybindings = config.keybindings;
 
     app.clear_media();
     app.current_content = None;
@@ -656,7 +656,7 @@ mod tests {
             vec!["/tmp/test.pdf".to_string()],
         );
 
-        assert_eq!(app.state.trash_config, cfg.trash);
-        assert_eq!(app.state.keybinding_config, cfg.keybindings);
+        assert_eq!(app.state.config.trash, cfg.trash);
+        assert_eq!(app.state.config.keybindings, cfg.keybindings);
     }
 }

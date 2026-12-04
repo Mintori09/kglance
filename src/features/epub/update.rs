@@ -12,7 +12,7 @@ pub fn handle_sidebar_toggled(app: &mut KglanceApp) -> Task<Message> {
     }
 
     let is_continuous =
-        app.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous;
+        app.state.config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous;
     let anchor = if is_continuous {
         capture_continuous_anchor(&app.state.epub)
     } else {
@@ -59,7 +59,7 @@ pub fn handle_sidebar_toggled(app: &mut KglanceApp) -> Task<Message> {
 }
 
 pub fn ensure_chapter_loaded(app: &mut KglanceApp, idx: usize) {
-    if app.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous {
+    if app.state.config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous {
         return;
     }
     if idx < app.state.epub.chapters.len() {
@@ -203,7 +203,8 @@ pub fn ensure_all_chapters_loaded(app: &mut KglanceApp) {
             }
         }
 
-        if app.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous {
+        if app.state.config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous
+        {
             for (k, v) in full_styles {
                 app.state
                     .epub
@@ -234,7 +235,8 @@ pub fn handle_chapter_and_anchor_jump(
     anchor: Option<&str>,
 ) -> Task<Message> {
     if idx < app.state.epub.chapters.len() {
-        if app.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous {
+        if app.state.config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous
+        {
             app.state.epub.active_chapter = idx;
             app.record_read_position();
 
@@ -396,13 +398,13 @@ pub fn handle_reading_mode_changed(
     app: &mut KglanceApp,
     mode: crate::core::config::EpubReadingMode,
 ) -> Task<Message> {
-    if app.state.epub.reading_mode == mode && app.state.epub_reading_mode == mode {
+    if app.state.config.ui.epub_reading_mode == mode {
         return Task::none();
     }
 
-    let old_mode = app.state.epub.reading_mode;
-    app.state.epub_reading_mode = mode;
-    app.state.epub.reading_mode = mode;
+    let old_mode = app.state.config.ui.epub_reading_mode;
+    app.state.config.ui.epub_reading_mode = mode;
+    app.state.config.ui.epub_reading_mode = mode;
 
     if !app.state.file_name.is_empty()
         && let Some(pos) = app.state.read_positions.get(&app.state.file_name)
@@ -526,7 +528,7 @@ pub fn handle_search_query_changed(app: &mut KglanceApp, query: String) -> Task<
     // Map match blocks for current view highlighting
     let mut match_blocks = Vec::new();
     let is_continuous =
-        app.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous;
+        app.state.config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous;
     for m in &matches {
         if is_continuous {
             let (start, header_count) = continuous_chapter_start_and_header(
@@ -601,7 +603,7 @@ fn jump_to_search_match(app: &mut KglanceApp, match_idx: usize) -> Task<Message>
         app.state.epub.search.total_matches()
     );
 
-    if app.state.epub.reading_mode == crate::core::config::EpubReadingMode::Continuous {
+    if app.state.config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous {
         let (ch_start, header_count) = continuous_chapter_start_and_header(
             &app.state.epub.chapters,
             m.chapter_index,

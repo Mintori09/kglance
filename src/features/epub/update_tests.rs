@@ -367,8 +367,8 @@ fn test_continuous_mode_navigation_and_scroll() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     }));
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
-    app.state.epub.reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
     crate::features::epub::state::populate_state(
         &mut app.state,
         "Test Continuous",
@@ -379,7 +379,7 @@ fn test_continuous_mode_navigation_and_scroll() {
     );
 
     assert_eq!(
-        app.state.epub.reading_mode,
+        app.state.config.ui.epub_reading_mode,
         crate::core::config::EpubReadingMode::Continuous
     );
     assert_eq!(app.state.epub.chapter_block_offsets.len(), 2);
@@ -430,7 +430,7 @@ fn test_restore_read_position_in_continuous_mode() {
         images: std::collections::HashMap::new(),
     }));
     app.state.file_name = path_str.to_string();
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
     crate::features::epub::state::populate_state(
         &mut app.state,
         "Test Continuous",
@@ -494,7 +494,7 @@ fn test_continuous_mode_ctrl_scroll_zoom_preserves_continuous_blocks() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     }));
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
     crate::features::epub::state::populate_state(
         &mut app.state,
         "Test Continuous",
@@ -550,7 +550,7 @@ fn test_continuous_mode_window_resize_recomputes_continuous_layout() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     }));
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
     crate::features::epub::state::populate_state(
         &mut app.state,
         "Test Continuous",
@@ -624,7 +624,7 @@ fn test_single_chapter_mode_ctrl_scroll_zoom_anchoring_on_lazy_chapter() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     }));
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
     crate::features::epub::state::populate_state(
         &mut app.state,
         "Book",
@@ -697,7 +697,7 @@ fn test_reading_mode_changed_preserves_position_single_to_continuous() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     }));
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
     crate::features::epub::state::populate_state(
         &mut app.state,
         "Test Book",
@@ -718,7 +718,7 @@ fn test_reading_mode_changed_preserves_position_single_to_continuous() {
     let _ = handle_reading_mode_changed(&mut app, crate::core::config::EpubReadingMode::Continuous);
 
     assert_eq!(
-        app.state.epub.reading_mode,
+        app.state.config.ui.epub_reading_mode,
         crate::core::config::EpubReadingMode::Continuous
     );
     assert_eq!(app.state.epub.active_chapter, 1);
@@ -779,7 +779,7 @@ fn test_reading_mode_changed_preserves_position_continuous_to_single() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     }));
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
     crate::features::epub::state::populate_state(
         &mut app.state,
         "Test Book",
@@ -803,7 +803,7 @@ fn test_reading_mode_changed_preserves_position_continuous_to_single() {
     );
 
     assert_eq!(
-        app.state.epub.reading_mode,
+        app.state.config.ui.epub_reading_mode,
         crate::core::config::EpubReadingMode::SingleChapter
     );
     assert_eq!(app.state.epub.active_chapter, 1);
@@ -850,7 +850,7 @@ fn test_reading_mode_changed_round_trip_preserves_position() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     }));
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
     crate::features::epub::state::populate_state(
         &mut app.state,
         "Test Book",
@@ -909,7 +909,7 @@ fn test_reading_mode_changed_with_existing_read_positions() {
         images: std::collections::HashMap::new(),
     }));
     app.state.file_name = path_str.to_string();
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
 
     // Simulate pre-existing read_positions with SingleChapter
     app.state.read_positions.insert(
@@ -930,7 +930,7 @@ fn test_reading_mode_changed_with_existing_read_positions() {
         &std::collections::HashMap::new(),
     );
     assert_eq!(
-        app.state.epub.reading_mode,
+        app.state.config.ui.epub_reading_mode,
         crate::core::config::EpubReadingMode::SingleChapter
     );
 
@@ -938,11 +938,11 @@ fn test_reading_mode_changed_with_existing_read_positions() {
     let _ = handle_reading_mode_changed(&mut app, crate::core::config::EpubReadingMode::Continuous);
 
     assert_eq!(
-        app.state.epub.reading_mode,
+        app.state.config.ui.epub_reading_mode,
         crate::core::config::EpubReadingMode::Continuous
     );
     assert_eq!(
-        app.state.epub_reading_mode,
+        app.state.config.ui.epub_reading_mode,
         crate::core::config::EpubReadingMode::Continuous
     );
     assert!(!app.state.epub.continuous_blocks.is_empty());
@@ -962,7 +962,7 @@ fn test_jump_to_search_match_positions_correctly() {
         "Chapter 2 content also mentioning unique keyword.",
     ])));
 
-    app.state.epub.reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
     app.state.epub.chapter_block_offsets = vec![0, 1];
     app.state.epub.markdown_state.block_y_offsets = vec![0.0, 500.0];
     app.state.epub.markdown_state.total_content_height = 1200.0;
@@ -1028,7 +1028,7 @@ fn test_search_continuous_mode_accounts_for_chapter_header_blocks() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     }));
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
     crate::features::epub::state::populate_state(
         &mut app.state,
         "Test Book",
@@ -1119,7 +1119,7 @@ fn test_search_single_chapter_mode_finds_matches_and_switches() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     }));
-    app.state.epub.reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
     app.state.epub.chapters = chapters;
     app.state.epub.active_chapter = 0;
 
@@ -1386,8 +1386,8 @@ fn test_handle_sidebar_toggled_preserves_position_single_chapter() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     }));
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
-    app.state.max_text_width = None;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::SingleChapter;
+    app.state.config.ui.max_text_width = None;
     app.state.window_width = 1200.0;
     app.state.epub.sidebar_visible = false;
     app.state.epub.sidebar_width = 500.0;
@@ -1482,9 +1482,9 @@ fn test_handle_sidebar_toggled_preserves_position_continuous() {
         active_chapter: 0,
         images: std::collections::HashMap::new(),
     }));
-    app.state.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
-    app.state.epub.reading_mode = crate::core::config::EpubReadingMode::Continuous;
-    app.state.max_text_width = None;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.epub_reading_mode = crate::core::config::EpubReadingMode::Continuous;
+    app.state.config.ui.max_text_width = None;
     app.state.window_width = 1000.0;
     app.state.epub.sidebar_visible = false;
     app.state.epub.sidebar_width = 250.0;

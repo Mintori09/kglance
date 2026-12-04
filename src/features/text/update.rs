@@ -37,7 +37,7 @@ pub fn handle_selection_drag_ended(app: &mut KglanceApp) -> Task<Message> {
         return Task::none();
     }
 
-    if app.state.selection_menu_config.enabled
+    if app.state.config.selection_menu.enabled
         && let Some(text) = app.state.text.selected_text()
     {
         let trimmed = text.trim();
@@ -115,7 +115,7 @@ pub fn handle_auto_scroll_tick(app: &mut KglanceApp) -> Task<Message> {
         let current_pos = crate::ui::components::code_viewer::selection::hit_test_position(
             &app.state.text.document,
             Some(&app.state.text.display_map),
-            app.state.text.wrap,
+            app.state.config.ui.word_wrap,
             app.state.font_size,
             iced::Point::new(rel_x, rel_y),
         );
@@ -303,9 +303,8 @@ pub fn handle_search_closed(app: &mut KglanceApp) -> Task<Message> {
 }
 
 pub fn handle_wrap_toggled(app: &mut KglanceApp) -> Task<Message> {
-    app.state.text.wrap = !app.state.text.wrap;
-    app.state.word_wrap = app.state.text.wrap;
-    let wrap_mode = if app.state.text.wrap {
+    app.state.config.ui.word_wrap = !app.state.config.ui.word_wrap;
+    let wrap_mode = if app.state.config.ui.word_wrap {
         WrapMode::Word
     } else {
         WrapMode::None
@@ -336,7 +335,7 @@ pub fn handle_wrap_toggled(app: &mut KglanceApp) -> Task<Message> {
     let theme = app.state.app_theme;
     update_tokens_for_viewport(&mut app.state.text, new_scroll_y, theme);
 
-    let _ = app.save_current_config();
+    app.commit_config_change("text config updated");
 
     iced::widget::operation::scroll_to(
         CONTENT_SCROLL_ID,
@@ -377,7 +376,7 @@ pub fn handle_text_scrolled_values(
         text_state.total_content_height = total_h;
     }
     if vw > 0.0 && (vw - text_state.display_map.viewport_width).abs() > 20.0 {
-        let wrap_mode = if text_state.wrap {
+        let wrap_mode = if app.state.config.ui.word_wrap {
             WrapMode::Word
         } else {
             WrapMode::None
@@ -503,7 +502,7 @@ pub fn handle_wheel_scrolled(
         app.state.last_cursor_position,
         win_w,
         win_h,
-        &app.state.selection_menu_config.custom_actions,
+        &app.state.config.selection_menu.custom_actions,
     ) {
         return Task::none();
     }
@@ -626,14 +625,14 @@ pub fn handle_toggle_outline(app: &mut KglanceApp) -> Task<Message> {
         0.0
     };
     let available_w = (win_w - sidebar_w).max(200.0);
-    let wrap_mode = if app.state.text.wrap {
+    let wrap_mode = if app.state.config.ui.word_wrap {
         WrapMode::Word
     } else {
         WrapMode::None
     };
 
     let old_scroll_y = app.state.text.scroll_y;
-    let new_scroll_y = if app.state.text.wrap {
+    let new_scroll_y = if app.state.config.ui.word_wrap {
         let (top_vrow, _) = app.state.text.display_map.compute_visible_range(
             old_scroll_y,
             app.state.text.viewport_height,
@@ -774,9 +773,8 @@ pub fn handle_toggle_word_wrap(app: &mut KglanceApp) -> Option<Task<Message>> {
         return None;
     }
 
-    app.state.word_wrap = !app.state.word_wrap;
-    app.state.text.wrap = app.state.word_wrap;
-    let wrap_mode = if app.state.word_wrap {
+    app.state.config.ui.word_wrap = !app.state.config.ui.word_wrap;
+    let wrap_mode = if app.state.config.ui.word_wrap {
         WrapMode::Word
     } else {
         WrapMode::None
@@ -811,7 +809,6 @@ pub fn handle_toggle_word_wrap(app: &mut KglanceApp) -> Option<Task<Message>> {
         app.current_content,
         Some(crate::core::PreviewData::Json { .. })
     ) {
-        app.state.json.raw_text.wrap = app.state.word_wrap;
         app.state.json.raw_text.display_map.update_geometry(
             &app.state.json.raw_text.document,
             win_w,
@@ -826,7 +823,6 @@ pub fn handle_toggle_word_wrap(app: &mut KglanceApp) -> Option<Task<Message>> {
         app.current_content,
         Some(crate::core::PreviewData::Typst { .. })
     ) {
-        app.state.typst.source_text.wrap = app.state.word_wrap;
         app.state.typst.source_text.display_map.update_geometry(
             &app.state.typst.source_text.document,
             win_w,
@@ -843,9 +839,7 @@ pub fn handle_toggle_word_wrap(app: &mut KglanceApp) -> Option<Task<Message>> {
         update_tokens_for_viewport(&mut app.state.typst.source_text, typst_scroll_y, theme);
     }
 
-    if let Err(err) = app.save_current_config() {
-        crate::log_error!("failed to save word-wrap preference: {err}");
-    }
+    app.commit_config_change("word-wrap preference");
     app.sync_global_menu();
 
     Some(Task::none())
@@ -926,7 +920,7 @@ pub fn rescale_text_font(app: &mut KglanceApp, new_size: f32) -> Option<Task<Mes
     }
     app.state.font_size = new_size;
 
-    let _ = app.save_current_config();
+    app.commit_config_change("text config updated");
 
     app.state
         .toasts
@@ -935,7 +929,7 @@ pub fn rescale_text_font(app: &mut KglanceApp, new_size: f32) -> Option<Task<Mes
 
     let win_w = app.state.current_window_size.width;
     let theme = app.state.app_theme;
-    let word_wrap = app.state.word_wrap;
+    let word_wrap = app.state.config.ui.word_wrap;
     let new_scroll_y = rescale_text_geometry(
         &mut app.state.text,
         old_size,
@@ -962,7 +956,7 @@ pub fn rescale_typst_font(app: &mut KglanceApp, new_size: f32) -> Option<Task<Me
     }
     app.state.font_size = new_size;
 
-    let _ = app.save_current_config();
+    app.commit_config_change("text config updated");
 
     app.state
         .toasts
@@ -971,7 +965,7 @@ pub fn rescale_typst_font(app: &mut KglanceApp, new_size: f32) -> Option<Task<Me
 
     let win_w = app.state.current_window_size.width;
     let theme = app.state.app_theme;
-    let word_wrap = app.state.word_wrap;
+    let word_wrap = app.state.config.ui.word_wrap;
     let new_scroll_y = rescale_text_geometry(
         &mut app.state.typst.source_text,
         old_size,

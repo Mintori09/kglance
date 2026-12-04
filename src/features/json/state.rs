@@ -10,7 +10,6 @@ pub fn populate_state(
     has_parse_error: bool,
 ) {
     let old_scroll = state.json.scroll_y;
-    let old_tree_mode = state.json.tree_mode;
 
     let mut expanded = FxHashSet::with_capacity_and_hasher(nodes.len() / 2, Default::default());
     for (i, node) in nodes.iter().enumerate() {
@@ -33,7 +32,7 @@ pub fn populate_state(
         pretty.to_string(),
         "json",
         state.font_size,
-        state.word_wrap,
+        state.config.ui.word_wrap,
         state.app_theme,
         win_w,
     );
@@ -46,7 +45,6 @@ pub fn populate_state(
         expanded,
         raw_content: pretty.to_string(),
         pretty_content: pretty.to_string(),
-        tree_mode: old_tree_mode,
         scroll_y: old_scroll,
         viewport_height: 0.0,
         total_content_height: 0.0,
@@ -67,18 +65,18 @@ pub fn populate_state(
     state
         .json
         .scroll_controller
-        .apply_config(&state.scroll_config);
-    state.json.smooth_scroll.apply_config(&state.scroll_config);
+        .apply_config(&state.config.scroll);
+    state.json.smooth_scroll.apply_config(&state.config.scroll);
     state
         .json
         .raw_text
         .scroll_controller
-        .apply_config(&state.scroll_config);
+        .apply_config(&state.config.scroll);
     state
         .json
         .raw_text
         .smooth_scroll
-        .apply_config(&state.scroll_config);
+        .apply_config(&state.config.scroll);
 
     state.file_type_text = "JSON Document".to_string();
 }
