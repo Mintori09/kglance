@@ -725,29 +725,6 @@ pub fn handle_smooth_wheel_scrolled(
     if app.ctrl_held {
         return Task::none();
     }
-    if app.shift_held {
-        let step = match delta {
-            iced::mouse::ScrollDelta::Lines { x, y } => {
-                let dy = if y.abs() > f32::EPSILON { y } else { x };
-                dy * PAGE_WIDTH_STEP
-            }
-            iced::mouse::ScrollDelta::Pixels { x, y } => {
-                let dy = if y.abs() > f32::EPSILON { y } else { x };
-                dy * 1.5
-            }
-        };
-
-        if step.abs() > f32::EPSILON {
-            let state = active_markdown_state_mut(app);
-            state.smooth_scroll.stop_in_place();
-            state.scroll_controller.stop_in_place();
-
-            if let Some(task) = zoom_markdown_page_width(app, step) {
-                return task;
-            }
-        }
-        return Task::none();
-    }
 
     let font_size = app.state.font_size;
     let state = active_markdown_state_mut(app);
@@ -763,6 +740,11 @@ pub fn handle_smooth_wheel_scrolled(
 
     match delta {
         iced::mouse::ScrollDelta::Lines { x, y } => {
+            let (x, y) = if app.shift_held && x.abs() <= f32::EPSILON && y.abs() > f32::EPSILON {
+                (y, 0.0)
+            } else {
+                (x, y)
+            };
             let mut table_task = Task::none();
             if x.abs() > f32::EPSILON
                 && let Some(cursor) = app.state.last_cursor_position
@@ -838,6 +820,11 @@ pub fn handle_smooth_wheel_scrolled(
             table_task
         }
         iced::mouse::ScrollDelta::Pixels { x, y } => {
+            let (x, y) = if app.shift_held && x.abs() <= f32::EPSILON && y.abs() > f32::EPSILON {
+                (y, 0.0)
+            } else {
+                (x, y)
+            };
             let mut table_task = Task::none();
             let scaled_delta_x = -x * crate::core::scroll::TOUCHPAD_SCROLL_MULTIPLIER;
             let scaled_delta_y = -y * crate::core::scroll::TOUCHPAD_SCROLL_MULTIPLIER;

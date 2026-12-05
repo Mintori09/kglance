@@ -27,14 +27,18 @@ impl super::KglanceApp {
             return Task::none();
         };
 
-        if self.shift_held
-            && let Some(PreviewData::Notebook { .. }) = self.current_content
+        if is_mod
+            && self.shift_held
+            && matches!(
+                self.current_content,
+                Some(
+                    PreviewData::Markdown { .. }
+                        | PreviewData::Epub { .. }
+                        | PreviewData::Notebook { .. }
+                )
+            )
         {
-            let step = if scroll_val > 0.0 {
-                crate::features::markdown::update::PAGE_WIDTH_STEP
-            } else {
-                -crate::features::markdown::update::PAGE_WIDTH_STEP
-            };
+            let step = scroll_val / 80.0 * crate::features::markdown::update::PAGE_WIDTH_STEP;
             return crate::features::markdown::update::zoom_markdown_page_width(self, step)
                 .unwrap_or_else(Task::none);
         }

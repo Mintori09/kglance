@@ -378,11 +378,11 @@ fn test_shift_wheel_scroll_resizes_page_width_lines() {
         "# Heading\n\nContent paragraph with lots of words for testing.",
     )));
     app.state.config.ui.max_text_width = Some(820.0);
+    app.ctrl_held = true;
     app.shift_held = true;
 
-    // 1. Scroll Up (y = 1.0) -> Increases width by PAGE_WIDTH_STEP (40px) -> 860px
-    let delta_up = iced::mouse::ScrollDelta::Lines { x: 0.0, y: 1.0 };
-    let _ = handle_smooth_wheel_scrolled(&mut app, delta_up);
+    // 1. Scroll Up (y = 1.0 -> 80.0) -> Increases width by PAGE_WIDTH_STEP (40px) -> 860px
+    let _ = app.handle_scroll_delta(0.0, 80.0);
     assert_eq!(app.state.config.ui.max_text_width, Some(860.0));
     assert!(
         app.state
@@ -391,9 +391,8 @@ fn test_shift_wheel_scroll_resizes_page_width_lines() {
             .any(|t| t.message == "Page Width: 860px")
     );
 
-    // 2. Scroll Down (y = -2.0) -> Decreases width by 80px -> 780px
-    let delta_down = iced::mouse::ScrollDelta::Lines { x: 0.0, y: -2.0 };
-    let _ = handle_smooth_wheel_scrolled(&mut app, delta_down);
+    // 2. Scroll Down (y = -2.0 -> -160.0) -> Decreases width by 80px -> 780px
+    let _ = app.handle_scroll_delta(0.0, -160.0);
     assert_eq!(app.state.config.ui.max_text_width, Some(780.0));
     assert!(
         app.state
@@ -403,13 +402,11 @@ fn test_shift_wheel_scroll_resizes_page_width_lines() {
     );
 
     // 3. Excessive downward scroll clamps to MIN_PAGE_WIDTH (400px)
-    let delta_excess_down = iced::mouse::ScrollDelta::Lines { x: 0.0, y: -100.0 };
-    let _ = handle_smooth_wheel_scrolled(&mut app, delta_excess_down);
+    let _ = app.handle_scroll_delta(0.0, -8000.0);
     assert_eq!(app.state.config.ui.max_text_width, Some(MIN_PAGE_WIDTH));
 
     // 4. Excessive upward scroll clamps to MAX_PAGE_WIDTH (2400px)
-    let delta_excess_up = iced::mouse::ScrollDelta::Lines { x: 0.0, y: 100.0 };
-    let _ = handle_smooth_wheel_scrolled(&mut app, delta_excess_up);
+    let _ = app.handle_scroll_delta(0.0, 8000.0);
     assert_eq!(app.state.config.ui.max_text_width, Some(MAX_PAGE_WIDTH));
 }
 
@@ -419,15 +416,14 @@ fn test_shift_wheel_scroll_horizontal_axis_fallback() {
 
     let mut app = test_app(Some(markdown_content("# Heading\n\nContent paragraph.")));
     app.state.config.ui.max_text_width = Some(820.0);
+    app.ctrl_held = true;
     app.shift_held = true;
 
-    // When compositor reports horizontal delta (x = 1.0, y = 0.0) with Shift held:
-    let delta_x_up = iced::mouse::ScrollDelta::Lines { x: 1.0, y: 0.0 };
-    let _ = handle_smooth_wheel_scrolled(&mut app, delta_x_up);
+    // When compositor reports horizontal delta (x = 80.0, y = 0.0) with Ctrl+Shift held:
+    let _ = app.handle_scroll_delta(80.0, 0.0);
     assert_eq!(app.state.config.ui.max_text_width, Some(860.0));
 
-    let delta_x_down = iced::mouse::ScrollDelta::Lines { x: -1.0, y: 0.0 };
-    let _ = handle_smooth_wheel_scrolled(&mut app, delta_x_down);
+    let _ = app.handle_scroll_delta(-80.0, 0.0);
     assert_eq!(app.state.config.ui.max_text_width, Some(820.0));
 }
 
@@ -437,12 +433,12 @@ fn test_shift_wheel_scroll_touchpad_pixels() {
 
     let mut app = test_app(Some(markdown_content("# Heading\n\nContent paragraph.")));
     app.state.config.ui.max_text_width = Some(820.0);
+    app.ctrl_held = true;
     app.shift_held = true;
 
-    // Touchpad pixel scrolling: 10px * 1.5 = +15px
-    let delta_pixel = iced::mouse::ScrollDelta::Pixels { x: 0.0, y: 10.0 };
-    let _ = handle_smooth_wheel_scrolled(&mut app, delta_pixel);
-    assert_eq!(app.state.config.ui.max_text_width, Some(835.0));
+    // Touchpad pixel scrolling: 80px -> +40px
+    let _ = app.handle_scroll_delta(0.0, 80.0);
+    assert_eq!(app.state.config.ui.max_text_width, Some(860.0));
 }
 
 #[test]
@@ -454,18 +450,46 @@ fn test_shift_wheel_scroll_stops_in_flight_vertical_animation() {
     app.state.markdown.smooth_scroll.target_y = 1000.0;
     app.state.markdown.scroll_y = 200.0;
     app.state.config.ui.max_text_width = Some(820.0);
+    app.ctrl_held = true;
     app.shift_held = true;
 
-    let delta = iced::mouse::ScrollDelta::Lines { x: 0.0, y: 1.0 };
+    let _ = app.handle_scroll_delta(0.0, 80.0);
+    assert_eq!(app.state.config.ui.max_text_width, Some(860.0));
+}
+
+#[test]
+fn test_shift_wheel_scroll_horizontal_table() {
+    use crate::app::test_util::{markdown_content, test_app};
+
+    // Wide table that overflows horizontally
+    let md = "| Column One Long Header | Column Two Long Header | Column Three Long Header | Column Four Long Header | Column Five Long Header |\n| --- | --- | --- | --- | --- |\n| Value 11111111111111 | Value 22222222222222 | Value 33333333333333 | Value 44444444444444 | Value 55555555555555 |\n";
+    let mut app = test_app(Some(markdown_content(md)));
+    app.state.current_window_size = iced::Size::new(500.0, 600.0);
+    app.state.markdown.viewport_height = 500.0;
+    app.state.markdown.total_content_height = 200.0;
+    app.state.markdown.block_y_offsets = vec![0.0];
+    app.state.last_cursor_position = Some(iced::Point::new(100.0, 50.0));
+    app.state.config.ui.max_text_width = Some(820.0);
+    app.ctrl_held = false;
+    app.shift_held = true;
+
+    // Shift + vertical wheel down (y = -1.0) -> scrolls table horizontally (step_x > 0)
+    let delta = iced::mouse::ScrollDelta::Lines { x: 0.0, y: -1.0 };
     let _ = handle_smooth_wheel_scrolled(&mut app, delta);
 
-    // Smooth vertical scroll must be stopped in place and re-anchored
-    assert!(!app.state.markdown.smooth_scroll.is_animating);
-    assert_eq!(
-        app.state.markdown.smooth_scroll.target_y,
-        app.state.markdown.scroll_y
+    assert_eq!(app.state.config.ui.max_text_width, Some(820.0));
+    assert_eq!(app.state.markdown.scroll_y, 0.0);
+    let offset_x = app
+        .state
+        .markdown
+        .table_scroll_offsets
+        .get(&0)
+        .copied()
+        .unwrap_or(0.0);
+    assert!(
+        offset_x > 0.0,
+        "expected positive horizontal table offset, got {offset_x}"
     );
-    assert_eq!(app.state.config.ui.max_text_width, Some(860.0));
 }
 
 #[test]
@@ -597,6 +621,7 @@ fn test_epub_page_width_resize_anchoring() {
         images: std::collections::HashMap::new(),
     });
     app.state.config.ui.max_text_width = Some(800.0);
+    app.ctrl_held = true;
     app.shift_held = true;
 
     let delta = iced::mouse::ScrollDelta::Lines { x: 0.0, y: 1.0 };

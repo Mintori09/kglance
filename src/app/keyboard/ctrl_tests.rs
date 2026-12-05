@@ -869,16 +869,22 @@ fn ctrl_and_shift_scroll_resizes_notebook_font_and_page_width() {
     let _ = app.handle_scroll_delta(0.0, -1.0);
     assert_eq!(app.state.font_size, initial_font_size);
 
-    // 3. Shift + Scroll down (scroll_val > 0) -> page width increases
+    // 3. Ctrl + Shift + Scroll in handle_scroll_delta resizes page width without triggering global font zoom
+    app.ctrl_held = true;
+    app.shift_held = true;
+    let _ = app.handle_scroll_delta(0.0, 80.0);
+    assert_eq!(app.state.font_size, initial_font_size);
+    assert_eq!(
+        app.state.config.ui.max_text_width,
+        Some(initial_width + crate::features::markdown::update::PAGE_WIDTH_STEP)
+    );
+    let _ = app.handle_scroll_delta(0.0, -80.0);
+    assert_eq!(app.state.config.ui.max_text_width, Some(initial_width));
+
+    // 4. Shift + Scroll (without Ctrl) does NOT resize page width or font size
     app.ctrl_held = false;
     app.shift_held = true;
     let _ = app.handle_scroll_delta(0.0, 1.0);
-    assert_eq!(
-        app.state.config.ui.max_text_width,
-        Some(initial_width + 40.0)
-    );
-
-    // 4. Shift + Scroll up (scroll_val < 0) -> page width decreases
-    let _ = app.handle_scroll_delta(0.0, -1.0);
+    assert_eq!(app.state.font_size, initial_font_size);
     assert_eq!(app.state.config.ui.max_text_width, Some(initial_width));
 }
