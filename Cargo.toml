@@ -1,6 +1,104 @@
 [workspace]
 members = [".", "crates/dbus-global-menu"]
 
+[workspace.dependencies]
+dbus-global-menu = { path = "crates/dbus-global-menu" }
+syntect = { version = "5.3.0", default-features = false, features = [
+  "default-onig",
+  "default-syntaxes",
+  "default-themes",
+  "dump-load",
+] }
+image = { version = "0.25.10", default-features = false, features = [
+  "png",
+  "jpeg",
+  "webp",
+  "gif",
+  "bmp",
+] }
+zune-jpeg = "0.5.15"
+psd = "0.3.5"
+kamadak-exif = "0.6.1"
+resvg = "0.48.1"
+mupdf = { version = "0.8", default-features = false, features = [
+  "img",
+  "system-fonts",
+  "base14-fonts",
+  "brotli",
+] }
+pulldown-cmark = "0.13.6"
+iced_math = "0.5"
+zip = "9.0.5"
+tar = "0.4.46"
+flate2 = "1.1"
+lzma-rust2 = "0.22"
+zstd = "0.14"
+base64 = "0.23.1"
+sevenz-rust = "0.6.1"
+iced = { version = "0.14.0", features = [
+  "tokio",
+  "image",
+  "svg",
+  "canvas",
+  "highlighter",
+  "advanced",
+] }
+iced_futures = "0.14.0"
+iced_aw = { version = "0.14.1", default-features = false, features = ["wrap"] }
+iced_video_player = "0.6"
+zbus = "5.19.0"
+unicode-width = "0.2.2"
+csv = "1.4.0"
+chrono = "0.4.45"
+memchr = "2.8"
+memmap2 = "0.9"
+tokio = { version = "1.53.1", features = [
+  "rt-multi-thread",
+  "macros",
+  "time",
+  "sync",
+  "process",
+  "io-util",
+] }
+tempfile = "3.27.0"
+gst = { package = "gstreamer", version = "0.25" }
+gst-app = { package = "gstreamer-app", version = "0.25" }
+symphonia = { version = "0.6", default-features = false, features = [
+  "mp3",
+  "vorbis",
+  "flac",
+  "wav",
+  "aac",
+  "isomp4",
+  "ogg",
+  "mkv",
+  "all-meta",
+] }
+url = "2"
+docxide-pdf = { version = "0.20", default-features = false }
+calamine = "0.38"
+fontdue = "0.9"
+ttf-parser = "0.25"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+notify = "8.2.0"
+dirs = "7.0.0"
+lru = "0.18.2"
+md5 = "0.8.1"
+unicode-normalization = "0.1.25"
+quick-xml = { version = "0.42", features = ["escape-html"] }
+mermaid-rs-renderer = { version = "0.3.1", default-features = false }
+rayon = "1.12"
+rustc-hash = "2.1.3"
+wl-clipboard-rs = "0.9.3"
+rusqlite = { version = "0.33", default-features = false, features = ["bundled"] }
+tobj = { version = "4", default-features = false }
+iced_wgpu = "0.14"
+wgpu = "27"
+bytemuck = "1"
+trash = "5.2.9"
+libc = "0.2"
+
 [package]
 name = "kglance"
 version = "0.5.4"
@@ -245,7 +343,7 @@ path = "src/main.rs"
 [profile.dev]
 opt-level = 0
 debug = 1
-incremental = false
+incremental = true
 codegen-units = 16
 
 [profile.dev.package."*"]
@@ -255,7 +353,7 @@ debug = false
 [profile.test]
 opt-level = 0
 debug = 0
-incremental = false
+incremental = true
 codegen-units = 16
 
 [profile.test.package."*"]
