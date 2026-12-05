@@ -49,6 +49,7 @@ pub enum ParsedContent {
     },
     Folder {
         entries: Vec<DirEntry>,
+        distribution: crate::features::folder::distribution::FolderDistribution,
     },
     Markdown {
         content: String,

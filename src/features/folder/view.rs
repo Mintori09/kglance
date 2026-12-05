@@ -198,7 +198,7 @@ fn create_summary_block<'a>(
 
     let mut summary_content = column![top_row].spacing(spacing::S).width(Length::Fill);
 
-    if let Some(dist_bar) = create_distribution_bar(&state.rows, theme) {
+    if let Some(dist_bar) = create_distribution_bar(&state.distribution, theme) {
         summary_content = summary_content.push(dist_bar);
     }
 

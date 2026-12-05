@@ -79,6 +79,7 @@ pub enum PreviewData {
     Folder {
         rows: Vec<FolderRowState>,
         total_size: u64,
+        distribution: crate::features::folder::distribution::FolderDistribution,
     },
     Spreadsheet {
         sheets: Vec<SheetInfo>,
@@ -256,9 +257,14 @@ impl PreviewData {
                     state.pdf.page_texts[0] = Some(text.clone());
                 }
             }
-            PreviewData::Folder { rows, total_size } => {
+            PreviewData::Folder {
+                rows,
+                total_size,
+                distribution,
+            } => {
                 state.folder.rows = rows.clone();
                 state.folder.total_size = *total_size;
+                state.folder.distribution = *distribution;
                 state.folder.folder_path = state.file_name.clone();
                 state.folder.selected_index = None;
                 state.folder.expanded_paths.clear();

@@ -403,12 +403,23 @@ impl crate::core::preview::FilePreviewer for ParserRegistry {
             ParsedContent::Archive { entries, .. } => {
                 let total_size = entries.iter().map(|e| e.size).sum();
                 let rows = crate::features::folder::tree::build_archive_tree_rows(entries);
-                crate::core::preview::PreviewData::Folder { rows, total_size }
+                crate::core::preview::PreviewData::Folder {
+                    rows,
+                    total_size,
+                    distribution: Default::default(),
+                }
             }
-            ParsedContent::Folder { entries } => {
+            ParsedContent::Folder {
+                entries,
+                distribution,
+            } => {
                 let total_size = entries.iter().map(|e| e.size).sum();
                 let rows = crate::features::folder::tree::build_folder_tree_rows(entries);
-                crate::core::preview::PreviewData::Folder { rows, total_size }
+                crate::core::preview::PreviewData::Folder {
+                    rows,
+                    total_size,
+                    distribution,
+                }
             }
             ParsedContent::Markdown {
                 blocks, content, ..

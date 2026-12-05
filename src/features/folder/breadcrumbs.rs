@@ -22,7 +22,6 @@ pub fn create_breadcrumbs<'a>(
         if let Some(file_name) = p.file_name().and_then(|s| s.to_str()) {
             segments.push((file_name.to_string(), p.to_string_lossy().into_owned()));
         } else if p == Path::new("/") {
-            segments.push(("/".to_string(), "/".to_string()));
             break;
         }
         current = p.parent();

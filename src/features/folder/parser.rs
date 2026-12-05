@@ -53,7 +53,12 @@ impl PreviewParser for FolderParser {
             });
         }
 
-        Ok(ParsedContent::Folder { entries })
+        let distribution = crate::features::folder::distribution::scan_folder_distribution(path);
+
+        Ok(ParsedContent::Folder {
+            entries,
+            distribution,
+        })
     }
 }
 
@@ -79,7 +84,7 @@ mod tests {
             .expect("parse should succeed despite broken symlink");
 
         match res {
-            ParsedContent::Folder { entries } => {
+            ParsedContent::Folder { entries, .. } => {
                 assert!(entries.iter().any(|e| e.name == "valid.txt"));
                 #[cfg(unix)]
                 {
@@ -105,7 +110,7 @@ mod tests {
         let res = parser.parse(temp_dir.path()).expect("parse succeeds");
 
         match res {
-            ParsedContent::Folder { entries } => {
+            ParsedContent::Folder { entries, .. } => {
                 let entry = entries.iter().find(|e| e.name == "file.txt").unwrap();
                 let p = Path::new(&entry.path);
                 assert!(p.is_absolute());

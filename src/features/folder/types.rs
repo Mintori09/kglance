@@ -65,6 +65,7 @@ pub struct FolderState {
     pub expanded_paths: HashSet<String>,
     pub descendants_loaded: bool,
     pub search_scan_in_progress: bool,
+    pub distribution: crate::features::folder::distribution::FolderDistribution,
 }
 
 pub fn sort_folder_rows(rows: &mut [FolderRowState], sort: &SortState) {

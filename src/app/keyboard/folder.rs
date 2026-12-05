@@ -311,6 +311,7 @@ mod tests {
     fn test_folder_navigation_selection_and_bounds() {
         let mut app = test_app(None);
         app.current_content = Some(PreviewData::Folder {
+            distribution: Default::default(),
             rows: vec![
                 FolderRowState {
                     name: "file1.txt".to_string(),
@@ -375,6 +376,7 @@ mod tests {
     fn test_folder_navigation_skips_collapsed_children() {
         let mut app = test_app(None);
         app.current_content = Some(PreviewData::Folder {
+            distribution: Default::default(),
             rows: vec![
                 FolderRowState {
                     name: "folder".to_string(),
