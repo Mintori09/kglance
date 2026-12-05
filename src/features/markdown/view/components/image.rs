@@ -6,8 +6,245 @@ use crate::features::markdown::Block;
 use crate::log_debug;
 use crate::ui::theme::ColorPalette;
 use crate::ui::theme::tokens::border;
-use iced::widget::{button, column, container, image};
-use iced::{Border, Element, Length, Task};
+use iced::widget::{button, column, container, image, row};
+use iced::{Alignment, Border, Element, Length, Task};
+
+fn build_image_card_button<'a>(
+    path: &'a str,
+    handle: &image::Handle,
+    display_w: Option<f32>,
+    display_h: Option<f32>,
+    fill_width: bool,
+    is_epub: bool,
+    palette: &'static ColorPalette,
+) -> Element<'a, Message> {
+    let img = image(handle.clone());
+    let img = if fill_width {
+        img.width(Length::Fill).height(Length::Shrink)
+    } else {
+        let img = match display_h {
+            Some(h) => img.height(Length::Fixed(h)),
+            None => img.height(Length::Shrink),
+        };
+        match display_w {
+            Some(w) => img.width(Length::Fixed(w)),
+            None => img.width(Length::Shrink),
+        }
+    };
+
+    let border_color = palette.base.border;
+    let image_card = container(img).style(move |_theme: &iced::Theme| container::Style {
+        border: Border {
+            color: border_color,
+            width: border::THIN,
+            radius: STYLE.image.border_radius.into(),
+        },
+        ..Default::default()
+    });
+
+    let path_clone = path.to_string();
+    let on_press_msg = if is_epub {
+        crate::app::messages::EpubMsg::OpenImageLightbox(path_clone).into()
+    } else {
+        crate::app::messages::MarkdownMsg::OpenImageLightbox(path_clone).into()
+    };
+
+    use crate::ui::theme::tokens::typography;
+
+    let btn = button(image_card)
+        .on_press(on_press_msg)
+        .style(move |_theme: &iced::Theme, status: button::Status| {
+            lightbox_button_style(palette, status, STYLE.image.border_radius)
+        })
+        .padding(0);
+
+    iced::widget::tooltip(
+        btn,
+        iced::widget::text("Open image in lightbox").size(typography::CAPTION),
+        iced::widget::tooltip::Position::Top,
+    )
+    .into()
+}
+
+pub(crate) fn render_inline_flow<'a>(
+    items: &'a [crate::parsers::markdown::FlowItem],
+    align_center: bool,
+    state: &'a crate::core::MarkdownState,
+    ctx: &crate::features::markdown::view::RenderContext<'_>,
+) -> Element<'a, Message> {
+    use crate::parsers::markdown::FlowItem;
+
+    let all_images_with_percent = !items.is_empty()
+        && items.iter().all(|i| matches!(i, FlowItem::Image(_)))
+        && items
+            .iter()
+            .any(|i| matches!(i, FlowItem::Image(img) if img.width_percent.is_some()));
+
+    if all_images_with_percent {
+        let img_items: Vec<&crate::parsers::markdown::ImageRowItem> = items
+            .iter()
+            .filter_map(|i| match i {
+                FlowItem::Image(img) => Some(img),
+                FlowItem::Text(_) => None,
+            })
+            .collect();
+        let count = img_items.len().max(1) as f32;
+        let mut row_children: Vec<Element<'a, Message>> = Vec::with_capacity(img_items.len());
+
+        for item in img_items {
+            let filename = std::path::Path::new(&item.path)
+                .file_name()
+                .and_then(|n| n.to_str());
+            let handle = state
+                .cached_image_handles
+                .get(&item.path)
+                .or_else(|| filename.and_then(|f| state.cached_image_handles.get(f)));
+            let Some(handle) = handle else {
+                continue;
+            };
+
+            let cached_size = state
+                .cached_image_sizes
+                .get(&item.path)
+                .copied()
+                .or_else(|| filename.and_then(|f| state.cached_image_sizes.get(f).copied()));
+            let slot_max_w = match item.width_percent {
+                Some(pct) => (STYLE.image.max_width * (pct / 100.0)).max(1.0),
+                None => (STYLE.image.max_width / count).max(1.0),
+            };
+            let (display_w, display_h) =
+                crate::parsers::markdown::layout_constants::compute_image_display_size(
+                    cached_size,
+                    item.width,
+                    item.height,
+                    slot_max_w,
+                );
+
+            let use_fill = item.width_percent.is_some();
+            let card = build_image_card_button(
+                &item.path,
+                handle,
+                display_w,
+                display_h,
+                use_fill,
+                ctx.is_epub,
+                ctx.palette,
+            );
+
+            let slot = if let Some(pct) = item.width_percent {
+                container(card)
+                    .width(Length::FillPortion((pct.round() as u16).max(1)))
+                    .center_x(Length::FillPortion((pct.round() as u16).max(1)))
+            } else if item.width.is_some() {
+                container(card).width(Length::Shrink)
+            } else {
+                container(card)
+                    .width(Length::FillPortion(1))
+                    .center_x(Length::FillPortion(1))
+            };
+            row_children.push(slot.into());
+        }
+
+        if row_children.is_empty() {
+            return container(column![]).into();
+        }
+
+        let img_row = row(row_children)
+            .spacing(STYLE.image.padding[0] as f32)
+            .align_y(Alignment::Center);
+
+        let outer = container(img_row).padding(STYLE.image.padding);
+        if align_center {
+            return outer.center_x(Length::Fill).into();
+        }
+        return outer.width(Length::Fill).into();
+    }
+
+    let img_count = items
+        .iter()
+        .filter(|i| matches!(i, FlowItem::Image(_)))
+        .count()
+        .max(1) as f32;
+    let mut elements: Vec<Element<'a, Message>> = Vec::with_capacity(items.len());
+    let text_align = if align_center {
+        iced::alignment::Horizontal::Center
+    } else {
+        iced::alignment::Horizontal::Left
+    };
+
+    for flow_item in items {
+        match flow_item {
+            FlowItem::Text(inlines) => {
+                let text_el =
+                    crate::features::markdown::view::components::inline::render_inlines_aligned(
+                        inlines,
+                        ctx.font_size,
+                        None,
+                        Some(ctx.palette.base.text),
+                        text_align,
+                        ctx,
+                    );
+                elements.push(container(text_el).width(Length::Shrink).into());
+            }
+            FlowItem::Image(item) => {
+                let filename = std::path::Path::new(&item.path)
+                    .file_name()
+                    .and_then(|n| n.to_str());
+                let handle = state
+                    .cached_image_handles
+                    .get(&item.path)
+                    .or_else(|| filename.and_then(|f| state.cached_image_handles.get(f)));
+                let Some(handle) = handle else {
+                    continue;
+                };
+
+                let cached_size = state
+                    .cached_image_sizes
+                    .get(&item.path)
+                    .copied()
+                    .or_else(|| filename.and_then(|f| state.cached_image_sizes.get(f).copied()));
+                let slot_max_w = match item.width_percent {
+                    Some(pct) => (STYLE.image.max_width * (pct / 100.0)).max(1.0),
+                    None => (STYLE.image.max_width / img_count).max(1.0),
+                };
+                let (display_w, display_h) =
+                    crate::parsers::markdown::layout_constants::compute_image_display_size(
+                        cached_size,
+                        item.width,
+                        item.height,
+                        slot_max_w,
+                    );
+
+                let card = build_image_card_button(
+                    &item.path,
+                    handle,
+                    display_w,
+                    display_h,
+                    false,
+                    ctx.is_epub,
+                    ctx.palette,
+                );
+                elements.push(card);
+            }
+        }
+    }
+
+    if elements.is_empty() {
+        return container(column![]).into();
+    }
+
+    let flow_row = row(elements)
+        .spacing(STYLE.image.padding[0] as f32)
+        .align_y(Alignment::Center)
+        .wrap();
+
+    let outer = container(flow_row).padding(STYLE.image.padding);
+    if align_center {
+        outer.center_x(Length::Fill).into()
+    } else {
+        outer.width(Length::Fill).into()
+    }
+}
 
 pub(crate) fn render_inline_image<'a>(
     path: &'a str,
@@ -42,48 +279,8 @@ pub(crate) fn render_inline_image<'a>(
             STYLE.image.max_width,
         );
 
-    let img = image(handle.clone());
-    let img = match display_h {
-        Some(h) => img.height(Length::Fixed(h)),
-        None => img.height(Length::Shrink),
-    };
-    let img = match display_w {
-        Some(w) => img.width(Length::Fixed(w)),
-        None => img.width(Length::Shrink),
-    };
-
-    let border_color = palette.base.border;
-    let image_card = container(img).style(move |_theme: &iced::Theme| container::Style {
-        border: Border {
-            color: border_color,
-            width: border::THIN,
-            radius: STYLE.image.border_radius.into(),
-        },
-        ..Default::default()
-    });
-
-    let path_clone = path.to_string();
-    let on_press_msg = if is_epub {
-        crate::app::messages::EpubMsg::OpenImageLightbox(path_clone).into()
-    } else {
-        crate::app::messages::MarkdownMsg::OpenImageLightbox(path_clone).into()
-    };
-
-    use crate::ui::theme::tokens::typography;
-
-    let btn = button(image_card)
-        .on_press(on_press_msg)
-        .style(move |_theme: &iced::Theme, status: button::Status| {
-            lightbox_button_style(palette, status, STYLE.image.border_radius)
-        })
-        .padding(0);
-
-    let content: Element<'a, Message> = iced::widget::tooltip(
-        btn,
-        iced::widget::text("Open image in lightbox").size(typography::CAPTION),
-        iced::widget::tooltip::Position::Top,
-    )
-    .into();
+    let content =
+        build_image_card_button(path, handle, display_w, display_h, false, is_epub, palette);
 
     container(content)
         .center_x(Length::Fill)

@@ -65,6 +65,22 @@ pub struct TableBlock {
     pub alignments: Vec<pulldown_cmark::Alignment>,
 }
 
+#[derive(Debug, Clone, PartialEq)]
+pub struct ImageRowItem {
+    pub alt: String,
+    pub path: String,
+    pub link_url: Option<String>,
+    pub width: Option<u32>,
+    pub width_percent: Option<f32>,
+    pub height: Option<u32>,
+}
+
+#[derive(Debug, Clone)]
+pub enum FlowItem {
+    Text(Vec<Inline>),
+    Image(ImageRowItem),
+}
+
 #[derive(Debug, Clone)]
 pub enum Block {
     Frontmatter(Vec<(String, String)>),
@@ -89,6 +105,10 @@ pub enum Block {
         link_url: Option<String>,
         width: Option<u32>,
         height: Option<u32>,
+    },
+    InlineFlow {
+        items: Vec<FlowItem>,
+        align_center: bool,
     },
     List {
         ordered: bool,
@@ -146,6 +166,13 @@ pub fn collect_image_paths(block: &Block, out: &mut Vec<String>) {
     match block {
         Block::Image { path, .. } => {
             out.push(path.clone());
+        }
+        Block::InlineFlow { items, .. } => {
+            for item in items {
+                if let FlowItem::Image(img) = item {
+                    out.push(img.path.clone());
+                }
+            }
         }
         Block::List { items, .. } => {
             for item in items {
@@ -217,6 +244,7 @@ pub fn collect_math_formulas(block: &Block, out: &mut Vec<String>) {
         | Block::Table(_)
         | Block::Mermaid { .. }
         | Block::Image { .. }
+        | Block::InlineFlow { .. }
         | Block::HorizontalRule
         | Block::Html(_) => {}
     }

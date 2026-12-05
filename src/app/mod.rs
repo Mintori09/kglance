@@ -40,6 +40,7 @@ pub struct KglanceApp {
     pub pending_home: bool,
     pub file_watcher: Option<crate::core::file_watcher::FileWatcher>,
     pub config_path: Option<std::path::PathBuf>,
+    pub config_load_failed: bool,
     pub read_positions_path: Option<std::path::PathBuf>,
     pub window_state_path: Option<std::path::PathBuf>,
     pub bench_start_time: Option<std::time::Instant>,
@@ -71,6 +72,7 @@ impl Default for KglanceApp {
             pending_home: false,
             file_watcher: None,
             config_path: None,
+            config_load_failed: false,
             read_positions_path: None,
             window_state_path: None,
             bench_start_time: None,
@@ -234,6 +236,12 @@ impl KglanceApp {
     }
 
     pub fn save_current_config(&self) -> Result<(), String> {
+        if self.config_load_failed {
+            crate::log_error!(
+                "Skipping config save because initial config load failed; preserving existing file"
+            );
+            return Ok(());
+        }
         let config = self.current_config();
         self.save_config(&config)
     }
@@ -331,8 +339,10 @@ impl KglanceApp {
         let file_watcher = crate::core::file_watcher::FileWatcher::new().ok();
 
         let config_path = crate::core::config::ConfigManager::get_config_path();
-        let config = preloaded_config
-            .unwrap_or_else(|| crate::core::config::ConfigManager::load_from_path(&config_path));
+        let (config, config_load_failed) = match preloaded_config {
+            Some(cfg) => (cfg, false),
+            None => crate::core::config::ConfigManager::load_from_path_checked(&config_path),
+        };
         let theme_setting = crate::core::config::ConfigManager::get_theme_setting(&config);
         let theme_light = crate::core::config::ConfigManager::resolve_theme(&config.ui.theme_light);
         let theme_dark = crate::core::config::ConfigManager::resolve_theme(&config.ui.theme_dark);
@@ -433,6 +443,7 @@ impl KglanceApp {
             pending_home: false,
             file_watcher,
             config_path: Some(config_path),
+            config_load_failed,
             read_positions_path: Some(read_positions_path),
             window_state_path,
             bench_start_time: None,
@@ -1889,6 +1900,7 @@ pub(crate) mod test_util {
             pending_home: false,
             file_watcher: None,
             config_path: None,
+            config_load_failed: false,
             read_positions_path: None,
             window_state_path: None,
             bench_start_time: None,

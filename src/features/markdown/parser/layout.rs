@@ -310,6 +310,40 @@ pub fn intrinsic_block_height(
                 lc::compute_image_display_size(cached_size, *width, *height, lc::IMAGE_MAX_WIDTH);
             dh.unwrap_or(0.0) + pad_v
         }
+        Block::InlineFlow { items, .. } => {
+            let pad_v = (lc::IMAGE_PADDING_V * 2) as f32;
+            let img_count = items
+                .iter()
+                .filter(|i| matches!(i, super::FlowItem::Image(_)))
+                .count()
+                .max(1) as f32;
+            let max_h = items
+                .iter()
+                .filter_map(|flow_item| match flow_item {
+                    super::FlowItem::Image(item) => {
+                        let cached_size = image_sizes.get(&item.path).copied().or_else(|| {
+                            std::path::Path::new(&item.path)
+                                .file_name()
+                                .and_then(|n| n.to_str())
+                                .and_then(|f| image_sizes.get(f).copied())
+                        });
+                        let slot_max_w = match item.width_percent {
+                            Some(pct) => (lc::IMAGE_MAX_WIDTH * (pct / 100.0)).max(1.0),
+                            None => (lc::IMAGE_MAX_WIDTH / img_count).max(1.0),
+                        };
+                        let (_dw, dh) = lc::compute_image_display_size(
+                            cached_size,
+                            item.width,
+                            item.height,
+                            slot_max_w,
+                        );
+                        dh
+                    }
+                    super::FlowItem::Text(_) => Some(font_size * 1.5),
+                })
+                .fold(0.0_f32, f32::max);
+            max_h + pad_v
+        }
         Block::Mermaid { .. } => 250.0,
         Block::Html(_) => {
             if super::flatten::is_standalone_anchor_block(block) {
@@ -416,7 +450,9 @@ pub fn block_margin_with_next(block: &Block, next_block: Option<&Block>, font_si
         return 0.0;
     }
 
-    if let (Block::Image { .. }, Some(Block::Paragraph(_))) = (block, next_block) {
+    if matches!(block, Block::Image { .. } | Block::InlineFlow { .. })
+        && matches!(next_block, Some(Block::Paragraph(_)))
+    {
         let next = next_block.unwrap();
         let max_gap = if is_caption_paragraph(next) {
             scale_size(lc::MAX_IMAGE_CAPTION_GAP, font_size)
@@ -440,7 +476,7 @@ pub fn block_margin_with_next(block: &Block, next_block: Option<&Block>, font_si
         Block::Alert { .. } => lc::MARGIN_ALERT,
         Block::FootnoteDefinition { .. } => lc::MARGIN_FOOTNOTE,
         Block::Frontmatter(_) => lc::MARGIN_FRONTMATTER,
-        Block::Image { .. } => lc::MARGIN_IMAGE,
+        Block::Image { .. } | Block::InlineFlow { .. } => lc::MARGIN_IMAGE,
         Block::Mermaid { .. } => lc::MARGIN_MERMAID,
         Block::List { .. } => lc::MARGIN_LIST,
         Block::Paragraph(_) => lc::MARGIN_PARAGRAPH,
@@ -685,5 +721,38 @@ mod tests {
             h, 474.0,
             "Image block height should resolve through filename fallback"
         );
+    }
+
+    #[test]
+    fn test_image_row_height_uses_max_item_height() {
+        let mut image_sizes = HashMap::new();
+        image_sizes.insert("a.png".to_string(), (800, 400));
+        image_sizes.insert("b.png".to_string(), (800, 600));
+
+        let block = Block::InlineFlow {
+            items: vec![
+                super::super::FlowItem::Image(super::super::ImageRowItem {
+                    alt: "A".into(),
+                    path: "a.png".into(),
+                    link_url: None,
+                    width: None,
+                    width_percent: Some(49.0),
+                    height: None,
+                }),
+                super::super::FlowItem::Image(super::super::ImageRowItem {
+                    alt: "B".into(),
+                    path: "b.png".into(),
+                    link_url: None,
+                    width: None,
+                    width_percent: Some(49.0),
+                    height: None,
+                }),
+            ],
+            align_center: true,
+        };
+
+        let h = estimated_block_height(&block, 14.0, 0, &image_sizes, 800.0);
+        // slot_max_w = 600 * 0.49 = 294; b.png (800x600) scaled to 294 -> 220.5 + padding (16) + margin (8) = 244.5
+        assert_eq!(h, 244.5);
     }
 }

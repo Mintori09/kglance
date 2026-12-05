@@ -1,8 +1,8 @@
 use crate::app::Message;
 use crate::features::markdown::view::components::{
     render_alert, render_code_block, render_footnote_definition, render_frontmatter,
-    render_heading, render_horizontal_rule, render_html, render_inline_image, render_list,
-    render_math_block, render_mermaid, render_paragraph, render_quote, render_table,
+    render_heading, render_horizontal_rule, render_html, render_inline_flow, render_inline_image,
+    render_list, render_math_block, render_mermaid, render_paragraph, render_quote, render_table,
 };
 use crate::parsers::markdown::Block;
 use crate::ui::types::RenderContext;
@@ -44,6 +44,10 @@ pub(crate) fn render_block<'a>(
             ctx.is_epub,
             ctx.palette,
         ),
+        Block::InlineFlow {
+            items,
+            align_center,
+        } => render_inline_flow(items, *align_center, state, ctx),
         Block::List {
             ordered,
             start_number,

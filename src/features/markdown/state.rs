@@ -275,7 +275,7 @@ fn recompute_markdown_layout_internal(
     if force && layouts.len() == state.block_layouts.len() {
         for (i, block) in blocks.iter().enumerate() {
             let has_image = match block {
-                Block::Image { .. } => true,
+                Block::Image { .. } | Block::InlineFlow { .. } => true,
                 Block::Paragraph(inlines) => inlines
                     .iter()
                     .any(|inl| matches!(inl, crate::parsers::markdown::Inline::Image { .. })),

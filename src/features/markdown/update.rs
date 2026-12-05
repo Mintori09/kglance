@@ -1496,6 +1496,7 @@ fn collect_indexed_plain_texts(
             );
         }
         crate::parsers::markdown::Block::Image { .. }
+        | crate::parsers::markdown::Block::InlineFlow { .. }
         | crate::parsers::markdown::Block::HorizontalRule => {}
     }
 }

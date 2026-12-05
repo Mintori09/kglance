@@ -47,6 +47,152 @@ pub(crate) fn extract_html_attribute(tag: &str, attr: &str) -> Option<String> {
     None
 }
 
+pub(crate) fn parse_percent_str(val: &str) -> Option<f32> {
+    let trimmed = val.trim();
+    let num_str = trimmed.strip_suffix('%')?.trim();
+    num_str
+        .parse::<f32>()
+        .ok()
+        .filter(|&f| f > 0.0 && f <= 100.0)
+}
+
+pub(crate) struct ParsedImgAttrs {
+    pub src: String,
+    pub alt: String,
+    pub width: Option<u32>,
+    pub width_percent: Option<f32>,
+    pub height: Option<u32>,
+}
+
+pub(crate) fn parse_img_tag_attrs(tag: &str) -> Option<ParsedImgAttrs> {
+    let src = extract_html_attribute(tag, "src").unwrap_or_default();
+    if src.is_empty() {
+        return None;
+    }
+    let alt = extract_html_attribute(tag, "alt").unwrap_or_default();
+    let width_attr = extract_html_attribute(tag, "width");
+    let style_attr = extract_html_attribute(tag, "style");
+    let style_width = style_attr
+        .as_deref()
+        .and_then(|s| extract_css_property(s, "width"));
+
+    let width = width_attr
+        .as_deref()
+        .and_then(parse_dimension_str)
+        .or_else(|| style_width.as_deref().and_then(parse_dimension_str));
+    let width_percent = width_attr
+        .as_deref()
+        .and_then(parse_percent_str)
+        .or_else(|| style_width.as_deref().and_then(parse_percent_str));
+
+    let height = extract_html_attribute(tag, "height")
+        .as_deref()
+        .and_then(parse_dimension_str)
+        .or_else(|| {
+            style_attr
+                .as_deref()
+                .and_then(|s| extract_css_property(s, "height"))
+                .as_deref()
+                .and_then(parse_dimension_str)
+        });
+
+    Some(ParsedImgAttrs {
+        src,
+        alt,
+        width,
+        width_percent,
+        height,
+    })
+}
+
+/// Parses `<p ...><img ... /><img ... /></p>` when the paragraph contains only `<img>` tags
+/// (plus optional whitespace or `<br>` tags). Returns `(align_center, images)` if valid.
+pub(crate) enum ParsedFlowItem {
+    Text(String),
+    Image(ParsedImgAttrs),
+}
+
+pub(crate) fn parse_p_inline_flow_html(trimmed: &str) -> Option<(bool, Vec<ParsedFlowItem>)> {
+    let lower = trimmed.to_ascii_lowercase();
+    if !lower.starts_with("<p") || !lower.ends_with("</p>") {
+        return None;
+    }
+    let after_p = lower.as_bytes().get(2).copied()?;
+    if after_p != b'>' && !after_p.is_ascii_whitespace() {
+        return None;
+    }
+
+    let open_end = trimmed.find('>')?;
+    let open_tag = &trimmed[..=open_end];
+    let inner = &trimmed[open_end + 1..trimmed.len() - 4];
+
+    let align_center = extract_html_attribute(open_tag, "align")
+        .is_some_and(|a| a.trim().eq_ignore_ascii_case("center"))
+        || extract_html_attribute(open_tag, "style")
+            .and_then(|s| extract_css_property(&s, "text-align"))
+            .is_some_and(|a| a.trim().eq_ignore_ascii_case("center"));
+
+    let mut items = Vec::new();
+    let mut has_image = false;
+    let mut rest = inner.trim();
+    while !rest.is_empty() {
+        if !rest.starts_with('<') {
+            let text_end = rest.find('<').unwrap_or(rest.len());
+            let text = &rest[..text_end];
+            if !text.trim().is_empty() {
+                items.push(ParsedFlowItem::Text(text.to_string()));
+            }
+            rest = &rest[text_end..];
+            continue;
+        }
+        let rest_lower = rest.to_ascii_lowercase();
+        if rest_lower.starts_with("<br>") {
+            rest = rest[4..].trim_start();
+            continue;
+        }
+        if rest_lower.starts_with("<br/>") {
+            rest = rest[5..].trim_start();
+            continue;
+        }
+        if rest_lower.starts_with("<br />") {
+            rest = rest[6..].trim_start();
+            continue;
+        }
+        if !rest_lower.starts_with("<img") {
+            return None;
+        }
+        let tag_end = find_tag_end(rest)?;
+        let tag = &rest[..=tag_end];
+        let attrs = parse_img_tag_attrs(tag)?;
+        has_image = true;
+        items.push(ParsedFlowItem::Image(attrs));
+        rest = &rest[tag_end + 1..];
+        if rest.trim_start().starts_with('<') {
+            rest = rest.trim_start();
+        }
+    }
+
+    if !has_image {
+        None
+    } else {
+        Some((align_center, items))
+    }
+}
+
+fn find_tag_end(s: &str) -> Option<usize> {
+    let mut quote: Option<u8> = None;
+    for (i, b) in s.bytes().enumerate() {
+        match quote {
+            Some(q) if b == q => quote = None,
+            Some(_) => {}
+            None if b == b'"' || b == b'\'' => quote = Some(b),
+            None if b == b'>' => return Some(i),
+            None => {}
+        }
+    }
+    None
+}
+
 pub(crate) fn parse_dimension_str(val: &str) -> Option<u32> {
     let trimmed = val.trim();
     let num_str = trimmed

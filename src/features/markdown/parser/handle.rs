@@ -257,48 +257,80 @@ impl<'a> EventStream<'a> {
             return Vec::new();
         }
 
-        let lower = trimmed.to_ascii_lowercase();
-        if lower.starts_with("<img") {
-            let src = super::html::extract_html_attribute(trimmed, "src").unwrap_or_default();
-            let alt = super::html::extract_html_attribute(trimmed, "alt").unwrap_or_default();
-            let width = super::html::extract_html_attribute(trimmed, "width")
-                .as_deref()
-                .and_then(super::html::parse_dimension_str)
-                .or_else(|| {
-                    super::html::extract_html_attribute(trimmed, "style")
-                        .as_deref()
-                        .and_then(|s| super::html::extract_css_property(s, "width"))
-                        .as_deref()
-                        .and_then(super::html::parse_dimension_str)
-                });
-            let height = super::html::extract_html_attribute(trimmed, "height")
-                .as_deref()
-                .and_then(super::html::parse_dimension_str)
-                .or_else(|| {
-                    super::html::extract_html_attribute(trimmed, "style")
-                        .as_deref()
-                        .and_then(|s| super::html::extract_css_property(s, "height"))
-                        .as_deref()
-                        .and_then(super::html::parse_dimension_str)
-                });
-
-            if !src.is_empty() {
-                let resolved =
-                    crate::features::markdown::vault::resolve_image_path(&src, self.parent);
-
-                self.images.push(ImageRef {
-                    alt_text: alt.clone(),
-                    path: resolved.clone(),
-                });
-
-                return vec![Block::Image {
-                    alt,
-                    path: resolved,
-                    link_url: None,
-                    width,
-                    height,
-                }];
+        if let Some((align_center, parsed_items)) = super::html::parse_p_inline_flow_html(trimmed) {
+            if parsed_items.len() == 1 {
+                if let Some(super::html::ParsedFlowItem::Image(img)) =
+                    parsed_items.into_iter().next()
+                {
+                    let resolved =
+                        crate::features::markdown::vault::resolve_image_path(&img.src, self.parent);
+                    self.images.push(ImageRef {
+                        alt_text: img.alt.clone(),
+                        path: resolved.clone(),
+                    });
+                    return vec![Block::Image {
+                        alt: img.alt,
+                        path: resolved,
+                        link_url: None,
+                        width: img.width,
+                        height: img.height,
+                    }];
+                }
+                return Vec::new();
             }
+
+            let items = parsed_items
+                .into_iter()
+                .map(|item| match item {
+                    super::html::ParsedFlowItem::Text(text) => {
+                        super::FlowItem::Text(vec![super::Inline::Text(text)])
+                    }
+                    super::html::ParsedFlowItem::Image(img) => {
+                        let resolved = crate::features::markdown::vault::resolve_image_path(
+                            &img.src,
+                            self.parent,
+                        );
+                        self.images.push(ImageRef {
+                            alt_text: img.alt.clone(),
+                            path: resolved.clone(),
+                        });
+                        super::FlowItem::Image(super::ImageRowItem {
+                            alt: img.alt,
+                            path: resolved,
+                            link_url: None,
+                            width: img.width,
+                            width_percent: img.width_percent,
+                            height: img.height,
+                        })
+                    }
+                })
+                .collect();
+
+            return vec![Block::InlineFlow {
+                items,
+                align_center,
+            }];
+        }
+
+        let lower = trimmed.to_ascii_lowercase();
+        if lower.starts_with("<img")
+            && let Some(img) = super::html::parse_img_tag_attrs(trimmed)
+        {
+            let resolved =
+                crate::features::markdown::vault::resolve_image_path(&img.src, self.parent);
+
+            self.images.push(ImageRef {
+                alt_text: img.alt.clone(),
+                path: resolved.clone(),
+            });
+
+            return vec![Block::Image {
+                alt: img.alt,
+                path: resolved,
+                link_url: None,
+                width: img.width,
+                height: img.height,
+            }];
         }
 
         let md = convert_html_to_markdown(raw);
@@ -353,21 +385,7 @@ impl<'a> EventStream<'a> {
             Event::Start(Tag::Paragraph) => {
                 let content = self.parse_inlines();
                 let _ = self.iter.next();
-                let has_non_image = content.iter().any(|i| match i {
-                    Inline::Image { .. } | Inline::SoftBreak => false,
-                    Inline::Text(t) => !t.trim().is_empty(),
-                    Inline::Link { text, .. }
-                        if text.len() == 1 && matches!(&text[0], Inline::Image { .. }) =>
-                    {
-                        false
-                    }
-                    _ => true,
-                });
-                if has_non_image {
-                    split_inlines_by_display_math(content)
-                } else {
-                    split_inlines(content)
-                }
+                split_inlines(content)
             }
 
             Event::Start(Tag::Heading { level, .. }) => {

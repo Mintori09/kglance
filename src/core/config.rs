@@ -326,10 +326,16 @@ impl ConfigManager {
     }
 
     pub fn load_from_path(path: &std::path::Path) -> AppConfig {
+        Self::load_from_path_checked(path).0
+    }
+
+    /// Loads `AppConfig` from `path`, returning `(config, load_failed)`.
+    /// `load_failed` is `true` when an existing file could not be read or parsed.
+    pub fn load_from_path_checked(path: &std::path::Path) -> (AppConfig, bool) {
         if !path.exists() {
             let config = AppConfig::default();
             let _ = Self::save_to_path(path, &config);
-            return config;
+            return (config, false);
         }
 
         let raw = match fs::read_to_string(path) {
@@ -339,7 +345,7 @@ impl ConfigManager {
                     "[kglance] Failed to read config file {}: {err}",
                     path.display()
                 );
-                return AppConfig::default();
+                return (AppConfig::default(), true);
             }
         };
 
@@ -372,14 +378,14 @@ impl ConfigManager {
                     let _ = Self::save_to_path(path, &config);
                 }
 
-                config
+                (config, false)
             }
             Err(err) => {
                 log_error!(
                     "[kglance] Failed to parse config JSON at {}: {err}",
                     path.display()
                 );
-                AppConfig::default()
+                (AppConfig::default(), true)
             }
         }
     }

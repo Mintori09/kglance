@@ -88,11 +88,11 @@ fn parses_strikethrough() {
 
 #[test]
 fn flatten_inlines_visual_matches_rendered_text() {
-    let blocks = parse_to_blocks("**đậm** chữ `code` ![ảnh](u.png)");
+    let blocks = parse_to_blocks("**đậm** chữ `code` [link](https://example.com)");
     assert_eq!(blocks.len(), 1);
     match &blocks[0] {
         Block::Paragraph(inlines) => {
-            assert_eq!(flatten_inlines_visual(inlines), "đậm chữ code [ảnh]");
+            assert_eq!(flatten_inlines_visual(inlines), "đậm chữ code link");
         }
         _ => panic!("expected Paragraph"),
     }
@@ -245,24 +245,21 @@ fn parses_inline_html_image_in_paragraph() {
     let blocks = parse_to_blocks(md);
     assert_eq!(blocks.len(), 1);
     match &blocks[0] {
-        Block::Paragraph(inlines) => {
-            assert_eq!(inlines.len(), 3);
-            match &inlines[1] {
-                Inline::Image {
-                    alt,
-                    url,
-                    width,
-                    height,
-                } => {
-                    assert_eq!(alt, "icon");
-                    assert_eq!(url, "https://example.com/icon.gif");
-                    assert_eq!(*width, Some(32));
-                    assert_eq!(*height, None);
+        Block::InlineFlow { items, .. } => {
+            assert_eq!(items.len(), 3);
+            assert!(matches!(&items[0], FlowItem::Text(_)));
+            match &items[1] {
+                FlowItem::Image(img) => {
+                    assert_eq!(img.alt, "icon");
+                    assert_eq!(img.path, "https://example.com/icon.gif");
+                    assert_eq!(img.width, Some(32));
+                    assert_eq!(img.height, None);
                 }
-                _ => panic!("expected Inline::Image, got {:?}", inlines[1]),
+                _ => panic!("expected FlowItem::Image, got {:?}", items[1]),
             }
+            assert!(matches!(&items[2], FlowItem::Text(_)));
         }
-        _ => panic!("expected Block::Paragraph, got {:?}", blocks[0]),
+        _ => panic!("expected Block::InlineFlow, got {:?}", blocks[0]),
     }
 }
 
@@ -363,16 +360,16 @@ Some text with inline ![[inline.png|Alt text]] and a note link [[My Other Note|C
 
     // Block 4: Mixed paragraph with inline image and internal link
     match &blocks[4] {
-        Block::Paragraph(inlines) => {
+        Block::InlineFlow { items, .. } => {
             assert!(
-                inlines
+                items
                     .iter()
-                    .any(|i| matches!(i, Inline::Image { alt, .. } if alt == "Alt text"))
+                    .any(|i| matches!(i, FlowItem::Image(img) if img.alt == "Alt text"))
             );
-            assert!(inlines.iter().any(|i| matches!(i, Inline::Link { url, text } if url == "My Other Note" && text == &[Inline::Text("Click Here".into())])));
+            assert!(items.iter().any(|i| matches!(i, FlowItem::Text(inlines) if inlines.iter().any(|inl| matches!(inl, Inline::Link { url, text } if url == "My Other Note" && text == &[Inline::Text("Click Here".into())])))));
         }
         _ => panic!(
-            "expected Block::Paragraph for mixed line, got {:?}",
+            "expected Block::InlineFlow for mixed line, got {:?}",
             blocks[4]
         ),
     }
@@ -459,23 +456,28 @@ fn parses_list_item_with_html_image() {
             let item = &items[0];
             assert_eq!(item.sub_blocks.len(), 1);
             match &item.sub_blocks[0] {
-                Block::Image {
-                    alt,
-                    path,
-                    width,
-                    height,
-                    ..
+                Block::InlineFlow {
+                    items: flow_items,
+                    align_center,
                 } => {
-                    assert_eq!(alt, "飾");
-                    assert_eq!(
-                        path,
-                        "https://cdn.jsdelivr.net/gh/mistval/kanji_images@master/gifs/98fe.gif"
-                    );
-                    assert_eq!(*width, Some(90));
-                    assert_eq!(*height, None);
+                    assert!(!align_center);
+                    assert_eq!(flow_items.len(), 2);
+                    assert!(matches!(&flow_items[0], FlowItem::Text(_)));
+                    match &flow_items[1] {
+                        FlowItem::Image(img) => {
+                            assert_eq!(img.alt, "飾");
+                            assert_eq!(
+                                img.path,
+                                "https://cdn.jsdelivr.net/gh/mistval/kanji_images@master/gifs/98fe.gif"
+                            );
+                            assert_eq!(img.width, Some(90));
+                            assert_eq!(img.height, None);
+                        }
+                        other => panic!("expected FlowItem::Image, got {:?}", other),
+                    }
                 }
                 _ => panic!(
-                    "expected Block::Image in sub_blocks, got {:?}",
+                    "expected Block::InlineFlow in sub_blocks, got {:?}",
                     item.sub_blocks[0]
                 ),
             }
@@ -499,17 +501,107 @@ fn parses_list_item_with_multiple_html_images() {
         Block::List { items, .. } => {
             assert_eq!(items.len(), 1);
             let item = &items[0];
-            assert_eq!(item.sub_blocks.len(), 2);
+            assert_eq!(item.sub_blocks.len(), 1);
             match &item.sub_blocks[0] {
-                Block::Image { alt, .. } => assert_eq!(alt, "非"),
-                _ => panic!("expected first Block::Image"),
-            }
-            match &item.sub_blocks[1] {
-                Block::Image { alt, .. } => assert_eq!(alt, "常"),
-                _ => panic!("expected second Block::Image"),
+                Block::InlineFlow {
+                    items: flow_items,
+                    align_center,
+                } => {
+                    assert!(!align_center);
+                    assert_eq!(flow_items.len(), 3);
+                    assert!(matches!(&flow_items[0], FlowItem::Text(_)));
+                    match &flow_items[1] {
+                        FlowItem::Image(img) => {
+                            assert_eq!(img.alt, "非");
+                            assert_eq!(img.width, Some(90));
+                        }
+                        other => panic!("expected FlowItem::Image, got {:?}", other),
+                    }
+                    match &flow_items[2] {
+                        FlowItem::Image(img) => {
+                            assert_eq!(img.alt, "常");
+                            assert_eq!(img.width, Some(90));
+                        }
+                        other => panic!("expected FlowItem::Image, got {:?}", other),
+                    }
+                }
+                other => panic!("expected Block::InlineFlow, got {:?}", other),
             }
         }
         _ => panic!("expected Block::List, got {:?}", blocks[0]),
+    }
+}
+
+#[test]
+fn parses_p_align_center_side_by_side_images_with_percent_width() {
+    let md = r#"<p align="center"><img src="a.png" width="49%" alt="A" /><img src="b.png" width="49%" alt="B" /></p>"#;
+    let blocks = parse_to_blocks(md);
+    assert_eq!(blocks.len(), 1);
+    match &blocks[0] {
+        Block::InlineFlow {
+            items,
+            align_center,
+        } => {
+            assert!(*align_center);
+            assert_eq!(items.len(), 2);
+            match &items[0] {
+                FlowItem::Image(img) => {
+                    assert_eq!(img.alt, "A");
+                    assert_eq!(img.width_percent, Some(49.0));
+                    assert_eq!(img.width, None);
+                }
+                other => panic!("expected FlowItem::Image, got {:?}", other),
+            }
+            match &items[1] {
+                FlowItem::Image(img) => {
+                    assert_eq!(img.alt, "B");
+                    assert_eq!(img.width_percent, Some(49.0));
+                    assert_eq!(img.width, None);
+                }
+                other => panic!("expected FlowItem::Image, got {:?}", other),
+            }
+        }
+        other => panic!("expected Block::InlineFlow, got {:?}", other),
+    }
+}
+
+#[test]
+fn parses_p_align_center_mixed_images_and_text_into_inline_flow() {
+    let md = r#"<p align="center"><img src="a.png" width="49%" /> vs <img src="b.png" width="49%" /></p>"#;
+    let blocks = parse_to_blocks(md);
+    assert_eq!(blocks.len(), 1);
+    match &blocks[0] {
+        Block::InlineFlow {
+            items,
+            align_center,
+        } => {
+            assert!(*align_center);
+            assert_eq!(items.len(), 3);
+            assert!(matches!(&items[0], FlowItem::Image(img) if img.width_percent == Some(49.0)));
+            assert!(matches!(&items[1], FlowItem::Text(inlines) if inlines.len() == 1));
+            assert!(matches!(&items[2], FlowItem::Image(img) if img.width_percent == Some(49.0)));
+        }
+        other => panic!("expected Block::InlineFlow, got {:?}", other),
+    }
+}
+
+#[test]
+fn parses_inline_images_with_text_into_inline_flow() {
+    let md = "![a](a.png) text ![b](b.png)";
+    let blocks = parse_to_blocks(md);
+    assert_eq!(blocks.len(), 1);
+    match &blocks[0] {
+        Block::InlineFlow {
+            items,
+            align_center,
+        } => {
+            assert!(!*align_center);
+            assert_eq!(items.len(), 3);
+            assert!(matches!(&items[0], FlowItem::Image(img) if img.alt == "a"));
+            assert!(matches!(&items[1], FlowItem::Text(inlines) if !inlines.is_empty()));
+            assert!(matches!(&items[2], FlowItem::Image(img) if img.alt == "b"));
+        }
+        other => panic!("expected Block::InlineFlow, got {:?}", other),
     }
 }
 

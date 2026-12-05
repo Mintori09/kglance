@@ -122,6 +122,29 @@ pub fn collect_markdown_lightbox_items(
                         });
                     }
                 }
+                Block::InlineFlow {
+                    items: flow_items, ..
+                } => {
+                    for flow_item in flow_items {
+                        if let crate::parsers::markdown::FlowItem::Image(item) = flow_item
+                            && cached_handles.contains_key(&item.path)
+                        {
+                            let subtitle = get_image_subtitle(&item.path);
+                            let title = if item.alt.is_empty() {
+                                None
+                            } else {
+                                Some(item.alt.clone())
+                            };
+                            items.push(LightboxItem {
+                                id: item.path.clone(),
+                                title,
+                                subtitle,
+                                link_url: item.link_url.clone(),
+                                in_memory_bytes: None,
+                            });
+                        }
+                    }
+                }
                 Block::Mermaid { rendered, .. } => {
                     *mermaid_counter += 1;
                     let counter = *mermaid_counter;
