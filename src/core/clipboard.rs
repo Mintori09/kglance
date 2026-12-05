@@ -1,8 +1,7 @@
-use crate::app::messages::Message;
 use iced::Task;
 
 /// Copies clean formatted plain text and optional Rich Text (HTML) to the system clipboard.
-pub fn copy_to_clipboard(plain_text: String, html_text: Option<String>) -> Task<Message> {
+pub fn copy_to_clipboard<M: 'static>(plain_text: String, html_text: Option<String>) -> Task<M> {
     if !cfg!(test) {
         let plain_bytes = plain_text.clone().into_bytes().into_boxed_slice();
 
@@ -39,7 +38,7 @@ pub fn copy_to_clipboard(plain_text: String, html_text: Option<String>) -> Task<
 }
 
 /// Copies bitmap image data (PNG formatted) to the system clipboard.
-pub fn copy_image_to_clipboard(bytes: &[u8]) -> Task<Message> {
+pub fn copy_image_to_clipboard<M: 'static>(bytes: &[u8]) -> Task<M> {
     if bytes.is_empty() {
         return Task::none();
     }
@@ -83,14 +82,14 @@ mod tests {
 
     #[test]
     fn test_copy_image_empty_bytes() {
-        let task = copy_image_to_clipboard(&[]);
+        let task: Task<()> = copy_image_to_clipboard(&[]);
         let _ = task;
     }
 
     #[test]
     fn test_copy_image_png_bytes() {
         let dummy_png = b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR\x00\x00\x00\x01\x00\x00\x00\x01\x08\x06\x00\x00\x00\x1f\x15\xc4\x89";
-        let task = copy_image_to_clipboard(dummy_png);
+        let task: Task<()> = copy_image_to_clipboard(dummy_png);
         let _ = task;
     }
 }
