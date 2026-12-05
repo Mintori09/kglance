@@ -346,10 +346,7 @@ impl KglanceApp {
 
 impl PreviewData {
     pub(crate) fn supports_custom_initial_size(&self) -> bool {
-        matches!(
-            self,
-            PreviewData::Font { .. } | PreviewData::Audio { .. } | PreviewData::Unsupported(_)
-        )
+        matches!(self, PreviewData::Font { .. })
     }
 }
 
@@ -444,10 +441,7 @@ mod tests {
             cover_art: None,
         };
 
-        assert!(audio_content.supports_custom_initial_size());
-        let audio_target_size = audio_content.initial_window_size(&app.state);
-        assert_eq!(audio_target_size.width, 680.0);
-        assert_eq!(audio_target_size.height, 280.0);
+        assert!(!audio_content.supports_custom_initial_size());
 
         let media_content = crate::core::PreviewData::Media {
             url: "/tmp/sample.mp4".to_string(),

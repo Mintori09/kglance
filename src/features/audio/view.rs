@@ -330,7 +330,7 @@ pub fn view_audio<'a>(state: &'a AudioState) -> Element<'a, Message> {
 
     let player_card = container(card_content)
         .width(Length::Fixed(640.0))
-        .height(Length::Fixed(230.0))
+        .height(Length::Shrink)
         .style(default_card)
         .padding(CARD_PADDING);
 

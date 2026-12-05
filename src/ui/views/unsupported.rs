@@ -245,7 +245,7 @@ pub fn view_unsupported<'a>(
     .align_x(Alignment::Center)
     .width(Length::Fill);
 
-    container(main_body)
+    container(container(main_body).width(Length::Fill).max_width(500.0))
         .width(Length::Fill)
         .height(Length::Fill)
         .padding(Padding {
