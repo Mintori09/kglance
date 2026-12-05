@@ -3257,6 +3257,7 @@ dependencies = [
  "iced_wgpu",
  "image",
  "kamadak-exif",
+ "kglance-core",
  "libc",
  "lru 0.18.4",
  "lzma-rust2 0.22.0",
@@ -3293,6 +3294,31 @@ dependencies = [
  "zip 9.0.5",
  "zstd 0.14.3",
  "zune-jpeg 0.5.15",
+]
+
+[[package]]
+name = "kglance-core"
+version = "0.5.4"
+dependencies = [
+ "chrono",
+ "dirs 7.0.0",
+ "iced",
+ "iced_futures",
+ "image",
+ "libc",
+ "lru 0.18.4",
+ "md5",
+ "memchr",
+ "memmap2",
+ "notify",
+ "rustc-hash 2.1.3",
+ "serde",
+ "serde_json",
+ "tokio",
+ "trash",
+ "url",
+ "wl-clipboard-rs",
+ "zbus",
 ]
 
 [[package]]

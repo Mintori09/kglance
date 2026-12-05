@@ -4,7 +4,7 @@ pub mod dbus;
 pub mod engine;
 pub mod features;
 pub use features as parsers;
-pub mod logger;
+pub use kglance_core::{log_debug, log_error, log_info, logger};
 pub mod ui;
 
 use std::sync::LazyLock;

@@ -118,7 +118,7 @@ pub fn trim_process_memory() {
 #[inline]
 pub fn trim_process_memory() {}
 
-pub(crate) fn resolve_path(path: &str, file_path: &str) -> PathBuf {
+pub fn resolve_path(path: &str, file_path: &str) -> PathBuf {
     let path = path.trim();
 
     let expanded = if path == "~" || path == "$HOME" {

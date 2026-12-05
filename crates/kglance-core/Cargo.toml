@@ -1,0 +1,25 @@
+[package]
+name = "kglance-core"
+version = "0.5.4"
+edition = "2024"
+
+[dependencies]
+iced = { workspace = true }
+iced_futures = { workspace = true }
+zbus = { workspace = true }
+memchr = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tokio = { workspace = true }
+notify = { workspace = true }
+dirs = { workspace = true }
+lru = { workspace = true }
+md5 = { workspace = true }
+memmap2 = { workspace = true }
+chrono = { workspace = true }
+trash = { workspace = true }
+wl-clipboard-rs = { workspace = true }
+image = { workspace = true }
+rustc-hash = { workspace = true }
+libc = { workspace = true }
+url = { workspace = true }

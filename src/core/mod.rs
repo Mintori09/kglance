@@ -1,24 +1,17 @@
 pub mod cache;
-pub mod clipboard;
 pub mod config;
 pub mod config_watcher;
-pub mod disk_cache;
 pub mod file_watcher;
-pub mod kwin;
-pub mod limit;
-pub mod mmap;
-pub mod navigation;
-pub mod net;
-pub mod preloader;
 pub mod preview;
 pub mod read_positions;
 pub mod scroll;
 pub mod selection_action;
-pub mod system_theme;
-pub mod trash;
 pub mod types;
-pub mod utils;
-pub mod window_state;
+
+pub use kglance_core::{
+    clipboard, disk_cache, kwin, limit, mmap, navigation, net, preloader, system_theme, trash,
+    utils, window_state,
+};
 
 pub use cache::{CachedContent, MemoryCache};
 pub use clipboard::{copy_image_to_clipboard, copy_to_clipboard};
