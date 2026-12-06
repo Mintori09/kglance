@@ -12,6 +12,7 @@ pub mod net;
 pub mod preloader;
 pub mod read_positions;
 pub mod scroll;
+pub mod shared_types;
 pub mod system_theme;
 pub mod trash;
 pub mod utils;

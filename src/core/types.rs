@@ -35,10 +35,7 @@ pub struct DirState {
     pub current_index: Option<usize>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ToastAction {
-    UndoTrash,
-}
+pub use kglance_core::shared_types::{SettingTab, ToastAction};
 
 #[derive(Debug, Clone)]
 pub struct ToastInfo {
@@ -55,15 +52,6 @@ pub enum ViewMode {
     Detail,
     Grid(Vec<GridThumbnail>),
     Settings,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum SettingTab {
-    #[default]
-    Appearance,
-    Window,
-    Previews,
-    CacheScroll,
 }
 
 pub const GRID_ITEM_WIDTH: f32 = 150.0;
