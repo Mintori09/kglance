@@ -42,3 +42,10 @@ pub enum SortField {
     Modified,
     Size,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
+pub struct PdfPosition {
+    pub page: usize,
+    pub line: usize,
+    pub char_idx: usize,
+}

@@ -2,6 +2,7 @@ pub(super) mod comic;
 pub(super) mod ctrl;
 pub(super) mod folder;
 pub(super) mod grid;
+pub(super) mod keymap;
 pub(super) mod scroll;
 pub(super) mod search;
 
@@ -29,16 +30,37 @@ impl super::KglanceApp {
         ) || self.is_epub_content()
     }
 
+    pub fn handle_key_released(
+        &mut self,
+        key: iced::keyboard::Key,
+        modifiers: iced::keyboard::Modifiers,
+    ) -> Task<Message> {
+        let mut hold = keymap::HoldState {
+            ctrl: self.ctrl_held,
+            shift: self.shift_held,
+            ..Default::default()
+        };
+        hold.on_key_released(&key, modifiers);
+        self.ctrl_held = hold.ctrl;
+        self.shift_held = hold.shift;
+        Task::none()
+    }
+
     pub fn handle_key_pressed(
         &mut self,
         key: iced::keyboard::Key,
         modifiers: iced::keyboard::Modifiers,
     ) -> Task<Message> {
-        self.ctrl_held = modifiers.control()
-            || modifiers.command()
-            || matches!(key, iced::keyboard::Key::Named(Named::Control));
-        self.shift_held =
-            modifiers.shift() || matches!(key, iced::keyboard::Key::Named(Named::Shift));
+        let mut hold = keymap::HoldState {
+            ctrl: self.ctrl_held,
+            shift: self.shift_held,
+            ..Default::default()
+        };
+        hold.on_key_pressed(&key, modifiers);
+        self.ctrl_held = hold.ctrl;
+        self.shift_held = hold.shift;
+
+        let _chord = keymap::KeyChord::from_iced(&key, modifiers);
 
         // When trash confirmation modal is active, trap all keyboard input strictly to Enter/Escape
         if self.state.show_trash_confirm_dialog {

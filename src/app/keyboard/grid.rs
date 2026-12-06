@@ -3,6 +3,7 @@ use iced::keyboard::{Key, key::Named};
 use iced::widget::operation::AbsoluteOffset;
 
 use super::Message;
+use super::keymap::KeyPattern;
 use crate::app::KglanceApp;
 
 const MIN_GRID_COLUMNS: usize = 1;
@@ -33,42 +34,44 @@ impl KglanceApp {
         .max(MIN_GRID_COLUMNS);
         let current_index = self.state.current_index;
 
-        match key {
-            Key::Named(Named::ArrowRight) => {
+        let pattern = KeyPattern::from_iced(key)?;
+
+        match pattern {
+            KeyPattern::Named(Named::ArrowRight) => {
                 self.select_next_item(current_index, total_items);
                 Some(self.scroll_grid_to_current(column_count))
             }
-            Key::Named(Named::ArrowLeft) => {
+            KeyPattern::Named(Named::ArrowLeft) => {
                 self.select_previous_item(current_index);
                 Some(self.scroll_grid_to_current(column_count))
             }
-            Key::Named(Named::ArrowDown) => {
+            KeyPattern::Named(Named::ArrowDown) => {
                 self.select_item_below(current_index, column_count, total_items);
                 Some(self.scroll_grid_to_current(column_count))
             }
-            Key::Named(Named::ArrowUp) => {
+            KeyPattern::Named(Named::ArrowUp) => {
                 self.select_item_above(current_index, column_count);
                 Some(self.scroll_grid_to_current(column_count))
             }
-            Key::Named(Named::Home) => {
+            KeyPattern::Named(Named::Home) => {
                 self.state.current_index = 0;
                 Some(self.scroll_grid_to_current(column_count))
             }
-            Key::Named(Named::End) => {
+            KeyPattern::Named(Named::End) => {
                 self.state.current_index = total_items - 1;
                 Some(self.scroll_grid_to_current(column_count))
             }
-            Key::Named(Named::PageDown) => {
+            KeyPattern::Named(Named::PageDown) => {
                 let page_items = self.grid_page_rows(dimensions.row_step()) * column_count;
                 self.state.current_index = (current_index + page_items).min(total_items - 1);
                 Some(self.scroll_grid_to_current(column_count))
             }
-            Key::Named(Named::PageUp) => {
+            KeyPattern::Named(Named::PageUp) => {
                 let page_items = self.grid_page_rows(dimensions.row_step()) * column_count;
                 self.state.current_index = current_index.saturating_sub(page_items);
                 Some(self.scroll_grid_to_current(column_count))
             }
-            Key::Named(Named::Enter) => Some(self.update(
+            KeyPattern::Named(Named::Enter) => Some(self.update(
                 crate::app::messages::NavigationMsg::FileClickedInGrid(current_index).into(),
             )),
             _ => None,

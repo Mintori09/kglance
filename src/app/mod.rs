@@ -1597,18 +1597,8 @@ impl KglanceApp {
             }) => {
                 if matches!(status, iced::event::Status::Captured) {
                     None
-                } else if matches!(
-                    key,
-                    iced::keyboard::Key::Named(iced::keyboard::key::Named::Shift)
-                ) {
-                    Some(Message::ShiftHeldChanged(false))
-                } else if matches!(
-                    key,
-                    iced::keyboard::Key::Named(iced::keyboard::key::Named::Control)
-                ) {
-                    Some(Message::CtrlHeldChanged(false))
                 } else {
-                    Some(Message::ModifiersUpdated(modifiers))
+                    Some(crate::app::messages::SystemMsg::KeyReleased(key, modifiers).into())
                 }
             }
             iced::Event::Keyboard(iced::keyboard::Event::ModifiersChanged(modifiers)) => {

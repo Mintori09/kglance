@@ -388,6 +388,7 @@ pub enum SystemMsg {
     },
     WindowEvent(iced::window::Id, iced::window::Event),
     KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
+    KeyReleased(iced::keyboard::Key, iced::keyboard::Modifiers),
     ToastDismissed(u64),
     OpenLink(String),
     FilePreviewError(String),

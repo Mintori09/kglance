@@ -159,12 +159,7 @@ impl PdfPageText {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Default)]
-pub struct PdfPosition {
-    pub page: usize,
-    pub line: usize,
-    pub char_idx: usize,
-}
+pub use kglance_core::shared_types::PdfPosition;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct PdfSelection {

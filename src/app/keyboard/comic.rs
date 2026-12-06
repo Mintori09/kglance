@@ -3,6 +3,7 @@ use iced::keyboard::Key;
 use iced::keyboard::key::Named;
 
 use super::Message;
+use super::keymap::{KeyChord, KeyPattern, ModifierSet};
 use crate::app::KglanceApp;
 use crate::app::messages::ComicMsg;
 use crate::core::{PreviewData, ViewMode};
@@ -24,36 +25,36 @@ impl KglanceApp {
             return None;
         }
 
+        let chord = KeyChord::from_iced(key, modifiers)?;
+        if chord.modifiers != ModifierSet::NONE {
+            return None;
+        }
+
         let is_continuous = self.state.config.ui.comic_reading_mode == ComicReadingMode::Continuous;
 
-        match key {
-            Key::Character(c) if c.eq_ignore_ascii_case("c") => {
-                Some(self.update(ComicMsg::ToggleReadingMode.into()))
+        match chord.key {
+            KeyPattern::Char('c') => Some(self.update(ComicMsg::ToggleReadingMode.into())),
+            KeyPattern::Char('f') => Some(self.update(ComicMsg::ToggleFitMode.into())),
+            KeyPattern::Named(Named::ArrowRight) | KeyPattern::Char('l') => {
+                Some(self.update(ComicMsg::NextPage.into()))
             }
-            Key::Character(c) if c.eq_ignore_ascii_case("f") => {
-                Some(self.update(ComicMsg::ToggleFitMode.into()))
+            KeyPattern::Named(Named::ArrowLeft) | KeyPattern::Char('a' | 'h') => {
+                Some(self.update(ComicMsg::PrevPage.into()))
             }
-            Key::Named(Named::ArrowRight) => Some(self.update(ComicMsg::NextPage.into())),
-            Key::Named(Named::ArrowLeft) => Some(self.update(ComicMsg::PrevPage.into())),
-            Key::Named(Named::PageDown) if !is_continuous => {
+            KeyPattern::Char('d') if !is_continuous => Some(self.update(ComicMsg::NextPage.into())),
+            KeyPattern::Named(Named::PageDown) if !is_continuous => {
                 Some(self.update(ComicMsg::JumpPages(5).into()))
             }
-            Key::Named(Named::PageUp) if !is_continuous => {
+            KeyPattern::Named(Named::PageUp) if !is_continuous => {
                 Some(self.update(ComicMsg::JumpPages(-5).into()))
             }
-            Key::Named(Named::Home) if !is_continuous => {
+            KeyPattern::Named(Named::Home) if !is_continuous => {
                 Some(self.update(ComicMsg::GotoPage(0).into()))
             }
-            Key::Named(Named::End) if !is_continuous => {
+            KeyPattern::Named(Named::End) if !is_continuous => {
                 let last = self.state.comic.total_pages.saturating_sub(1);
                 Some(self.update(ComicMsg::GotoPage(last).into()))
             }
-            Key::Character(c) => match c.to_ascii_lowercase().as_str() {
-                "d" if !is_continuous => Some(self.update(ComicMsg::NextPage.into())),
-                "l" => Some(self.update(ComicMsg::NextPage.into())),
-                "a" | "h" => Some(self.update(ComicMsg::PrevPage.into())),
-                _ => None,
-            },
             _ => None,
         }
     }

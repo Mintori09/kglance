@@ -127,6 +127,9 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
             crate::app::messages::SystemMsg::KeyPressed(key, modifiers) => {
                 app.handle_key_pressed(key, modifiers)
             }
+            crate::app::messages::SystemMsg::KeyReleased(key, modifiers) => {
+                app.handle_key_released(key, modifiers)
+            }
             crate::app::messages::SystemMsg::ToastDismissed(id) => {
                 misc::handle_toast_dismissed(app, id)
             }
