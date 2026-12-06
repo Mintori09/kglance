@@ -290,12 +290,7 @@ impl ThumbnailCache {
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum PdfSidebarMode {
-    #[default]
-    Thumbnails,
-    Toc,
-}
+pub use kglance_core::shared_types::PdfSidebarMode;
 
 #[derive(Debug, Clone)]
 pub struct PdfState {

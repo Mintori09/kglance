@@ -8,13 +8,7 @@ pub struct DirEntry {
     pub raw_modified: i64,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum SortField {
-    Name,
-    Kind,
-    Modified,
-    Size,
-}
+pub use kglance_core::shared_types::SortField;
 
 #[derive(Debug, Clone, PartialEq)]
 pub struct SortState {

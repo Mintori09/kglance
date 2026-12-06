@@ -26,12 +26,7 @@ pub struct SelectionRange {
     pub end: SelectionPoint,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum MarkdownSidebarTab {
-    #[default]
-    Toc,
-    Search,
-}
+pub use kglance_core::shared_types::MarkdownSidebarTab;
 
 pub const MAX_IMAGE_HANDLES: usize = 64;
 pub const MAX_MERMAID_HANDLES: usize = 32;

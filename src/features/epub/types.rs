@@ -12,12 +12,7 @@ pub struct EpubChapterInfo {
     pub blocks: Vec<Block>,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
-pub enum EpubSidebarTab {
-    #[default]
-    Toc,
-    Gallery,
-}
+pub use kglance_core::shared_types::EpubSidebarTab;
 
 #[derive(Debug, Clone)]
 pub struct EpubLightboxState {

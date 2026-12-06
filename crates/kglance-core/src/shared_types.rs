@@ -13,3 +13,32 @@ pub enum SettingTab {
     Previews,
     CacheScroll,
 }
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum EpubSidebarTab {
+    #[default]
+    Toc,
+    Gallery,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MarkdownSidebarTab {
+    #[default]
+    Toc,
+    Search,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PdfSidebarMode {
+    #[default]
+    Thumbnails,
+    Toc,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SortField {
+    Name,
+    Kind,
+    Modified,
+    Size,
+}
