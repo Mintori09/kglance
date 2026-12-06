@@ -1,4 +1,5 @@
 pub mod clipboard;
+pub mod code_selection;
 pub mod config;
 pub mod config_watcher;
 pub mod disk_cache;
