@@ -5,7 +5,7 @@ use iced::widget::{button, container, scrollable};
 use iced::{Border, Color, Shadow};
 
 use super::ModernPalette;
-use crate::ui::theme::tokens::radius;
+use crate::tokens::radius;
 
 pub const STATUSBAR_HEIGHT: f32 = 28.0;
 pub const STATUSBAR_PADDING_X: f32 = 14.0;

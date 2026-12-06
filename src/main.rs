@@ -6,6 +6,7 @@ use kglance::engine::build_registry;
 use kglance::{dbus, log_error, log_info};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    kglance_theme::font::set_font_resolver(kglance::parsers::font::resolve_font_name);
     let args: Vec<String> = std::env::args().collect();
 
     let file_paths: Vec<String> = args

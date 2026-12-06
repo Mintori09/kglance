@@ -3258,6 +3258,7 @@ dependencies = [
  "image",
  "kamadak-exif",
  "kglance-core",
+ "kglance-theme",
  "libc",
  "lru 0.18.4",
  "lzma-rust2 0.22.0",
@@ -3319,6 +3320,16 @@ dependencies = [
  "url",
  "wl-clipboard-rs",
  "zbus",
+]
+
+[[package]]
+name = "kglance-theme"
+version = "0.5.4"
+dependencies = [
+ "dirs 7.0.0",
+ "iced",
+ "serde",
+ "syntect",
 ]
 
 [[package]]

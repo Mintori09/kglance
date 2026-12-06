@@ -1,7 +1,7 @@
 use iced::Color;
 
-use crate::ui::theme::AppTheme;
-use crate::ui::theme::color::primitive;
+use crate::AppTheme;
+use crate::color::primitive;
 
 /// Which of the two Modern colour tables applies to an [`AppTheme`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

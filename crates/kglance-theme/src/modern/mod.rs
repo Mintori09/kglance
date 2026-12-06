@@ -7,8 +7,8 @@ pub mod palette;
 pub use color_palette::color_palette_for;
 pub use palette::{ModernPalette, ModernTone, palette_for};
 
-use crate::ui::theme::ColorPalette;
-use crate::ui::theme::tokens::spacing;
+use crate::ColorPalette;
+use crate::tokens::spacing;
 
 /// Markdown `max_text_width` used when none is configured: the 720px Penpot
 /// reading column plus the content padding on both sides.
@@ -26,7 +26,7 @@ impl ModernTone {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::ui::theme::AppTheme;
+    use crate::AppTheme;
 
     #[test]
     fn palette_maps_each_theme() {

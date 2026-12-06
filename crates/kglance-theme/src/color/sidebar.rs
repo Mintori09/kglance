@@ -107,7 +107,7 @@ impl SidebarColors {
     };
 
     pub fn palette(theme: &Theme) -> &'static SidebarColors {
-        let app_theme = crate::ui::theme::AppTheme::from(theme);
+        let app_theme = crate::AppTheme::from(theme);
         &app_theme.palette().sidebar
     }
 }

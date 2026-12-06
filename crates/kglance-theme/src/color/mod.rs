@@ -5,9 +5,7 @@
 //! - [`base`], [`roles`] — shared semantic tokens for the whole UI.
 //! - [`markdown`], [`json`], [`sidebar`], [`alerts`], [`symbols`], [`audio`], [`overlay`] — view/component semantic tokens.
 
-use crate::ui::theme::color::primitive::{
-    MD_DARK_CODE_FG, MD_LIGHT_CODE_FG, syntect_to_iced_color,
-};
+use crate::color::primitive::{MD_DARK_CODE_FG, MD_LIGHT_CODE_FG, syntect_to_iced_color};
 pub mod alerts;
 pub mod audio;
 pub mod base;

@@ -4,8 +4,8 @@ use iced::widget::{
 };
 use iced::{Border, Color, Shadow, Theme};
 
-use crate::ui::theme::color::{AppTheme, BaseColors, primitive, roles};
-use crate::ui::theme::tokens::{elevation, radius};
+use crate::color::{AppTheme, BaseColors, primitive, roles};
+use crate::tokens::{elevation, radius};
 
 fn card_shadow(shadow_color: Color) -> Shadow {
     elevation::high(shadow_color)

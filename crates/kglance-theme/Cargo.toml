@@ -1,0 +1,10 @@
+[package]
+name = "kglance-theme"
+version = "0.5.4"
+edition = "2024"
+
+[dependencies]
+iced = { workspace = true }
+syntect = { workspace = true }
+serde = { workspace = true }
+dirs = { workspace = true }

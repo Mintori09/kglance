@@ -9,11 +9,11 @@ use super::palette::{
     CATPPUCCIN_LATTE, CATPPUCCIN_MOCHA, DARK, DRACULA, GRUVBOX_DARK, GRUVBOX_LIGHT, LIGHT,
     ModernPalette, NORD, NORD_LIGHT, PROPER_DARK, SOLARIZED_LIGHT, TOKYO_NIGHT, TOKYO_NIGHT_DAY,
 };
-use crate::ui::theme::AppTheme;
-use crate::ui::theme::color::light::{
+use crate::AppTheme;
+use crate::color::light::{
     GRUVBOX_LIGHT_PALETTE, NORD_LIGHT_PALETTE, SOLARIZED_LIGHT_PALETTE, TOKYO_NIGHT_DAY_PALETTE,
 };
-use crate::ui::theme::color::{
+use crate::color::{
     AlertColors, AudioColors, BaseColors, CATPPUCCIN_LATTE_PALETTE, CATPPUCCIN_MOCHA_PALETTE,
     ColorPalette, DRACULA_PALETTE, GRUVBOX_DARK_PALETTE, JsonColors, MarkdownColors, NORD_PALETTE,
     OverlayColors, PROPER_DARK_PALETTE, RoleColors, SidebarColors, SymbolColors,

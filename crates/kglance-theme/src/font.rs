@@ -49,6 +49,16 @@ pub fn get_epub_font(epub_font_family: Option<&str>, font_family: Option<&str>) 
     get_main_font(epub_font_family.or(font_family))
 }
 
+static FONT_RESOLVER: std::sync::OnceLock<fn(&str) -> String> = std::sync::OnceLock::new();
+
+pub fn set_font_resolver(resolver: fn(&str) -> String) {
+    let _ = FONT_RESOLVER.set(resolver);
+}
+
 pub(crate) fn resolve_font_name(name: &str) -> String {
-    crate::parsers::font::resolve_font_name(name)
+    if let Some(resolver) = FONT_RESOLVER.get() {
+        resolver(name)
+    } else {
+        name.to_string()
+    }
 }
