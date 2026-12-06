@@ -4,6 +4,7 @@ version = "0.5.4"
 edition = "2024"
 
 [dependencies]
+kglance-theme = { workspace = true }
 iced = { workspace = true }
 iced_futures = { workspace = true }
 zbus = { workspace = true }

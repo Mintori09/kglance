@@ -3306,6 +3306,7 @@ dependencies = [
  "iced",
  "iced_futures",
  "image",
+ "kglance-theme",
  "libc",
  "lru 0.18.4",
  "md5",

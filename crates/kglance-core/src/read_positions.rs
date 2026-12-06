@@ -9,7 +9,7 @@ pub struct ReadPosition {
     pub scroll_y: f32,
     pub chapter: usize,
     #[serde(default)]
-    pub reading_mode: Option<crate::core::config::EpubReadingMode>,
+    pub reading_mode: Option<crate::config::EpubReadingMode>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize, Default)]
@@ -61,7 +61,7 @@ impl ReadPositions {
     }
 
     pub fn file_path() -> PathBuf {
-        crate::core::config::ConfigManager::get_config_dir().join("read_positions.json")
+        crate::config::ConfigManager::get_config_dir().join("read_positions.json")
     }
 
     pub fn get(&self, path: &str) -> Option<ReadPosition> {
@@ -139,7 +139,7 @@ mod tests {
             ReadPosition {
                 scroll_y: 5.0,
                 chapter: 1,
-                reading_mode: Some(crate::core::config::EpubReadingMode::Continuous),
+                reading_mode: Some(crate::config::EpubReadingMode::Continuous),
             },
         );
         rp.save_to_path(&path).unwrap();
@@ -149,7 +149,7 @@ mod tests {
             Some(ReadPosition {
                 scroll_y: 5.0,
                 chapter: 1,
-                reading_mode: Some(crate::core::config::EpubReadingMode::Continuous),
+                reading_mode: Some(crate::config::EpubReadingMode::Continuous),
             })
         );
     }

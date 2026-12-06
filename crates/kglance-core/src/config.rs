@@ -134,7 +134,7 @@ fn default_min_height() -> u32 {
     600
 }
 
-use crate::ui::theme::AppTheme;
+use kglance_theme::AppTheme;
 
 impl Default for UiConfig {
     fn default() -> Self {
@@ -204,7 +204,7 @@ fn default_smooth_scroll_enabled() -> bool {
 }
 
 fn default_scroll_friction() -> f32 {
-    crate::core::scroll::KINETIC_FRICTION_COEFFICIENT
+    crate::scroll::KINETIC_FRICTION_COEFFICIENT
 }
 
 fn default_scroll_spring_stiffness() -> f32 {
@@ -287,7 +287,7 @@ pub struct AppConfig {
     #[serde(default)]
     pub scroll: ScrollConfigOptions,
     #[serde(default)]
-    pub selection_menu: crate::core::selection_action::SelectionMenuConfig,
+    pub selection_menu: SelectionMenuConfig,
     #[serde(default)]
     pub trash: TrashConfig,
     #[serde(default)]
@@ -502,3 +502,52 @@ pub fn strip_json_comments(input: &str) -> String {
 #[cfg(test)]
 #[path = "config_tests.rs"]
 mod tests;
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct CustomAction {
+    pub name: String,
+    pub command: String,
+    #[serde(default = "default_action_enabled")]
+    pub enabled: bool,
+    #[serde(default)]
+    pub popup: bool,
+    #[serde(default)]
+    pub toast: bool,
+    #[serde(default)]
+    pub stream: bool,
+}
+
+fn default_action_enabled() -> bool {
+    true
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct CustomActionEditorState {
+    pub editing_index: Option<usize>,
+    pub name: String,
+    pub command: String,
+    pub popup: bool,
+    pub toast: bool,
+    pub stream: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct SelectionMenuConfig {
+    #[serde(default = "default_selection_menu_enabled")]
+    pub enabled: bool,
+    #[serde(default)]
+    pub custom_actions: Vec<CustomAction>,
+}
+
+fn default_selection_menu_enabled() -> bool {
+    true
+}
+
+impl Default for SelectionMenuConfig {
+    fn default() -> Self {
+        Self {
+            enabled: default_selection_menu_enabled(),
+            custom_actions: Vec::new(),
+        }
+    }
+}

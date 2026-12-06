@@ -241,7 +241,7 @@ impl ScrollController {
         self.physics.boundary_behavior = behavior;
     }
 
-    pub fn apply_config(&mut self, config: &crate::core::config::ScrollConfigOptions) {
+    pub fn apply_config(&mut self, config: &crate::config::ScrollConfigOptions) {
         self.smooth_enabled = config.smooth_scroll_enabled;
         self.physics.friction_coefficient = config.friction;
         if let BoundaryBehavior::Spring {
