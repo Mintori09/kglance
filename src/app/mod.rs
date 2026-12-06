@@ -1644,6 +1644,23 @@ impl KglanceApp {
             subscription::from_recipe(crate::core::file_watcher::FileWatcherRecipe::new(
                 watcher.events.clone(),
             ))
+            .map(|event| match event {
+                crate::core::file_watcher::WatchedEvent::ActiveFileModified(path) => {
+                    crate::app::messages::SystemMsg::ActiveFileModified(
+                        path.to_string_lossy().to_string(),
+                    )
+                    .into()
+                }
+                crate::core::file_watcher::WatchedEvent::ActiveFileDeleted(path) => {
+                    crate::app::messages::SystemMsg::ActiveFileDeleted(
+                        path.to_string_lossy().to_string(),
+                    )
+                    .into()
+                }
+                crate::core::file_watcher::WatchedEvent::DirectoryChanged(dir) => {
+                    crate::app::messages::SystemMsg::DirectoryChanged(dir).into()
+                }
+            })
         } else {
             Subscription::none()
         };

@@ -8,7 +8,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
-use crate::{app::Message, log_error};
+use crate::log_error;
 
 #[derive(Debug, Clone)]
 pub enum WatchCommand {
@@ -236,7 +236,7 @@ impl FileWatcherRecipe {
 }
 
 impl subscription::Recipe for FileWatcherRecipe {
-    type Output = Message;
+    type Output = WatchedEvent;
 
     fn hash(&self, state: &mut subscription::Hasher) {
         std::any::TypeId::of::<Self>().hash(state);
@@ -250,27 +250,12 @@ impl subscription::Recipe for FileWatcherRecipe {
         match rx {
             Some(rx) => iced_futures::boxed_stream(iced::stream::channel(
                 100,
-                move |mut output: iced::futures::channel::mpsc::Sender<Message>| async move {
+                move |mut output: iced::futures::channel::mpsc::Sender<WatchedEvent>| async move {
                     use iced::futures::SinkExt;
                     loop {
                         match rx.try_recv() {
                             Ok(event) => {
-                                let msg = match event {
-                                    WatchedEvent::ActiveFileModified(path) => {
-                                        crate::app::messages::SystemMsg::ActiveFileModified(
-                                            path.to_string_lossy().to_string(),
-                                        )
-                                    }
-                                    WatchedEvent::ActiveFileDeleted(path) => {
-                                        crate::app::messages::SystemMsg::ActiveFileDeleted(
-                                            path.to_string_lossy().to_string(),
-                                        )
-                                    }
-                                    WatchedEvent::DirectoryChanged(dir) => {
-                                        crate::app::messages::SystemMsg::DirectoryChanged(dir)
-                                    }
-                                };
-                                let _ = output.send(msg.into()).await;
+                                let _ = output.send(event).await;
                             }
                             Err(mpsc::TryRecvError::Empty) => {
                                 tokio::time::sleep(Duration::from_millis(50)).await;
