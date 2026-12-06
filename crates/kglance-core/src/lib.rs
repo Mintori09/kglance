@@ -22,3 +22,31 @@ pub use mmap::MmapFile;
 pub use read_positions::{ReadPosition, ReadPositions};
 pub use scroll::{SmoothScrollMode, SmoothScroller, max_scroll_y};
 pub use trash::{TrashHistory, TrashedItem, move_to_trash, restore_trashed_item};
+
+/// Type-erased thread-safe payload for decoupling `Message` from heavy parser types.
+#[derive(Clone)]
+pub struct OpaquePayload(pub std::sync::Arc<dyn std::any::Any + Send + Sync>);
+
+impl OpaquePayload {
+    pub fn new<T: Send + Sync + 'static>(val: T) -> Self {
+        Self(std::sync::Arc::new(val))
+    }
+
+    pub fn from_arc<T: Send + Sync + 'static>(arc: std::sync::Arc<T>) -> Self {
+        Self(arc)
+    }
+
+    pub fn downcast_ref<T: 'static>(&self) -> Option<&T> {
+        self.0.downcast_ref::<T>()
+    }
+
+    pub fn downcast_arc<T: Send + Sync + 'static>(self) -> Result<std::sync::Arc<T>, Self> {
+        std::sync::Arc::downcast::<T>(self.0).map_err(Self)
+    }
+}
+
+impl std::fmt::Debug for OpaquePayload {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("OpaquePayload").finish()
+    }
+}

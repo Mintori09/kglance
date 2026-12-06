@@ -197,7 +197,7 @@ fn load_file_after_delete(app: &mut KglanceApp, path: String) -> Task<Message> {
         return Task::done(
             crate::app::messages::SystemMsg::FileLoaded {
                 path,
-                content: (*cached_data).clone(),
+                content: kglance_core::OpaquePayload::from_arc(cached_data),
                 generation_id: gen_id,
             }
             .into(),

@@ -33,7 +33,7 @@ pub(crate) fn load_file_task(
             Some(
                 crate::app::messages::SystemMsg::FileLoaded {
                     path,
-                    content,
+                    content: kglance_core::OpaquePayload::new(content),
                     generation_id: gen_id,
                 }
                 .into(),
@@ -95,7 +95,7 @@ fn transition_to_file(app: &mut KglanceApp, path: String) -> Task<Message> {
         return app.update(
             crate::app::messages::SystemMsg::FileLoaded {
                 path,
-                content: (*cached_data).clone(),
+                content: kglance_core::OpaquePayload::from_arc(cached_data),
                 generation_id: gen_id,
             }
             .into(),

@@ -271,7 +271,7 @@ impl KglanceApp {
                         Some(
                             crate::app::messages::SystemMsg::FileLoaded {
                                 path: parent_path,
-                                content,
+                                content: kglance_core::OpaquePayload::new(content),
                                 generation_id: gen_id,
                             }
                             .into(),

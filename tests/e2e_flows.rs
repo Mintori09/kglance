@@ -29,7 +29,7 @@ fn load_fixture_into_app(app: &mut KglanceApp, name: &str) {
     let generation_id = app.state.generation_id.load(Ordering::Relaxed);
     let _ = app.update(Message::System(SystemMsg::FileLoaded {
         path: path_str,
-        content,
+        content: kglance_core::OpaquePayload::new(content),
         generation_id,
     }));
 }

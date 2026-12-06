@@ -49,7 +49,7 @@ impl Recipe for DaemonRecipe {
                                     .send(
                                         crate::app::messages::SystemMsg::DaemonOpenWithPlaylist {
                                             path,
-                                            content,
+                                            content: kglance_core::OpaquePayload::new(content),
                                             playlist,
                                         }
                                         .into(),
@@ -66,7 +66,7 @@ impl Recipe for DaemonRecipe {
                                     .send(
                                         crate::app::messages::SystemMsg::DaemonOpenWithPlaylist {
                                             path,
-                                            content,
+                                            content: kglance_core::OpaquePayload::new(content),
                                             playlist,
                                         }
                                         .into(),
@@ -78,7 +78,7 @@ impl Recipe for DaemonRecipe {
                                     .send(
                                         crate::app::messages::SystemMsg::DaemonUpdateWindow {
                                             path,
-                                            content,
+                                            content: kglance_core::OpaquePayload::new(content),
                                         }
                                         .into(),
                                     )
@@ -93,7 +93,7 @@ impl Recipe for DaemonRecipe {
                                     .send(
                                         crate::app::messages::SystemMsg::DaemonUpdateWithPlaylist {
                                             path,
-                                            content,
+                                            content: kglance_core::OpaquePayload::new(content),
                                             playlist,
                                         }
                                         .into(),
@@ -107,7 +107,7 @@ impl Recipe for DaemonRecipe {
                                     .send(
                                         crate::app::messages::SystemMsg::DaemonUpdateWindow {
                                             path,
-                                            content,
+                                            content: kglance_core::OpaquePayload::new(content),
                                         }
                                         .into(),
                                     )

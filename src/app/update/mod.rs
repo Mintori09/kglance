@@ -85,15 +85,28 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 path,
                 content,
                 playlist,
-            } => file::handle_daemon_open_with_playlist(app, path, content, playlist),
+            } => match content.downcast_arc::<crate::core::PreviewData>() {
+                Ok(arc) => {
+                    file::handle_daemon_open_with_playlist(app, path, (*arc).clone(), playlist)
+                }
+                Err(_) => iced::Task::none(),
+            },
             crate::app::messages::SystemMsg::DaemonUpdateWindow { path, content } => {
-                file::handle_daemon_update_window(app, path, content)
+                match content.downcast_arc::<crate::core::PreviewData>() {
+                    Ok(arc) => file::handle_daemon_update_window(app, path, (*arc).clone()),
+                    Err(_) => iced::Task::none(),
+                }
             }
             crate::app::messages::SystemMsg::DaemonUpdateWithPlaylist {
                 path,
                 content,
                 playlist,
-            } => file::handle_daemon_update_with_playlist(app, path, content, playlist),
+            } => match content.downcast_arc::<crate::core::PreviewData>() {
+                Ok(arc) => {
+                    file::handle_daemon_update_with_playlist(app, path, (*arc).clone(), playlist)
+                }
+                Err(_) => iced::Task::none(),
+            },
             crate::app::messages::SystemMsg::DaemonOpenLoading { path, playlist } => {
                 file::handle_daemon_open_loading(app, path, playlist)
             }
@@ -104,7 +117,10 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 path,
                 content,
                 generation_id,
-            } => file::handle_file_loaded_msg(app, path, content, generation_id),
+            } => match content.downcast_arc::<crate::core::PreviewData>() {
+                Ok(arc) => file::handle_file_loaded_msg(app, path, (*arc).clone(), generation_id),
+                Err(_) => iced::Task::none(),
+            },
             crate::app::messages::SystemMsg::WindowEvent(id, event) => {
                 app.handle_window_event(id, event)
             }
@@ -221,7 +237,17 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 path,
                 content,
                 decoded_cache,
-            } => file::handle_preload_completed(app, path, content, decoded_cache),
+            } => match content.downcast_arc::<crate::core::PreviewData>() {
+                Ok(arc) => {
+                    let cache = decoded_cache.and_then(|c| {
+                        c.downcast_arc::<crate::core::CachedContent>()
+                            .ok()
+                            .map(|a| (*a).clone())
+                    });
+                    file::handle_preload_completed(app, path, arc, cache)
+                }
+                Err(_) => iced::Task::none(),
+            },
             crate::app::messages::NavigationMsg::ToggleSettingsClicked => {
                 navigation::handle_toggle_settings(app)
             }

@@ -199,7 +199,7 @@ fn handle_select_file(app: &mut KglanceApp, path: PathBuf) -> Task<Message> {
         return app.update(
             crate::app::messages::SystemMsg::FileLoaded {
                 path: path_str,
-                content: (*cached_data).clone(),
+                content: kglance_core::OpaquePayload::from_arc(cached_data),
                 generation_id: gen_id,
             }
             .into(),

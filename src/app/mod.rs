@@ -738,8 +738,8 @@ impl KglanceApp {
                     if let Some((preview_arc, decoded_cache)) = content {
                         let msg = crate::app::messages::NavigationMsg::PreloadCompleted {
                             path: target_path,
-                            content: preview_arc,
-                            decoded_cache,
+                            content: kglance_core::OpaquePayload::from_arc(preview_arc),
+                            decoded_cache: decoded_cache.map(kglance_core::OpaquePayload::new),
                         }
                         .into();
 

@@ -1,4 +1,4 @@
-use crate::core::PreviewData;
+use kglance_core::OpaquePayload;
 
 #[derive(Debug, Clone)]
 pub enum NavigationMsg {
@@ -20,8 +20,8 @@ pub enum NavigationMsg {
     },
     PreloadCompleted {
         path: String,
-        content: std::sync::Arc<PreviewData>,
-        decoded_cache: Option<crate::core::CachedContent>,
+        content: OpaquePayload,
+        decoded_cache: Option<OpaquePayload>,
     },
     ToggleSettingsClicked,
     FileClicked(usize),
@@ -361,16 +361,16 @@ pub enum SystemMsg {
     },
     DaemonOpenWithPlaylist {
         path: String,
-        content: PreviewData,
+        content: OpaquePayload,
         playlist: Vec<String>,
     },
     DaemonUpdateWindow {
         path: String,
-        content: PreviewData,
+        content: OpaquePayload,
     },
     DaemonUpdateWithPlaylist {
         path: String,
-        content: PreviewData,
+        content: OpaquePayload,
         playlist: Vec<String>,
     },
     DaemonOpenLoading {
@@ -383,7 +383,7 @@ pub enum SystemMsg {
     },
     FileLoaded {
         path: String,
-        content: PreviewData,
+        content: OpaquePayload,
         generation_id: usize,
     },
     WindowEvent(iced::window::Id, iced::window::Event),

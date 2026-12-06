@@ -624,8 +624,7 @@ fn test_epub_page_width_resize_anchoring() {
     app.ctrl_held = true;
     app.shift_held = true;
 
-    let delta = iced::mouse::ScrollDelta::Lines { x: 0.0, y: 1.0 };
-    let _ = handle_smooth_wheel_scrolled(&mut app, delta);
+    let _ = app.handle_scroll_delta(0.0, 80.0);
     assert_eq!(app.state.config.ui.max_text_width, Some(840.0));
 }
 
