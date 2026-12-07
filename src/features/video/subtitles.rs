@@ -1,17 +1,6 @@
 use std::path::Path;
 
-#[derive(Debug, Clone, PartialEq)]
-pub struct SubtitleEntry {
-    pub start_secs: f64,
-    pub end_secs: f64,
-    pub text: String,
-}
-
-#[derive(Debug, Clone, PartialEq)]
-pub struct SubtitleTrack {
-    pub label: String,
-    pub entries: Vec<SubtitleEntry>,
-}
+pub use kglance_core::shared_types::{SubtitleEntry, SubtitleTrack};
 
 /// Discover sidecar subtitle files (.srt, .vtt) in the same directory as the video,
 /// or attempt to extract embedded subtitles via ffmpeg.

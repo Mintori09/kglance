@@ -49,3 +49,25 @@ pub struct PdfPosition {
     pub line: usize,
     pub char_idx: usize,
 }
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SubtitleEntry {
+    pub start_secs: f64,
+    pub end_secs: f64,
+    pub text: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct SubtitleTrack {
+    pub label: String,
+    pub entries: Vec<SubtitleEntry>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct LightboxItem {
+    pub id: String,
+    pub title: Option<String>,
+    pub subtitle: String,
+    pub link_url: Option<String>,
+    pub in_memory_bytes: Option<Vec<u8>>,
+}
