@@ -414,6 +414,37 @@ where
                                     },
                                 );
                             }
+                            Control::PrewarmCompositor => {
+                                let window_attributes =
+                                    winit::window::Window::default_attributes()
+                                        .with_inner_size(
+                                            winit::dpi::LogicalSize::new(
+                                                1.0, 1.0,
+                                            ),
+                                        )
+                                        .with_visible(false)
+                                        .with_decorations(false)
+                                        .with_transparent(false)
+                                        .with_active(false);
+
+                                match event_loop
+                                    .create_window(window_attributes)
+                                {
+                                    Ok(window) => {
+                                        self.process_event(
+                                            event_loop,
+                                            Event::PrewarmCompositor {
+                                                window: Arc::new(window),
+                                            },
+                                        );
+                                    }
+                                    Err(error) => {
+                                        log::warn!(
+                                            "Failed to create prewarm probe window (will initialize compositor lazily): {error}"
+                                        );
+                                    }
+                                }
+                            }
                             Control::Exit => {
                                 self.process_event(event_loop, Event::Exit);
                                 event_loop.exit();
@@ -473,6 +504,9 @@ enum Event<Message: 'static> {
         make_visible: bool,
         on_open: oneshot::Sender<window::Id>,
     },
+    PrewarmCompositor {
+        window: Arc<winit::window::Window>,
+    },
     EventLoopAwakened(winit::event::Event<Message>),
     Exit,
 }
@@ -490,6 +524,7 @@ enum Control {
         on_open: oneshot::Sender<window::Id>,
         scale_factor: f32,
     },
+    PrewarmCompositor,
     SetAutomaticWindowTabbing(bool),
 }
 
@@ -714,9 +749,75 @@ async fn run_instance<P>(
                 let _ = on_open.send(id);
                 is_window_opening = false;
             }
+            Event::PrewarmCompositor { window } => {
+                if compositor.is_none() {
+                    let start = Instant::now();
+                    let (compositor_sender, compositor_receiver) =
+                        oneshot::channel();
+
+                    let create_compositor = {
+                        let display_handle = display_handle.clone();
+                        let proxy = proxy.clone();
+                        let default_fonts = default_fonts.clone();
+
+                        async move {
+                            let shell = Shell::new(proxy);
+
+                            let mut new_compositor =
+                                <P::Renderer as compositor::Default>::Compositor::new(
+                                    graphics_settings,
+                                    display_handle,
+                                    window,
+                                    shell,
+                                )
+                                .await;
+
+                            if let Ok(new_compositor) = &mut new_compositor {
+                                for font in default_fonts {
+                                    new_compositor.load_font(font.clone());
+                                }
+                            }
+
+                            let _ = compositor_sender.send(new_compositor);
+                        }
+                    };
+
+                    #[cfg(target_arch = "wasm32")]
+                    wasm_bindgen_futures::spawn_local(create_compositor);
+
+                    #[cfg(not(target_arch = "wasm32"))]
+                    runtime.block_on(create_compositor);
+
+                    match compositor_receiver.await {
+                        Ok(Ok(new_compositor)) => {
+                            compositor = Some(new_compositor);
+                            let _ = crate::graphics::text::font_system();
+                            log::info!(
+                                "Daemon compositor prewarmed in {:?}",
+                                start.elapsed()
+                            );
+                        }
+                        Ok(Err(error)) => {
+                            log::warn!(
+                                "Daemon compositor prewarm failed (will retry on first window): {error}"
+                            );
+                        }
+                        Err(error) => {
+                            log::warn!(
+                                "Daemon compositor prewarm channel closed (will retry on first window): {error}"
+                            );
+                        }
+                    }
+                }
+            }
             Event::EventLoopAwakened(event) => {
                 match event {
                     event::Event::NewEvents(event::StartCause::Init) => {
+                        if is_daemon && compositor.is_none() {
+                            let _ = control_sender
+                                .start_send(Control::PrewarmCompositor);
+                        }
+
                         for (_id, window) in window_manager.iter_mut() {
                             window.raw.request_redraw();
                         }

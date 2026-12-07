@@ -182,6 +182,14 @@ fn run_daemon() -> Result<(), Box<dyn std::error::Error>> {
         .map(|name| Font::with_name(Box::leak(name.to_string().into_boxed_str())))
         .unwrap_or(Font::DEFAULT);
 
+    // Overlap system fontdb scanning and SVG app icon rasterization with wgpu prewarm.
+    let _ = std::thread::Builder::new()
+        .name("kglance-prewarm".into())
+        .spawn(|| {
+            let _ = iced_winit::graphics::text::font_system();
+            let _ = kglance::load_app_icon();
+        });
+
     log_info!("Running Iced daemon (no initial window)...");
     let reg = registry.clone();
     let rx = std::cell::Cell::new(Some(rx));
