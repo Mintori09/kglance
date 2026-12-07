@@ -239,7 +239,16 @@ pub fn decode_svg_to_rgba(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
         return None;
     }
 
-    let opt = resvg::usvg::Options::default();
+    static SVG_FONT_DB: std::sync::LazyLock<std::sync::Arc<resvg::usvg::fontdb::Database>> =
+        std::sync::LazyLock::new(|| {
+            let mut db = resvg::usvg::fontdb::Database::new();
+            db.load_system_fonts();
+            std::sync::Arc::new(db)
+        });
+    let opt = resvg::usvg::Options {
+        fontdb: SVG_FONT_DB.clone(),
+        ..Default::default()
+    };
     let rtree = resvg::usvg::Tree::from_data(bytes, &opt).ok()?;
     let pixmap_size = rtree.size().to_int_size();
     let (orig_w, orig_h) = (pixmap_size.width(), pixmap_size.height());
