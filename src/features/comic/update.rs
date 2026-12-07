@@ -7,8 +7,15 @@ use super::types::{
     COMIC_CONTINUOUS_SCROLL_ID, COMIC_SINGLE_SCROLL_ID, COMIC_ZOOM_STEP, ComicReadingMode,
     DEFAULT_COMIC_ZOOM, MAX_COMIC_ZOOM, MIN_COMIC_ZOOM,
 };
-use crate::app::KglanceApp;
 use crate::app::messages::{ComicMsg, Message};
+use crate::core::KglanceState;
+
+pub trait ComicHost {
+    fn state(&self) -> &KglanceState;
+    fn state_mut(&mut self) -> &mut KglanceState;
+    fn commit_config_change(&mut self, context: &str);
+    fn show_toast(&mut self, message: String) -> Task<Message>;
+}
 
 pub fn spawn_load_page_task(
     cbz_path: String,
@@ -66,61 +73,64 @@ fn scroll_to_comic_offset(scroll_id: &'static str, x_offset: f32, y_offset: f32)
     )
 }
 
-pub fn handle_comic_message(app: &mut KglanceApp, msg: ComicMsg) -> Task<Message> {
+pub fn handle_comic_message(host: &mut impl ComicHost, msg: ComicMsg) -> Task<Message> {
     match msg {
         ComicMsg::NextPage => {
-            if let Some(target) = app.state.comic.next_page() {
-                navigate_to_target(app, target)
+            if let Some(target) = host.state_mut().comic.next_page() {
+                navigate_to_target(host, target)
             } else {
                 Task::none()
             }
         }
         ComicMsg::PrevPage => {
-            if let Some(target) = app.state.comic.prev_page() {
-                navigate_to_target(app, target)
+            if let Some(target) = host.state_mut().comic.prev_page() {
+                navigate_to_target(host, target)
             } else {
                 Task::none()
             }
         }
         ComicMsg::GotoPage(target) => {
-            if app.state.comic.set_page(target) {
-                navigate_to_target(app, target)
+            if host.state_mut().comic.set_page(target) {
+                navigate_to_target(host, target)
             } else {
                 Task::none()
             }
         }
         ComicMsg::JumpPages(delta) => {
-            if let Some(target) = app.state.comic.jump_pages(delta) {
-                navigate_to_target(app, target)
+            if let Some(target) = host.state_mut().comic.jump_pages(delta) {
+                navigate_to_target(host, target)
             } else {
                 Task::none()
             }
         }
         ComicMsg::ToggleFitMode => {
-            app.state.comic.toggle_fit_mode();
+            host.state_mut().comic.toggle_fit_mode();
             Task::none()
         }
         ComicMsg::ToggleReadingMode => {
-            let new_mode = app.state.config.ui.comic_reading_mode.toggle();
-            let task = handle_reading_mode_changed(app, new_mode);
-            app.commit_config_change("comic reading mode toggled");
+            let new_mode = host.state_mut().config.ui.comic_reading_mode.toggle();
+            let task = handle_reading_mode_changed(host, new_mode);
+            host.commit_config_change("comic reading mode toggled");
             task
         }
         ComicMsg::ToggleSidebar => {
-            app.state.comic.show_sidebar = !app.state.comic.show_sidebar;
-            sync_viewport_from_window(app);
+            host.state_mut().comic.show_sidebar = !host.state_mut().comic.show_sidebar;
+            sync_viewport_from_window(host);
             Task::none()
         }
         ComicMsg::ContinuousScrolled(viewport) => {
             let y = viewport.absolute_offset().y;
             let bounds = viewport.bounds();
-            app.state.comic.scroll_offset = y;
-            app.state.comic.viewport_width = bounds.width;
-            app.state.comic.viewport_height = bounds.height;
+            host.state_mut().comic.scroll_offset = y;
+            host.state_mut().comic.viewport_width = bounds.width;
+            host.state_mut().comic.viewport_height = bounds.height;
 
-            let estimated = app.state.comic.estimate_page_at_scroll(y, bounds.height);
-            app.state.comic.current_page = estimated;
-            load_continuous_window(app)
+            let estimated = host
+                .state_mut()
+                .comic
+                .estimate_page_at_scroll(y, bounds.height);
+            host.state_mut().comic.current_page = estimated;
+            load_continuous_window(host)
         }
         ComicMsg::PageLoaded {
             file_path,
@@ -128,36 +138,48 @@ pub fn handle_comic_message(app: &mut KglanceApp, msg: ComicMsg) -> Task<Message
             dimensions,
             result,
         } => {
-            if file_path != app.state.comic.file_path {
+            if file_path != host.state_mut().comic.file_path {
                 return Task::none();
             }
-            app.state.comic.in_flight_pages.remove(&page_index);
+            host.state_mut().comic.in_flight_pages.remove(&page_index);
             let mut scroll_adjust_task = Task::none();
             if let Some(dims) = dimensions {
-                let old_h = app.state.comic.estimated_page_height(page_index);
-                app.state.comic.page_dimensions.insert(page_index, dims);
-                if app.state.config.ui.comic_reading_mode.is_continuous()
-                    && page_index < app.state.comic.current_page
+                let old_h = host.state_mut().comic.estimated_page_height(page_index);
+                host.state_mut()
+                    .comic
+                    .page_dimensions
+                    .insert(page_index, dims);
+                if host
+                    .state_mut()
+                    .config
+                    .ui
+                    .comic_reading_mode
+                    .is_continuous()
+                    && page_index < host.state().comic.current_page
                 {
-                    let new_h = app.state.comic.estimated_page_height(page_index);
+                    let new_h = host.state_mut().comic.estimated_page_height(page_index);
                     let delta = new_h - old_h;
                     if delta.abs() > 0.5 {
-                        app.state.comic.scroll_offset =
-                            (app.state.comic.scroll_offset + delta).max(0.0);
-                        scroll_adjust_task = scroll_to_comic_page(app.state.comic.scroll_offset);
+                        host.state_mut().comic.scroll_offset =
+                            (host.state_mut().comic.scroll_offset + delta).max(0.0);
+                        scroll_adjust_task =
+                            scroll_to_comic_page(host.state_mut().comic.scroll_offset);
                     }
                 }
             }
             match result {
                 Ok(bytes) => {
                     let handle = iced::widget::image::Handle::from_bytes(bytes);
-                    app.state.comic.cache_page(page_index, handle);
+                    host.state_mut().comic.cache_page(page_index, handle);
                 }
                 Err(err) => {
-                    app.state.comic.failed_pages.insert(page_index, err.clone());
-                    if app.state.comic.current_page == page_index {
-                        app.state.comic.is_loading_page = false;
-                        app.state.comic.page_error = Some(err);
+                    host.state_mut()
+                        .comic
+                        .failed_pages
+                        .insert(page_index, err.clone());
+                    if host.state().comic.current_page == page_index {
+                        host.state_mut().comic.is_loading_page = false;
+                        host.state_mut().comic.page_error = Some(err);
                     }
                 }
             }
@@ -166,49 +188,60 @@ pub fn handle_comic_message(app: &mut KglanceApp, msg: ComicMsg) -> Task<Message
     }
 }
 
-pub fn sync_viewport_from_window(app: &mut KglanceApp) {
-    if app.state.current_window_size.width > 1.0 {
-        let sidebar_w = if app.state.comic.show_sidebar {
+pub fn sync_viewport_from_window(host: &mut impl ComicHost) {
+    if host.state_mut().current_window_size.width > 1.0 {
+        let sidebar_w = if host.state_mut().comic.show_sidebar {
             crate::ui::theme::tokens::sidebar::DEFAULT_WIDTH
         } else {
             0.0
         };
-        app.state.comic.viewport_width = (app.state.current_window_size.width - sidebar_w).max(1.0);
+        host.state_mut().comic.viewport_width =
+            (host.state_mut().current_window_size.width - sidebar_w).max(1.0);
     }
-    if app.state.current_window_size.height > 1.0 {
-        app.state.comic.viewport_height = app.state.current_window_size.height;
+    if host.state_mut().current_window_size.height > 1.0 {
+        host.state_mut().comic.viewport_height = host.state_mut().current_window_size.height;
     }
 }
 
-fn capture_continuous_page_ratio(app: &KglanceApp) -> f32 {
-    let page = app.state.comic.current_page;
-    let page_top = app.state.comic.page_y_offset(page);
-    let page_h = app.state.comic.estimated_page_height(page).max(1.0);
-    ((app.state.comic.scroll_offset - page_top) / page_h).clamp(0.0, 1.0)
+fn capture_continuous_page_ratio(host: &impl ComicHost) -> f32 {
+    let page = host.state().comic.current_page;
+    let page_top = host.state().comic.page_y_offset(page);
+    let page_h = host.state().comic.estimated_page_height(page).max(1.0);
+    ((host.state().comic.scroll_offset - page_top) / page_h).clamp(0.0, 1.0)
 }
 
-fn resolve_continuous_page_y(app: &KglanceApp, ratio: f32) -> f32 {
-    let page = app.state.comic.current_page;
-    let page_top = app.state.comic.page_y_offset(page);
-    let page_h = app.state.comic.estimated_page_height(page);
+fn resolve_continuous_page_y(host: &impl ComicHost, ratio: f32) -> f32 {
+    let page = host.state().comic.current_page;
+    let page_top = host.state().comic.page_y_offset(page);
+    let page_h = host.state().comic.estimated_page_height(page);
     page_top + ratio * page_h
 }
 
-pub fn zoom_comic(app: &mut KglanceApp, direction: f32) -> Option<Task<Message>> {
-    let ratio = capture_continuous_page_ratio(app);
-    sync_viewport_from_window(app);
-    let current = app.state.comic.effective_zoom_scale();
+pub fn zoom_comic(host: &mut impl ComicHost, direction: f32) -> Option<Task<Message>> {
+    let ratio = capture_continuous_page_ratio(host);
+    sync_viewport_from_window(host);
+    let current = host.state_mut().comic.effective_zoom_scale();
     let new_zoom = (current + direction * COMIC_ZOOM_STEP).clamp(MIN_COMIC_ZOOM, MAX_COMIC_ZOOM);
-    app.state.comic.zoom_scale = new_zoom;
+    host.state_mut().comic.zoom_scale = new_zoom;
 
-    app.state.toasts.retain(|t| !t.message.starts_with("Zoom:"));
-    let toast = app.show_toast(format!("Zoom: {:.0}%", new_zoom * 100.0));
+    host.state_mut()
+        .toasts
+        .retain(|t| !t.message.starts_with("Zoom:"));
+    let toast = host.show_toast(format!("Zoom: {:.0}%", new_zoom * 100.0));
 
-    let center_x =
-        ((app.state.comic.continuous_page_width() - app.state.comic.viewport_width) * 0.5).max(0.0);
-    if app.state.config.ui.comic_reading_mode.is_continuous() {
-        let y = resolve_continuous_page_y(app, ratio);
-        app.state.comic.scroll_offset = y;
+    let center_x = ((host.state_mut().comic.continuous_page_width()
+        - host.state_mut().comic.viewport_width)
+        * 0.5)
+        .max(0.0);
+    if host
+        .state_mut()
+        .config
+        .ui
+        .comic_reading_mode
+        .is_continuous()
+    {
+        let y = resolve_continuous_page_y(host, ratio);
+        host.state_mut().comic.scroll_offset = y;
         Some(Task::batch([
             toast,
             scroll_to_comic_offset(COMIC_CONTINUOUS_SCROLL_ID, center_x, y),
@@ -221,19 +254,29 @@ pub fn zoom_comic(app: &mut KglanceApp, direction: f32) -> Option<Task<Message>>
     }
 }
 
-pub fn reset_comic_zoom(app: &mut KglanceApp) -> Option<Task<Message>> {
-    let ratio = capture_continuous_page_ratio(app);
-    sync_viewport_from_window(app);
-    app.state.comic.zoom_scale = DEFAULT_COMIC_ZOOM;
+pub fn reset_comic_zoom(host: &mut impl ComicHost) -> Option<Task<Message>> {
+    let ratio = capture_continuous_page_ratio(host);
+    sync_viewport_from_window(host);
+    host.state_mut().comic.zoom_scale = DEFAULT_COMIC_ZOOM;
 
-    app.state.toasts.retain(|t| !t.message.starts_with("Zoom:"));
-    let toast = app.show_toast(format!("Zoom: {:.0}%", DEFAULT_COMIC_ZOOM * 100.0));
+    host.state_mut()
+        .toasts
+        .retain(|t| !t.message.starts_with("Zoom:"));
+    let toast = host.show_toast(format!("Zoom: {:.0}%", DEFAULT_COMIC_ZOOM * 100.0));
 
-    let center_x =
-        ((app.state.comic.continuous_page_width() - app.state.comic.viewport_width) * 0.5).max(0.0);
-    if app.state.config.ui.comic_reading_mode.is_continuous() {
-        let y = resolve_continuous_page_y(app, ratio);
-        app.state.comic.scroll_offset = y;
+    let center_x = ((host.state_mut().comic.continuous_page_width()
+        - host.state_mut().comic.viewport_width)
+        * 0.5)
+        .max(0.0);
+    if host
+        .state_mut()
+        .config
+        .ui
+        .comic_reading_mode
+        .is_continuous()
+    {
+        let y = resolve_continuous_page_y(host, ratio);
+        host.state_mut().comic.scroll_offset = y;
         Some(Task::batch([
             toast,
             scroll_to_comic_offset(COMIC_CONTINUOUS_SCROLL_ID, center_x, y),
@@ -246,53 +289,60 @@ pub fn reset_comic_zoom(app: &mut KglanceApp) -> Option<Task<Message>> {
     }
 }
 
-pub fn handle_reading_mode_changed(app: &mut KglanceApp, mode: ComicReadingMode) -> Task<Message> {
-    if app.state.config.ui.comic_reading_mode == mode {
+pub fn handle_reading_mode_changed(
+    host: &mut impl ComicHost,
+    mode: ComicReadingMode,
+) -> Task<Message> {
+    if host.state_mut().config.ui.comic_reading_mode == mode {
         return Task::none();
     }
-    app.state.config.ui.comic_reading_mode = mode;
+    host.state_mut().config.ui.comic_reading_mode = mode;
     match mode {
         ComicReadingMode::Continuous => {
-            sync_viewport_from_window(app);
-            let y = app.state.comic.page_y_offset(app.state.comic.current_page);
-            app.state.comic.scroll_offset = y;
-            Task::batch([scroll_to_comic_page(y), load_continuous_window(app)])
+            sync_viewport_from_window(host);
+            let state = host.state_mut();
+            let y = state.comic.page_y_offset(state.comic.current_page);
+            host.state_mut().comic.scroll_offset = y;
+            Task::batch([scroll_to_comic_page(y), load_continuous_window(host)])
         }
         ComicReadingMode::SinglePage => {
-            let current = app.state.comic.current_page;
-            app.state.comic.set_page(current);
-            maybe_load_and_prefetch(app, current)
+            let current = host.state().comic.current_page;
+            host.state_mut().comic.set_page(current);
+            maybe_load_and_prefetch(host, current)
         }
     }
 }
 
-fn navigate_to_target(app: &mut KglanceApp, target: usize) -> Task<Message> {
-    if app.state.config.ui.comic_reading_mode.is_continuous() {
-        let y = app.state.comic.page_y_offset(target);
-        app.state.comic.scroll_offset = y;
-        Task::batch([scroll_to_comic_page(y), load_continuous_window(app)])
+fn navigate_to_target(host: &mut impl ComicHost, target: usize) -> Task<Message> {
+    if host
+        .state_mut()
+        .config
+        .ui
+        .comic_reading_mode
+        .is_continuous()
+    {
+        let y = host.state_mut().comic.page_y_offset(target);
+        host.state_mut().comic.scroll_offset = y;
+        Task::batch([scroll_to_comic_page(y), load_continuous_window(host)])
     } else {
         let reset_scroll = operation::scroll_to(
             iced::widget::Id::new(COMIC_SINGLE_SCROLL_ID),
             AbsoluteOffset { x: 0.0, y: 0.0 },
         );
-        Task::batch([reset_scroll, maybe_load_and_prefetch(app, target)])
+        Task::batch([reset_scroll, maybe_load_and_prefetch(host, target)])
     }
 }
 
-pub fn load_continuous_window(app: &mut KglanceApp) -> Task<Message> {
-    let cbz_path = app.state.comic.file_path.clone();
-    let indices = app.state.comic.continuous_prefetch_window();
+pub fn load_continuous_window(host: &mut impl ComicHost) -> Task<Message> {
+    let cbz_path = host.state_mut().comic.file_path.clone();
+    let indices = host.state_mut().comic.continuous_prefetch_window();
     let mut tasks = Vec::with_capacity(indices.len());
 
     for idx in indices {
-        if let Some(entry) = app.state.comic.pages.get(idx) {
-            app.state.comic.in_flight_pages.insert(idx);
-            tasks.push(spawn_load_page_task(
-                cbz_path.clone(),
-                entry.entry_name.clone(),
-                idx,
-            ));
+        let state = host.state_mut();
+        if let Some(entry_name) = state.comic.pages.get(idx).map(|e| e.entry_name.clone()) {
+            state.comic.in_flight_pages.insert(idx);
+            tasks.push(spawn_load_page_task(cbz_path.clone(), entry_name, idx));
         }
     }
 
@@ -303,36 +353,33 @@ pub fn load_continuous_window(app: &mut KglanceApp) -> Task<Message> {
     }
 }
 
-fn maybe_load_and_prefetch(app: &mut KglanceApp, target: usize) -> Task<Message> {
-    let cbz_path = app.state.comic.file_path.clone();
+fn maybe_load_and_prefetch(host: &mut impl ComicHost, target: usize) -> Task<Message> {
+    let cbz_path = host.state_mut().comic.file_path.clone();
     let mut tasks = Vec::new();
 
     // 1. If target page is not in cache, load it immediately
-    if !app.state.comic.page_cache.contains_key(&target)
-        && !app.state.comic.in_flight_pages.contains(&target)
-        && let Some(entry) = app.state.comic.pages.get(target)
+    let state = host.state_mut();
+    if !state.comic.page_cache.contains_key(&target)
+        && !state.comic.in_flight_pages.contains(&target)
+        && let Some(entry_name) = state.comic.pages.get(target).map(|e| e.entry_name.clone())
     {
-        app.state.comic.in_flight_pages.insert(target);
-        tasks.push(spawn_load_page_task(
-            cbz_path.clone(),
-            entry.entry_name.clone(),
-            target,
-        ));
+        state.comic.in_flight_pages.insert(target);
+        tasks.push(spawn_load_page_task(cbz_path.clone(), entry_name, target));
     }
 
     // 2. Prefetch next page in reading direction if not cached
     let next_idx = target.saturating_add(1);
-    if next_idx < app.state.comic.total_pages
-        && !app.state.comic.page_cache.contains_key(&next_idx)
-        && !app.state.comic.in_flight_pages.contains(&next_idx)
-        && let Some(entry) = app.state.comic.pages.get(next_idx)
+    if next_idx < state.comic.total_pages
+        && !state.comic.page_cache.contains_key(&next_idx)
+        && !state.comic.in_flight_pages.contains(&next_idx)
+        && let Some(entry_name) = state
+            .comic
+            .pages
+            .get(next_idx)
+            .map(|e| e.entry_name.clone())
     {
-        app.state.comic.in_flight_pages.insert(next_idx);
-        tasks.push(spawn_load_page_task(
-            cbz_path,
-            entry.entry_name.clone(),
-            next_idx,
-        ));
+        state.comic.in_flight_pages.insert(next_idx);
+        tasks.push(spawn_load_page_task(cbz_path, entry_name, next_idx));
     }
 
     if tasks.is_empty() {
@@ -345,6 +392,7 @@ fn maybe_load_and_prefetch(app: &mut KglanceApp, target: usize) -> Task<Message>
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::app::KglanceApp;
     use crate::features::comic::types::{ComicMetadata, ComicPageInfo, ComicState};
 
     fn make_app_with_comic(file_path: &str, num_pages: usize) -> KglanceApp {

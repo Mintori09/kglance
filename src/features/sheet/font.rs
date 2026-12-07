@@ -1,6 +1,7 @@
+use super::update::SheetHost;
 use iced::Task;
 
-use crate::app::{KglanceApp, Message};
+use crate::app::Message;
 use crate::core::SpreadsheetState;
 use crate::features::sheet::view::{
     BOTTOM_BAR_HEIGHT, CELL_PADDING_X, CELL_PADDING_Y, CELL_TEXT_SIZE, EMPTY_STATE_TEXT_SIZE,
@@ -124,31 +125,31 @@ pub fn rescale_spreadsheet_geometry(
     new_scroll_y
 }
 
-pub fn zoom_spreadsheet_font(app: &mut KglanceApp, direction: f32) -> Option<Task<Message>> {
-    let target = app.state.font_size + direction;
-    rescale_spreadsheet_font(app, target)
+pub fn zoom_spreadsheet_font(host: &mut impl SheetHost, direction: f32) -> Option<Task<Message>> {
+    let target = host.state_mut().font_size + direction;
+    rescale_spreadsheet_font(host, target)
 }
 
-pub fn rescale_spreadsheet_font(app: &mut KglanceApp, new_size: f32) -> Option<Task<Message>> {
-    let old_size = app.state.font_size;
+pub fn rescale_spreadsheet_font(host: &mut impl SheetHost, new_size: f32) -> Option<Task<Message>> {
+    let old_size = host.state_mut().font_size;
     let new_size = new_size.clamp(FONT_MIN, FONT_MAX);
     if (new_size - old_size).abs() < f32::EPSILON {
         return Some(Task::none());
     }
-    app.state.font_size = new_size;
+    host.state_mut().font_size = new_size;
 
-    app.commit_config_change("spreadsheet font updated");
+    host.commit_config_change("spreadsheet font updated");
 
-    app.state
+    host.state_mut()
         .toasts
         .retain(|t| !t.message.starts_with("Font Size:"));
-    let toast = app.show_toast(format!("Font Size: {new_size:.0}px"));
+    let toast = host.show_toast(format!("Font Size: {new_size:.0}px"));
 
-    rescale_spreadsheet_geometry(&mut app.state.spreadsheet, old_size, new_size);
+    rescale_spreadsheet_geometry(&mut host.state_mut().spreadsheet, old_size, new_size);
 
     let scroll_task = crate::features::sheet::update::sync_scroll_all(
-        app.state.spreadsheet.scroll_x,
-        app.state.spreadsheet.scroll_y,
+        host.state_mut().spreadsheet.scroll_x,
+        host.state_mut().spreadsheet.scroll_y,
     );
     Some(Task::batch([scroll_task, toast]))
 }

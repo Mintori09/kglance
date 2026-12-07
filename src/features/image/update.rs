@@ -1,4 +1,12 @@
-use crate::app::KglanceApp;
+use crate::core::KglanceState;
+
+pub trait ImageHost {
+    fn state(&self) -> &KglanceState;
+    fn current_content(&self) -> Option<&crate::core::PreviewData>;
+    fn current_content_mut(&mut self) -> Option<&mut crate::core::PreviewData>;
+    fn state_mut(&mut self) -> &mut KglanceState;
+    fn sync_global_menu_context(&mut self);
+}
 use crate::app::messages::Message;
 use crate::core::PreviewData;
 use crate::log_debug;
@@ -434,14 +442,14 @@ pub fn spawn_decode_task_delayed(
 }
 
 pub fn handle_decoded(
-    app: &mut KglanceApp,
+    host: &mut impl ImageHost,
     load_id: u64,
     handle: iced::widget::image::Handle,
     cached_preview: Option<(iced::widget::image::Handle, u32, u32)>,
     width: u32,
     height: u32,
 ) -> Task<Message> {
-    let current = app.state.image.load_id.load(Ordering::Relaxed);
+    let current = host.state_mut().image.load_id.load(Ordering::Relaxed);
     if load_id != current {
         log_debug!(
             "Dropping stale ImageDecoded (task={}, current={})",
@@ -451,25 +459,24 @@ pub fn handle_decoded(
         return Task::none();
     }
 
-    app.state.image.handle = Some(handle.clone());
-    app.state.image.load_state = crate::features::image::ImageLoadState::Ready;
+    host.state_mut().image.handle = Some(handle.clone());
+    host.state_mut().image.load_state = crate::features::image::ImageLoadState::Ready;
 
-    app.state.image.display_handle = Some(handle.clone());
-    app.state.image.display_width = width;
-    app.state.image.display_height = height;
+    host.state_mut().image.display_handle = Some(handle.clone());
+    host.state_mut().image.display_width = width;
+    host.state_mut().image.display_height = height;
 
     if let Some((ref prev_h, _, _)) = cached_preview
-        && app.state.image.preview_handle.is_none()
+        && host.state_mut().image.preview_handle.is_none()
     {
-        app.state.image.preview_handle = Some(prev_h.clone());
+        host.state_mut().image.preview_handle = Some(prev_h.clone());
     }
 
     // Cache the lightweight ~8MB preview in LRU cache so subsequent visits/navigation are instant (<3ms)
     // without consuming 100MB+ per image!
-    if !app.state.file_name.is_empty() {
-        let preview = app
-            .current_content
-            .as_ref()
+    if !host.state_mut().file_name.is_empty() {
+        let preview = host
+            .current_content()
             .map(|c| std::sync::Arc::new(c.clone()));
 
         let (cache_handle, cache_w, cache_h) =
@@ -479,8 +486,10 @@ pub fn handle_decoded(
                 (handle, width, height)
             };
 
-        app.state.cache.put(
-            app.state.file_name.clone(),
+        let state = host.state_mut();
+        let file_name = state.file_name.clone();
+        state.cache.put(
+            file_name,
             crate::core::CachedContent::DecodedImage {
                 preview,
                 handle: cache_handle,
@@ -490,174 +499,170 @@ pub fn handle_decoded(
         );
     }
 
-    let _ = std::mem::take(&mut app.state.image.image_bytes);
+    let _ = std::mem::take(&mut host.state_mut().image.image_bytes);
 
     Task::none()
 }
 
 pub const FOOTER_HEIGHT: f32 = 50.0;
 
-pub fn handle_zoom(app: &mut KglanceApp, factor: f32, cursor: iced::Point) -> Task<Message> {
+pub fn handle_zoom(host: &mut impl ImageHost, factor: f32, cursor: iced::Point) -> Task<Message> {
     use crate::features::image::ViewerController;
 
-    let camera = &mut app.state.image.camera;
-    let win = app.state.current_window_size;
+    let state = host.state_mut();
+    let win = state.current_window_size;
+    let display_w = state.image.display_width;
+    let display_h = state.image.display_height;
+    let camera = &mut state.image.camera;
     let canvas_height = (win.height - FOOTER_HEIGHT).max(1.0);
     let viewport = iced::Size::new(win.width, canvas_height);
 
-    ViewerController::prepare_camera_for_zoom(
-        camera,
-        app.state.image.display_width,
-        app.state.image.display_height,
-        viewport,
-    );
+    ViewerController::prepare_camera_for_zoom(camera, display_w, display_h, viewport);
 
     ViewerController::zoom(camera, factor, cursor, viewport);
     Task::none()
 }
 
-pub fn handle_pan(app: &mut KglanceApp, dx: f32, dy: f32) -> Task<Message> {
+pub fn handle_pan(host: &mut impl ImageHost, dx: f32, dy: f32) -> Task<Message> {
     use crate::features::image::ViewerController;
 
-    let camera = &mut app.state.image.camera;
-    let win = app.state.current_window_size;
+    let state = host.state_mut();
+    let win = state.current_window_size;
+    let display_w = state.image.display_width;
+    let display_h = state.image.display_height;
+    let camera = &mut state.image.camera;
     let canvas_height = (win.height - FOOTER_HEIGHT).max(1.0);
     let viewport = iced::Size::new(win.width, canvas_height);
 
-    ViewerController::prepare_camera_for_zoom(
-        camera,
-        app.state.image.display_width,
-        app.state.image.display_height,
-        viewport,
-    );
+    ViewerController::prepare_camera_for_zoom(camera, display_w, display_h, viewport);
 
     ViewerController::pan(camera, dx, dy);
     Task::none()
 }
 
-pub fn handle_rotate_right(app: &mut KglanceApp) -> Task<Message> {
+pub fn handle_rotate_right(host: &mut impl ImageHost) -> Task<Message> {
     use crate::features::image::ViewerController;
-    ViewerController::rotate_right(&mut app.state.image.camera);
+    ViewerController::rotate_right(&mut host.state_mut().image.camera);
     Task::none()
 }
 
-pub fn handle_rotate_left(app: &mut KglanceApp) -> Task<Message> {
+pub fn handle_rotate_left(host: &mut impl ImageHost) -> Task<Message> {
     use crate::features::image::ViewerController;
-    ViewerController::rotate_left(&mut app.state.image.camera);
+    ViewerController::rotate_left(&mut host.state_mut().image.camera);
     Task::none()
 }
 
-pub fn handle_flip_horizontal(app: &mut KglanceApp) -> Task<Message> {
+pub fn handle_flip_horizontal(host: &mut impl ImageHost) -> Task<Message> {
     use crate::features::image::ViewerController;
-    ViewerController::flip_horizontal(&mut app.state.image.camera);
+    ViewerController::flip_horizontal(&mut host.state_mut().image.camera);
     Task::none()
 }
 
-pub fn handle_flip_vertical(app: &mut KglanceApp) -> Task<Message> {
+pub fn handle_flip_vertical(host: &mut impl ImageHost) -> Task<Message> {
     use crate::features::image::ViewerController;
-    ViewerController::flip_vertical(&mut app.state.image.camera);
+    ViewerController::flip_vertical(&mut host.state_mut().image.camera);
     Task::none()
 }
 
-pub fn handle_fit_to_window(app: &mut KglanceApp) -> Task<Message> {
+pub fn handle_fit_to_window(host: &mut impl ImageHost) -> Task<Message> {
     use crate::features::image::ViewerController;
-    let win = app.state.current_window_size;
+    let win = host.state_mut().current_window_size;
     let canvas_height = (win.height - FOOTER_HEIGHT).max(1.0);
     let viewport = iced::Size::new(win.width, canvas_height);
     let image_size = iced::Size::new(
-        app.state.image.display_width as f32,
-        app.state.image.display_height as f32,
+        host.state_mut().image.display_width as f32,
+        host.state_mut().image.display_height as f32,
     );
-    ViewerController::fit_to_window(&mut app.state.image.camera, viewport, image_size);
+    ViewerController::fit_to_window(&mut host.state_mut().image.camera, viewport, image_size);
     Task::none()
 }
 
-pub fn handle_double_click(app: &mut KglanceApp) -> Task<Message> {
+pub fn handle_double_click(host: &mut impl ImageHost) -> Task<Message> {
     use crate::features::image::ViewerController;
-    ViewerController::reset(&mut app.state.image.camera);
+    ViewerController::reset(&mut host.state_mut().image.camera);
     Task::none()
 }
 
-pub fn handle_toggle_info(app: &mut KglanceApp) -> Task<Message> {
-    if !app.state.image.exif_content.is_empty() {
-        app.state.image.show_info = !app.state.image.show_info;
-        app.sync_global_menu_context();
+pub fn handle_toggle_info(host: &mut impl ImageHost) -> Task<Message> {
+    if !host.state_mut().image.exif_content.is_empty() {
+        host.state_mut().image.show_info = !host.state_mut().image.show_info;
+        host.sync_global_menu_context();
     }
     Task::none()
 }
 
-pub fn handle_close_info(app: &mut KglanceApp) -> Task<Message> {
-    app.state.image.show_info = false;
-    app.sync_global_menu_context();
+pub fn handle_close_info(host: &mut impl ImageHost) -> Task<Message> {
+    host.state_mut().image.show_info = false;
+    host.sync_global_menu_context();
     Task::none()
 }
 
-pub fn handle_image_animation_tick(app: &mut KglanceApp) -> Task<Message> {
-    if let Some(ref anim) = app.state.image.animated_gif
-        && let Some(start_time) = app.state.image.animation_start_time
+pub fn handle_image_animation_tick(host: &mut impl ImageHost) -> Task<Message> {
+    let state = host.state_mut();
+    if let Some(ref anim) = state.image.animated_gif
+        && let Some(start_time) = state.image.animation_start_time
     {
         let elapsed_ms = std::time::Instant::now()
             .saturating_duration_since(start_time)
             .as_millis() as u64;
         let current_handle = anim.current_frame(elapsed_ms);
-        if app
-            .state
+        if state
             .image
             .display_handle
             .as_ref()
             .map(iced::widget::image::Handle::id)
             != Some(current_handle.id())
         {
-            app.state.image.prev_frame_handle = app.state.image.display_handle.take();
-            app.state.image.display_handle = Some(current_handle.clone());
+            state.image.prev_frame_handle = state.image.display_handle.take();
+            state.image.display_handle = Some(current_handle.clone());
         }
     }
     Task::none()
 }
 
-pub fn handle_video_thumbnail_loaded(app: &mut KglanceApp, data: Vec<u8>) -> Task<Message> {
+pub fn handle_video_thumbnail_loaded(host: &mut impl ImageHost, data: Vec<u8>) -> Task<Message> {
     if let Some(PreviewData::Media {
-        ref mut thumbnail_or_waveform,
+        thumbnail_or_waveform,
         ..
-    }) = app.current_content
+    }) = host.current_content_mut()
     {
         *thumbnail_or_waveform = data;
     }
     Task::none()
 }
 
-pub fn handle_image_reset(app: &mut KglanceApp) -> Option<Task<Message>> {
+pub fn handle_image_reset(host: &mut impl ImageHost) -> Option<Task<Message>> {
     use crate::features::image::ViewerController;
 
-    if let Some(lb) = &mut app.state.lightbox {
+    if let Some(lb) = &mut host.state_mut().lightbox {
         ViewerController::reset(&mut lb.image_state.camera);
         return Some(Task::none());
     }
 
-    if let Some(lb) = &mut app.state.epub.lightbox {
+    if let Some(lb) = &mut host.state_mut().epub.lightbox {
         ViewerController::reset(&mut lb.image_state.camera);
         return Some(Task::none());
     }
 
-    if !matches!(app.current_content, Some(PreviewData::Image { .. })) {
+    if !matches!(host.current_content(), Some(PreviewData::Image { .. })) {
         return None;
     }
 
-    ViewerController::reset(&mut app.state.image.camera);
+    ViewerController::reset(&mut host.state_mut().image.camera);
 
     Some(Task::none())
 }
 
-pub fn handle_image_zoom_step(app: &mut KglanceApp, direction: f32) -> Option<Task<Message>> {
+pub fn handle_image_zoom_step(host: &mut impl ImageHost, direction: f32) -> Option<Task<Message>> {
     use crate::features::image::ViewerController;
 
     const ZOOM_STEP: f32 = 0.2;
     const ZOOM_MIN: f32 = 0.1;
     const ZOOM_MAX: f32 = 10.0;
 
-    let win = app.state.current_window_size;
+    let win = host.state_mut().current_window_size;
 
-    if let Some(lb) = &mut app.state.lightbox {
+    if let Some(lb) = &mut host.state_mut().lightbox {
         let canvas_height = (win.height - 40.0).max(1.0);
         let viewport = iced::Size::new(win.width, canvas_height);
         ViewerController::prepare_camera_for_zoom(
@@ -671,7 +676,7 @@ pub fn handle_image_zoom_step(app: &mut KglanceApp, direction: f32) -> Option<Ta
         return Some(Task::none());
     }
 
-    if let Some(lb) = &mut app.state.epub.lightbox {
+    if let Some(lb) = &mut host.state_mut().epub.lightbox {
         let canvas_height = (win.height - 40.0).max(1.0);
         let viewport = iced::Size::new(win.width, canvas_height);
         ViewerController::prepare_camera_for_zoom(
@@ -687,15 +692,18 @@ pub fn handle_image_zoom_step(app: &mut KglanceApp, direction: f32) -> Option<Ta
 
     let canvas_height = (win.height - FOOTER_HEIGHT).max(1.0);
     let viewport = iced::Size::new(win.width, canvas_height);
+    let state = host.state_mut();
+    let display_w = state.image.display_width;
+    let display_h = state.image.display_height;
     ViewerController::prepare_camera_for_zoom(
-        &mut app.state.image.camera,
-        app.state.image.display_width,
-        app.state.image.display_height,
+        &mut state.image.camera,
+        display_w,
+        display_h,
         viewport,
     );
 
-    app.state.image.camera.zoom =
-        (app.state.image.camera.zoom + direction * ZOOM_STEP).clamp(ZOOM_MIN, ZOOM_MAX);
+    host.state_mut().image.camera.zoom =
+        (host.state_mut().image.camera.zoom + direction * ZOOM_STEP).clamp(ZOOM_MIN, ZOOM_MAX);
     Some(Task::none())
 }
 

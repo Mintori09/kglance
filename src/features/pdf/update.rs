@@ -1,15 +1,25 @@
-use crate::app::KglanceApp;
+use crate::core::{KglanceState, PreviewData};
+
+pub trait PdfHost {
+    fn state(&self) -> &KglanceState;
+    fn state_mut(&mut self) -> &mut KglanceState;
+    fn current_content(&self) -> Option<&PreviewData>;
+    fn ctrl_held(&self) -> bool;
+    fn record_read_position(&mut self);
+    fn show_toast(&mut self, message: impl Into<String>) -> Task<Message>;
+    fn close_file_tree(&mut self);
+}
 use crate::app::messages::Message;
 use iced::Task;
 
 #[inline]
-pub fn active_pdf_state_mut(app: &mut KglanceApp) -> &mut crate::core::PdfState {
-    &mut app.state.pdf
+pub fn active_pdf_state_mut(host: &mut impl PdfHost) -> &mut crate::core::PdfState {
+    &mut host.state_mut().pdf
 }
 
 #[inline]
-pub fn active_pdf_state(app: &KglanceApp) -> &crate::core::PdfState {
-    &app.state.pdf
+pub fn active_pdf_state(host: &impl PdfHost) -> &crate::core::PdfState {
+    &host.state().pdf
 }
 
 pub const MAX_CACHED_PAGES: usize = crate::core::types::PageCache::MAX_COUNT;
@@ -64,23 +74,24 @@ pub fn promote_window_pages(pdf_state: &mut crate::core::PdfState, current_page:
 }
 
 pub fn handle_wheel_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl PdfHost,
     delta: iced::mouse::ScrollDelta,
 ) -> Task<Message> {
-    let win_w = app.state.current_window_size.width;
-    let win_h = app.state.current_window_size.height;
-    if app.state.selection_menu.is_cursor_inside(
-        app.state.last_cursor_position,
+    let win_w = host.state_mut().current_window_size.width;
+    let win_h = host.state_mut().current_window_size.height;
+    let state = host.state();
+    if state.selection_menu.is_cursor_inside(
+        state.last_cursor_position,
         win_w,
         win_h,
-        &app.state.config.selection_menu.custom_actions,
+        &state.config.selection_menu.custom_actions,
     ) {
         return Task::none();
     }
-    if app.ctrl_held {
+    if host.ctrl_held() {
         return Task::none();
     }
-    let pdf_state = active_pdf_state_mut(app);
+    let pdf_state = active_pdf_state_mut(host);
     if pdf_state.viewport_height <= 0.0 {
         return Task::none();
     }
@@ -171,8 +182,11 @@ pub fn handle_wheel_scrolled(
     }
 }
 
-pub fn handle_smooth_scroll_tick(app: &mut KglanceApp, now: std::time::Instant) -> Task<Message> {
-    let pdf_state = active_pdf_state_mut(app);
+pub fn handle_smooth_scroll_tick(
+    host: &mut impl PdfHost,
+    now: std::time::Instant,
+) -> Task<Message> {
+    let pdf_state = active_pdf_state_mut(host);
     let extent = crate::core::scroll::ViewportExtent {
         content_height: pdf_state.total_content_height,
         viewport_height: pdf_state.viewport_height,
@@ -264,16 +278,16 @@ pub fn handle_smooth_scroll_tick(app: &mut KglanceApp, now: std::time::Instant) 
 }
 
 pub fn handle_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl PdfHost,
     viewport: iced::widget::scrollable::Viewport,
 ) -> Task<Message> {
-    if app.ctrl_held {
+    if host.ctrl_held() {
         return Task::none();
     }
     let y = viewport.absolute_offset().y;
     let view_h = viewport.bounds().height;
 
-    let pdf_state = active_pdf_state_mut(app);
+    let pdf_state = active_pdf_state_mut(host);
     let is_interrupted = pdf_state.scroll_controller.check_interruption(y);
     if !is_interrupted
         && (pdf_state.scroll_controller.is_animating()
@@ -360,23 +374,23 @@ pub fn handle_scrolled(
             Task::none()
         };
 
-        app.record_read_position();
+        host.record_read_position();
         return sidebar_task;
     }
     Task::none()
 }
 
 pub fn handle_sidebar_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl PdfHost,
     viewport: iced::widget::scrollable::Viewport,
 ) -> Task<Message> {
-    if app.ctrl_held {
+    if host.ctrl_held() {
         return Task::none();
     }
     let y = viewport.absolute_offset().y;
     let view_h = viewport.bounds().height;
 
-    let pdf_state = active_pdf_state_mut(app);
+    let pdf_state = active_pdf_state_mut(host);
     pdf_state.sidebar_scroll_y = y;
     if view_h > 0.0 {
         pdf_state.sidebar_viewport_height = view_h;
@@ -396,13 +410,13 @@ pub fn handle_sidebar_scrolled(
     Task::none()
 }
 
-pub fn handle_pages_loaded(app: &mut KglanceApp) -> Task<Message> {
-    pages_loaded(active_pdf_state_mut(app));
+pub fn handle_pages_loaded(host: &mut impl PdfHost) -> Task<Message> {
+    pages_loaded(active_pdf_state_mut(host));
     Task::none()
 }
 
 pub fn handle_page_ready(
-    app: &mut KglanceApp,
+    host: &mut impl PdfHost,
     index: usize,
     data: Vec<u8>,
     width: u32,
@@ -410,7 +424,7 @@ pub fn handle_page_ready(
     page_text: Option<crate::features::pdf::PdfPageText>,
 ) -> Task<Message> {
     page_ready(
-        active_pdf_state_mut(app),
+        active_pdf_state_mut(host),
         index,
         data,
         width,
@@ -455,57 +469,58 @@ pub fn page_ready(
 }
 
 pub fn handle_selection_drag_start(
-    app: &mut KglanceApp,
+    host: &mut impl PdfHost,
     pos: crate::features::pdf::PdfPosition,
 ) -> Task<Message> {
-    crate::features::pdf::selection::handle_selection_drag_start(active_pdf_state_mut(app), pos);
+    crate::features::pdf::selection::handle_selection_drag_start(active_pdf_state_mut(host), pos);
     Task::none()
 }
 
 pub fn handle_selection_drag_update(
-    app: &mut KglanceApp,
+    host: &mut impl PdfHost,
     pos: crate::features::pdf::PdfPosition,
 ) -> Task<Message> {
-    crate::features::pdf::selection::handle_selection_drag_update(active_pdf_state_mut(app), pos);
+    crate::features::pdf::selection::handle_selection_drag_update(active_pdf_state_mut(host), pos);
     Task::none()
 }
 
-pub fn handle_selection_drag_end(app: &mut KglanceApp) -> Task<Message> {
-    crate::features::pdf::selection::handle_selection_drag_end(active_pdf_state_mut(app));
+pub fn handle_selection_drag_end(host: &mut impl PdfHost) -> Task<Message> {
+    crate::features::pdf::selection::handle_selection_drag_end(active_pdf_state_mut(host));
 
     // Don't overwrite the popup while a background action is loading or streaming.
-    if app.state.selection_menu.is_busy() {
+    if host.state_mut().selection_menu.is_busy() {
         return Task::none();
     }
 
-    if app.state.config.selection_menu.enabled
-        && let Some(text) = active_pdf_state(app).selected_text.as_deref()
+    if host.state_mut().config.selection_menu.enabled
+        && let Some(text) = active_pdf_state(host).selected_text.as_deref()
     {
         let trimmed = text.trim();
         if !trimmed.is_empty() {
-            let pos = app
-                .state
+            let pos = host
+                .state()
                 .last_cursor_position
                 .unwrap_or(iced::Point::new(100.0, 100.0));
-            app.state.selection_menu = crate::core::selection_action::SelectionMenuState::Toolbar {
-                pos,
-                selected_text: trimmed.to_string(),
-            };
+            host.state_mut().selection_menu =
+                crate::core::selection_action::SelectionMenuState::Toolbar {
+                    pos,
+                    selected_text: trimmed.to_string(),
+                };
         }
     }
     Task::none()
 }
 
-pub fn handle_selection_clear(app: &mut KglanceApp) -> Task<Message> {
-    if !app.state.selection_menu.is_busy() {
-        app.state.selection_menu.hide();
+pub fn handle_selection_clear(host: &mut impl PdfHost) -> Task<Message> {
+    if !host.state_mut().selection_menu.is_busy() {
+        host.state_mut().selection_menu.hide();
     }
-    crate::features::pdf::selection::handle_selection_clear(active_pdf_state_mut(app));
+    crate::features::pdf::selection::handle_selection_clear(active_pdf_state_mut(host));
     Task::none()
 }
 
-pub fn handle_auto_scroll_tick(app: &mut KglanceApp) -> Task<Message> {
-    let pdf_state = active_pdf_state_mut(app);
+pub fn handle_auto_scroll_tick(host: &mut impl PdfHost) -> Task<Message> {
+    let pdf_state = active_pdf_state_mut(host);
     let Some(delta) = pdf_state.auto_scroll_delta else {
         return Task::none();
     };
@@ -536,20 +551,23 @@ pub fn handle_auto_scroll_tick(app: &mut KglanceApp) -> Task<Message> {
         promote_window_pages(pdf_state, page_index);
     }
 
-    let win_w = app.state.current_window_size.width;
-    let drag_x = app.state.pdf.drag_last_x;
-    let drag_y = app.state.pdf.drag_last_y;
+    let win_w = host.state_mut().current_window_size.width;
+    let drag_x = host.state_mut().pdf.drag_last_x;
+    let drag_y = host.state_mut().pdf.drag_last_y;
     const HEADER_HEIGHT: f32 = 40.0;
     let rel_y = (drag_y - HEADER_HEIGHT).max(0.0);
     let content_y = new_y + rel_y;
 
     if let Some(pos) = crate::features::pdf::selection::hit_test_pdf_position(
-        &app.state.pdf,
+        &host.state_mut().pdf,
         win_w,
         drag_x,
         content_y,
     ) {
-        crate::features::pdf::selection::handle_selection_drag_update(&mut app.state.pdf, pos);
+        crate::features::pdf::selection::handle_selection_drag_update(
+            &mut host.state_mut().pdf,
+            pos,
+        );
     }
 
     iced::widget::operation::scroll_to(
@@ -563,13 +581,13 @@ pub fn handle_select_all(pdf_state: &mut crate::core::PdfState) {
 }
 
 pub fn handle_thumb_ready(
-    app: &mut KglanceApp,
+    host: &mut impl PdfHost,
     index: usize,
     data: Vec<u8>,
     width: u32,
     height: u32,
 ) -> Task<Message> {
-    let pdf_state = active_pdf_state_mut(app);
+    let pdf_state = active_pdf_state_mut(host);
 
     if index < pdf_state.thumbnails.len() {
         let handle = iced::widget::image::Handle::from_bytes(data);
@@ -589,18 +607,18 @@ pub fn handle_thumb_ready(
     Task::none()
 }
 
-pub fn handle_sidebar_toggled(app: &mut KglanceApp) -> Task<Message> {
-    let pdf_state = active_pdf_state_mut(app);
+pub fn handle_sidebar_toggled(host: &mut impl PdfHost) -> Task<Message> {
+    let pdf_state = active_pdf_state_mut(host);
     // If outline exists and user toggles, default to Toc mode if currently in Thumbnails and not visible
     if !pdf_state.sidebar_visible && !pdf_state.outline.is_empty() {
         pdf_state.sidebar_mode = crate::core::PdfSidebarMode::Toc;
     }
     let is_now_visible = !pdf_state.sidebar_visible;
     if is_now_visible {
-        crate::app::update::file_tree::close_file_tree(app);
+        host.close_file_tree();
     }
-    let win_w = app.state.current_window_size.width;
-    let pdf_state = active_pdf_state_mut(app);
+    let win_w = host.state_mut().current_window_size.width;
+    let pdf_state = active_pdf_state_mut(host);
     let desired_w = pdf_state.desired_width;
     pdf_state.sidebar_visible = is_now_visible;
     let sidebar_w = if pdf_state.sidebar_visible {
@@ -614,7 +632,7 @@ pub fn handle_sidebar_toggled(app: &mut KglanceApp) -> Task<Message> {
     let scroll_y = pdf_state.scroll_y;
     let load_task = if pdf_state.sidebar_visible {
         if pdf_state.sidebar_mode == crate::core::PdfSidebarMode::Thumbnails {
-            start_thumbnail_loading_if_needed(app)
+            start_thumbnail_loading_if_needed(host)
         } else {
             Task::none()
         }
@@ -635,14 +653,14 @@ pub fn handle_sidebar_toggled(app: &mut KglanceApp) -> Task<Message> {
 }
 
 pub fn handle_set_sidebar_mode(
-    app: &mut KglanceApp,
+    host: &mut impl PdfHost,
     mode: crate::core::PdfSidebarMode,
 ) -> Task<Message> {
-    let pdf_state = active_pdf_state_mut(app);
+    let pdf_state = active_pdf_state_mut(host);
     let old_mode = pdf_state.sidebar_mode;
     pdf_state.sidebar_mode = mode;
     if mode == crate::core::PdfSidebarMode::Thumbnails && pdf_state.sidebar_visible {
-        start_thumbnail_loading_if_needed(app)
+        start_thumbnail_loading_if_needed(host)
     } else {
         if old_mode == crate::core::PdfSidebarMode::Thumbnails {
             pdf_state
@@ -653,25 +671,25 @@ pub fn handle_set_sidebar_mode(
     }
 }
 
-fn start_thumbnail_loading_if_needed(app: &KglanceApp) -> Task<Message> {
-    let pdf = active_pdf_state(app);
-    let is_have_pdf = !app.state.file_name.is_empty() && pdf.page_count > 0;
+fn start_thumbnail_loading_if_needed(host: &impl PdfHost) -> Task<Message> {
+    let pdf = active_pdf_state(host);
+    let is_have_pdf = !host.state().file_name.is_empty() && pdf.page_count > 0;
 
     if is_have_pdf {
         let is_typst = matches!(
-            app.current_content,
+            host.current_content(),
             Some(crate::core::PreviewData::Typst { .. })
         );
         if is_typst {
             crate::features::typst::handler::lazy_load_typst_thumbnails(
-                app.state.file_name.clone(),
+                host.state().file_name.clone(),
                 pdf.page_count,
                 pdf.visible_thumb_page.clone(),
                 pdf.thumb_generation_id.clone(),
             )
         } else {
             crate::features::pdf::lazy_handler::lazy_load_thumbnails(
-                app.state.file_name.clone(),
+                host.state().file_name.clone(),
                 pdf.page_count,
                 pdf.visible_thumb_page.clone(),
                 pdf.thumb_generation_id.clone(),
@@ -692,26 +710,26 @@ fn start_thumbnail_loading_if_needed(app: &KglanceApp) -> Task<Message> {
     }
 }
 
-pub fn handle_thumbnail_clicked(app: &mut KglanceApp, page_index: usize) -> Task<Message> {
-    scroll_to_page(app, page_index)
+pub fn handle_thumbnail_clicked(host: &mut impl PdfHost, page_index: usize) -> Task<Message> {
+    scroll_to_page(host, page_index)
 }
 
-pub fn handle_toc_item_clicked(app: &mut KglanceApp, page_index: usize) -> Task<Message> {
-    scroll_to_page(app, page_index)
+pub fn handle_toc_item_clicked(host: &mut impl PdfHost, page_index: usize) -> Task<Message> {
+    scroll_to_page(host, page_index)
 }
 
 pub fn handle_toggle_outline_node(
-    app: &mut KglanceApp,
+    host: &mut impl PdfHost,
     page: usize,
     title: String,
 ) -> Task<Message> {
-    let pdf_state = active_pdf_state_mut(app);
+    let pdf_state = active_pdf_state_mut(host);
     pdf_state.outline_state.toggle_expanded(page, &title);
     Task::none()
 }
 
-fn scroll_to_page(app: &mut KglanceApp, page_index: usize) -> Task<Message> {
-    let pdf_state = active_pdf_state_mut(app);
+fn scroll_to_page(host: &mut impl PdfHost, page_index: usize) -> Task<Message> {
+    let pdf_state = active_pdf_state_mut(host);
 
     let count = pdf_state.page_count;
     if count == 0 {
@@ -799,15 +817,15 @@ fn scroll_to_page(app: &mut KglanceApp, page_index: usize) -> Task<Message> {
         main_scroll
     };
 
-    app.record_read_position();
+    host.record_read_position();
     final_task
 }
 
-pub fn handle_sidebar_resized(app: &mut KglanceApp, width: f32) -> Task<Message> {
+pub fn handle_sidebar_resized(host: &mut impl PdfHost, width: f32) -> Task<Message> {
     use crate::ui::components::sidebar::{PDF_MAX_SIDEBAR_WIDTH, PDF_MIN_SIDEBAR_WIDTH};
 
-    let win_w = app.state.current_window_size.width;
-    let pdf_state = active_pdf_state_mut(app);
+    let win_w = host.state_mut().current_window_size.width;
+    let pdf_state = active_pdf_state_mut(host);
     let desired_w = pdf_state.desired_width;
     pdf_state.sidebar_width = width.clamp(PDF_MIN_SIDEBAR_WIDTH, PDF_MAX_SIDEBAR_WIDTH);
     crate::features::pdf::geometry::recalculate_pdf_thumbnail_offsets(pdf_state);
@@ -822,35 +840,35 @@ pub fn handle_sidebar_resized(app: &mut KglanceApp, width: f32) -> Task<Message>
     Task::none()
 }
 
-pub fn rescale_pdf_page_width(app: &mut KglanceApp, new_width: f32) -> Option<Task<Message>> {
-    let old_width = app.state.pdf.desired_width;
+pub fn rescale_pdf_page_width(host: &mut impl PdfHost, new_width: f32) -> Option<Task<Message>> {
+    let old_width = host.state_mut().pdf.desired_width;
     let clamped_width = new_width.clamp(300.0, 2400.0);
 
     if (clamped_width - old_width).abs() < f32::EPSILON {
         return Some(Task::none());
     }
 
-    app.state.pdf.desired_width = clamped_width;
+    host.state_mut().pdf.desired_width = clamped_width;
 
-    let win_w = app.state.current_window_size.width;
-    let sidebar_w = if app.state.pdf.sidebar_visible {
-        app.state.pdf.sidebar_width + 1.0
+    let win_w = host.state_mut().current_window_size.width;
+    let sidebar_w = if host.state_mut().pdf.sidebar_visible {
+        host.state_mut().pdf.sidebar_width + 1.0
     } else {
         0.0
     };
     let max_w = (win_w - sidebar_w - 40.0).clamp(300.0, 2400.0);
 
     let scroll_y = crate::features::pdf::view::rescale_pdf_and_anchor(
-        &mut app.state.pdf,
+        &mut host.state_mut().pdf,
         old_width,
         clamped_width,
         max_w,
     );
 
-    app.state
+    host.state_mut()
         .toasts
         .retain(|t| !t.message.starts_with("Page Width:"));
-    let toast = app.show_toast(format!("Page Width: {clamped_width:.0}px"));
+    let toast = host.show_toast(format!("Page Width: {clamped_width:.0}px"));
 
     let scroll_task = iced::widget::operation::scroll_to(
         "content_scroll",
@@ -863,18 +881,18 @@ pub fn rescale_pdf_page_width(app: &mut KglanceApp, new_width: f32) -> Option<Ta
     Some(Task::batch([scroll_task, toast]))
 }
 
-pub fn resize_pdf_preview(app: &mut KglanceApp, direction: f32) -> Option<Task<Message>> {
-    let old_width = app.state.pdf.desired_width;
+pub fn resize_pdf_preview(host: &mut impl PdfHost, direction: f32) -> Option<Task<Message>> {
+    let old_width = host.state_mut().pdf.desired_width;
     let new_width = (old_width + direction * 50.0).clamp(300.0, 2400.0);
-    rescale_pdf_page_width(app, new_width)
+    rescale_pdf_page_width(host, new_width)
 }
 
-pub fn reset_pdf_width(app: &mut KglanceApp) -> Task<Message> {
-    rescale_pdf_page_width(app, 800.0).unwrap_or_else(Task::none)
+pub fn reset_pdf_width(host: &mut impl PdfHost) -> Task<Message> {
+    rescale_pdf_page_width(host, 800.0).unwrap_or_else(Task::none)
 }
 
-pub fn handle_goto_page_open(app: &mut KglanceApp) -> Task<Message> {
-    let pdf_state = active_pdf_state_mut(app);
+pub fn handle_goto_page_open(host: &mut impl PdfHost) -> Task<Message> {
+    let pdf_state = active_pdf_state_mut(host);
     let current_page = pdf_state
         .visible_page
         .load(std::sync::atomic::Ordering::Relaxed);
@@ -882,25 +900,25 @@ pub fn handle_goto_page_open(app: &mut KglanceApp) -> Task<Message> {
     iced::widget::operation::focus(crate::features::pdf::goto_dialog::GOTO_PAGE_INPUT_ID)
 }
 
-pub fn handle_goto_page_close(app: &mut KglanceApp) -> Task<Message> {
-    let pdf_state = active_pdf_state_mut(app);
+pub fn handle_goto_page_close(host: &mut impl PdfHost) -> Task<Message> {
+    let pdf_state = active_pdf_state_mut(host);
     pdf_state.goto_page.close();
     Task::none()
 }
 
-pub fn handle_goto_page_input_changed(app: &mut KglanceApp, input: String) -> Task<Message> {
-    let pdf_state = active_pdf_state_mut(app);
+pub fn handle_goto_page_input_changed(host: &mut impl PdfHost, input: String) -> Task<Message> {
+    let pdf_state = active_pdf_state_mut(host);
     pdf_state.goto_page.set_input(input);
     Task::none()
 }
 
-pub fn handle_goto_page_submit(app: &mut KglanceApp) -> Task<Message> {
-    let pdf_state = active_pdf_state_mut(app);
+pub fn handle_goto_page_submit(host: &mut impl PdfHost) -> Task<Message> {
+    let pdf_state = active_pdf_state_mut(host);
     let total_pages = pdf_state.page_count;
     if let Some(target_page) = pdf_state.goto_page.parse_target_page(total_pages) {
         pdf_state.current_page = target_page;
         pdf_state.goto_page.close();
-        scroll_to_page(app, target_page)
+        scroll_to_page(host, target_page)
     } else {
         pdf_state.goto_page.has_error = true;
         Task::none()

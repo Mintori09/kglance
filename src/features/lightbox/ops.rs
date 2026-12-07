@@ -1,10 +1,16 @@
+pub trait LightboxHost {
+    fn state(&self) -> &crate::core::KglanceState;
+    fn state_mut(&mut self) -> &mut crate::core::KglanceState;
+    fn current_content(&self) -> Option<&crate::core::PreviewData>;
+}
+
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 
 use iced::Task;
 
 use super::types::{LightboxItem, LightboxState};
-use crate::app::{KglanceApp, Message};
+use crate::app::Message;
 
 pub fn create_lightbox_image_state(bytes: &[u8]) -> crate::features::image::ImageState {
     let (display_handle, width, height) =
@@ -38,16 +44,16 @@ pub fn create_lightbox_image_state(bytes: &[u8]) -> crate::features::image::Imag
     }
 }
 
-pub fn resolve_item_bytes(app: &KglanceApp, item: &LightboxItem) -> Option<Vec<u8>> {
+pub fn resolve_item_bytes(host: &impl LightboxHost, item: &LightboxItem) -> Option<Vec<u8>> {
     if let Some(ref bytes) = item.in_memory_bytes {
         return Some(bytes.clone());
     }
 
     if matches!(
-        app.current_content,
+        host.current_content(),
         Some(crate::core::PreviewData::Epub { .. })
     ) {
-        return crate::features::epub::lightbox_ops::get_epub_image_bytes(app, &item.id);
+        return crate::features::epub::lightbox_ops::get_epub_image_bytes(host, &item.id);
     }
 
     if item.id.starts_with("data:image/") {
@@ -65,8 +71,8 @@ pub fn resolve_item_bytes(app: &KglanceApp, item: &LightboxItem) -> Option<Vec<u
         return None;
     }
 
-    let resolved = if !app.state.file_name.is_empty() {
-        crate::core::utils::resolve_path(&item.id, &app.state.file_name)
+    let resolved = if !host.state().file_name.is_empty() {
+        crate::core::utils::resolve_path(&item.id, &host.state().file_name)
     } else {
         std::path::PathBuf::from(&item.id)
     };
@@ -74,7 +80,7 @@ pub fn resolve_item_bytes(app: &KglanceApp, item: &LightboxItem) -> Option<Vec<u
 }
 
 pub fn handle_open_lightbox(
-    app: &mut KglanceApp,
+    host: &mut impl LightboxHost,
     items: Vec<LightboxItem>,
     initial_index: usize,
 ) -> Task<Message> {
@@ -82,12 +88,12 @@ pub fn handle_open_lightbox(
         return Task::none();
     }
     let idx = initial_index.min(items.len().saturating_sub(1));
-    let Some(bytes) = resolve_item_bytes(app, &items[idx]) else {
+    let Some(bytes) = resolve_item_bytes(host, &items[idx]) else {
         return Task::none();
     };
 
     let image_state = create_lightbox_image_state(&bytes);
-    app.state.lightbox = Some(LightboxState {
+    host.state_mut().lightbox = Some(LightboxState {
         items,
         current_index: idx,
         image_state,
@@ -95,24 +101,24 @@ pub fn handle_open_lightbox(
     Task::none()
 }
 
-pub fn handle_close_lightbox(app: &mut KglanceApp) -> Task<Message> {
-    app.state.lightbox = None;
+pub fn handle_close_lightbox(host: &mut impl LightboxHost) -> Task<Message> {
+    host.state_mut().lightbox = None;
     Task::none()
 }
 
-pub fn handle_next_lightbox(app: &mut KglanceApp) -> Task<Message> {
-    let Some(lb) = &app.state.lightbox else {
+pub fn handle_next_lightbox(host: &mut impl LightboxHost) -> Task<Message> {
+    let Some(lb) = &host.state().lightbox else {
         return Task::none();
     };
     if lb.items.is_empty() {
         return Task::none();
     }
     let next_idx = (lb.current_index + 1) % lb.items.len();
-    let bytes = resolve_item_bytes(app, &lb.items[next_idx]);
+    let bytes = resolve_item_bytes(host, &lb.items[next_idx]);
 
     if let Some(bytes) = bytes {
         let new_image_state = create_lightbox_image_state(&bytes);
-        if let Some(lb) = &mut app.state.lightbox {
+        if let Some(lb) = &mut host.state_mut().lightbox {
             lb.current_index = next_idx;
             lb.image_state = new_image_state;
         }
@@ -120,8 +126,8 @@ pub fn handle_next_lightbox(app: &mut KglanceApp) -> Task<Message> {
     Task::none()
 }
 
-pub fn handle_prev_lightbox(app: &mut KglanceApp) -> Task<Message> {
-    let Some(lb) = &app.state.lightbox else {
+pub fn handle_prev_lightbox(host: &mut impl LightboxHost) -> Task<Message> {
+    let Some(lb) = &host.state().lightbox else {
         return Task::none();
     };
     if lb.items.is_empty() {
@@ -132,11 +138,11 @@ pub fn handle_prev_lightbox(app: &mut KglanceApp) -> Task<Message> {
     } else {
         lb.current_index - 1
     };
-    let bytes = resolve_item_bytes(app, &lb.items[prev_idx]);
+    let bytes = resolve_item_bytes(host, &lb.items[prev_idx]);
 
     if let Some(bytes) = bytes {
         let new_image_state = create_lightbox_image_state(&bytes);
-        if let Some(lb) = &mut app.state.lightbox {
+        if let Some(lb) = &mut host.state_mut().lightbox {
             lb.current_index = prev_idx;
             lb.image_state = new_image_state;
         }

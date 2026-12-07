@@ -398,28 +398,32 @@ pub fn scroll_to_match(
     )
 }
 
-pub fn handle_search_open(app: &mut crate::app::KglanceApp) -> iced::Task<crate::app::Message> {
-    let pdf_state = crate::features::pdf::update::active_pdf_state_mut(app);
+pub fn handle_search_open(
+    host: &mut impl super::update::PdfHost,
+) -> iced::Task<crate::app::Message> {
+    let pdf_state = crate::features::pdf::update::active_pdf_state_mut(host);
     pdf_state.search.open();
     iced::widget::operation::focus(SEARCH_INPUT_ID)
 }
 
-pub fn handle_search_close(app: &mut crate::app::KglanceApp) -> iced::Task<crate::app::Message> {
-    let pdf_state = crate::features::pdf::update::active_pdf_state_mut(app);
+pub fn handle_search_close(
+    host: &mut impl super::update::PdfHost,
+) -> iced::Task<crate::app::Message> {
+    let pdf_state = crate::features::pdf::update::active_pdf_state_mut(host);
     pdf_state.search.close();
     iced::Task::none()
 }
 
 pub fn handle_search_query_changed(
-    app: &mut crate::app::KglanceApp,
+    host: &mut impl super::update::PdfHost,
     query: String,
 ) -> iced::Task<crate::app::Message> {
-    let doc_path = if app.state.file_name.is_empty() {
+    let doc_path = if host.state_mut().file_name.is_empty() {
         None
     } else {
-        Some(std::path::PathBuf::from(&app.state.file_name))
+        Some(std::path::PathBuf::from(&host.state_mut().file_name))
     };
-    let pdf_state = crate::features::pdf::update::active_pdf_state_mut(app);
+    let pdf_state = crate::features::pdf::update::active_pdf_state_mut(host);
     pdf_state.search.query = query.clone();
 
     update_search_results(pdf_state, doc_path.as_deref(), &query);
@@ -431,8 +435,10 @@ pub fn handle_search_query_changed(
     }
 }
 
-pub fn handle_search_next(app: &mut crate::app::KglanceApp) -> iced::Task<crate::app::Message> {
-    let pdf_state = crate::features::pdf::update::active_pdf_state_mut(app);
+pub fn handle_search_next(
+    host: &mut impl super::update::PdfHost,
+) -> iced::Task<crate::app::Message> {
+    let pdf_state = crate::features::pdf::update::active_pdf_state_mut(host);
     if let Some(next_match) = pdf_state.search.next_match().cloned() {
         scroll_to_match(pdf_state, &next_match)
     } else {
@@ -440,8 +446,10 @@ pub fn handle_search_next(app: &mut crate::app::KglanceApp) -> iced::Task<crate:
     }
 }
 
-pub fn handle_search_prev(app: &mut crate::app::KglanceApp) -> iced::Task<crate::app::Message> {
-    let pdf_state = crate::features::pdf::update::active_pdf_state_mut(app);
+pub fn handle_search_prev(
+    host: &mut impl super::update::PdfHost,
+) -> iced::Task<crate::app::Message> {
+    let pdf_state = crate::features::pdf::update::active_pdf_state_mut(host);
     if let Some(prev_match) = pdf_state.search.prev_match().cloned() {
         scroll_to_match(pdf_state, &prev_match)
     } else {

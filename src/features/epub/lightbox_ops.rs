@@ -1,9 +1,9 @@
-use crate::app::KglanceApp;
 use crate::app::messages::Message;
+use crate::features::lightbox::ops::LightboxHost;
 use iced::Task;
 
-pub fn handle_open_image_lightbox(app: &mut KglanceApp, path: String) -> Task<Message> {
-    let all_images = collect_all_epub_image_paths(app);
+pub fn handle_open_image_lightbox(host: &mut impl LightboxHost, path: String) -> Task<Message> {
+    let all_images = collect_all_epub_image_paths(host);
     let filename = std::path::Path::new(&path)
         .file_name()
         .and_then(|n| n.to_str())
@@ -21,13 +21,13 @@ pub fn handle_open_image_lightbox(app: &mut KglanceApp, path: String) -> Task<Me
         })
         .unwrap_or(0);
 
-    let Some(image_bytes) = get_epub_image_bytes(app, &path) else {
+    let Some(image_bytes) = get_epub_image_bytes(host, &path) else {
         return Task::none();
     };
 
     let image_state = create_lightbox_image_state(&image_bytes);
 
-    app.state.epub.lightbox = Some(crate::features::epub::types::EpubLightboxState {
+    host.state_mut().epub.lightbox = Some(crate::features::epub::types::EpubLightboxState {
         active_path: path,
         all_image_paths: all_images,
         current_index,
@@ -37,14 +37,14 @@ pub fn handle_open_image_lightbox(app: &mut KglanceApp, path: String) -> Task<Me
     Task::none()
 }
 
-pub fn handle_close_image_lightbox(app: &mut KglanceApp) -> Task<Message> {
-    app.state.epub.lightbox = None;
+pub fn handle_close_image_lightbox(host: &mut impl LightboxHost) -> Task<Message> {
+    host.state_mut().epub.lightbox = None;
     Task::none()
 }
 
-pub fn handle_next_lightbox_image(app: &mut KglanceApp) -> Task<Message> {
+pub fn handle_next_lightbox_image(host: &mut impl LightboxHost) -> Task<Message> {
     let (next_idx, next_path) = {
-        let Some(lightbox) = &app.state.epub.lightbox else {
+        let Some(lightbox) = &host.state().epub.lightbox else {
             return Task::none();
         };
 
@@ -57,8 +57,8 @@ pub fn handle_next_lightbox_image(app: &mut KglanceApp) -> Task<Message> {
         (idx, path)
     };
 
-    if let Some(bytes) = get_epub_image_bytes(app, &next_path)
-        && let Some(lightbox) = &mut app.state.epub.lightbox
+    if let Some(bytes) = get_epub_image_bytes(host, &next_path)
+        && let Some(lightbox) = &mut host.state_mut().epub.lightbox
     {
         lightbox.active_path = next_path;
         lightbox.current_index = next_idx;
@@ -68,9 +68,9 @@ pub fn handle_next_lightbox_image(app: &mut KglanceApp) -> Task<Message> {
     Task::none()
 }
 
-pub fn handle_prev_lightbox_image(app: &mut KglanceApp) -> Task<Message> {
+pub fn handle_prev_lightbox_image(host: &mut impl LightboxHost) -> Task<Message> {
     let (prev_idx, prev_path) = {
-        let Some(lightbox) = &app.state.epub.lightbox else {
+        let Some(lightbox) = &host.state().epub.lightbox else {
             return Task::none();
         };
 
@@ -88,8 +88,8 @@ pub fn handle_prev_lightbox_image(app: &mut KglanceApp) -> Task<Message> {
         (idx, path)
     };
 
-    if let Some(bytes) = get_epub_image_bytes(app, &prev_path)
-        && let Some(lightbox) = &mut app.state.epub.lightbox
+    if let Some(bytes) = get_epub_image_bytes(host, &prev_path)
+        && let Some(lightbox) = &mut host.state_mut().epub.lightbox
     {
         lightbox.active_path = prev_path;
         lightbox.current_index = prev_idx;
@@ -100,23 +100,24 @@ pub fn handle_prev_lightbox_image(app: &mut KglanceApp) -> Task<Message> {
 }
 
 pub fn handle_sidebar_tab_changed(
-    app: &mut KglanceApp,
+    host: &mut impl LightboxHost,
     tab: crate::features::epub::types::EpubSidebarTab,
 ) -> Task<Message> {
-    app.state.epub.sidebar_tab = tab;
+    host.state_mut().epub.sidebar_tab = tab;
     Task::none()
 }
 
-fn collect_all_epub_image_paths(app: &KglanceApp) -> Vec<String> {
+fn collect_all_epub_image_paths(host: &impl LightboxHost) -> Vec<String> {
     let mut paths = Vec::new();
 
     // From active continuous blocks or all chapters
-    if app.state.config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous {
+    if host.state().config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous
+    {
         paths = crate::features::epub::parser::extract_images_from_blocks(
-            &app.state.epub.continuous_blocks,
+            &host.state().epub.continuous_blocks,
         );
     } else {
-        for ch in &app.state.epub.chapters {
+        for ch in &host.state().epub.chapters {
             let ch_paths = crate::features::epub::parser::extract_images_from_blocks(&ch.blocks);
             for p in ch_paths {
                 if !paths.contains(&p) {
@@ -127,7 +128,7 @@ fn collect_all_epub_image_paths(app: &KglanceApp) -> Vec<String> {
     }
 
     // Also include any images in PreviewData that might not be directly in blocks
-    if let Some(crate::core::PreviewData::Epub { images, .. }) = &app.current_content {
+    if let Some(crate::core::PreviewData::Epub { images, .. }) = &host.current_content() {
         for k in images.keys() {
             if !paths.contains(k) {
                 paths.push(k.clone());
@@ -138,21 +139,21 @@ fn collect_all_epub_image_paths(app: &KglanceApp) -> Vec<String> {
     paths
 }
 
-pub fn get_epub_image_bytes(app: &KglanceApp, path: &str) -> Option<Vec<u8>> {
+pub fn get_epub_image_bytes(host: &impl LightboxHost, path: &str) -> Option<Vec<u8>> {
     let filename = std::path::Path::new(path)
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or(path);
 
-    if let Some(crate::core::PreviewData::Epub { images, .. }) = &app.current_content
+    if let Some(crate::core::PreviewData::Epub { images, .. }) = &host.current_content()
         && let Some(bytes) = images.get(path).or_else(|| images.get(filename))
     {
         return Some(bytes.clone());
     }
 
     // Fallback: extract on-demand from the EPUB archive on disk
-    if !app.state.file_name.is_empty() {
-        let epub_path = std::path::Path::new(&app.state.file_name);
+    if !host.state().file_name.is_empty() {
+        let epub_path = std::path::Path::new(&host.state().file_name);
         if let Ok(file) = std::fs::File::open(epub_path)
             && let Ok(mut archive) = zip::ZipArchive::new(file)
         {

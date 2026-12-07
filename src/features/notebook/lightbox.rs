@@ -1,6 +1,7 @@
+use crate::features::lightbox::ops::LightboxHost;
 use iced::Task;
 
-use crate::app::{KglanceApp, Message};
+use crate::app::Message;
 use crate::features::lightbox::types::LightboxItem;
 use crate::features::notebook::types::{CellOutput, NotebookCell, NotebookData};
 
@@ -49,12 +50,15 @@ pub fn collect_notebook_lightbox_items(
     items
 }
 
-pub fn handle_open_notebook_image_lightbox(app: &mut KglanceApp, target_id: &str) -> Task<Message> {
+pub fn handle_open_notebook_image_lightbox(
+    host: &mut impl LightboxHost,
+    target_id: &str,
+) -> Task<Message> {
     let items = {
-        let Some(crate::core::PreviewData::Notebook(ref data)) = app.current_content else {
+        let Some(crate::core::PreviewData::Notebook(data)) = host.current_content() else {
             return Task::none();
         };
-        collect_notebook_lightbox_items(data, &app.state.markdown.cached_image_handles)
+        collect_notebook_lightbox_items(data, &host.state().markdown.cached_image_handles)
     };
 
     if items.is_empty() {
@@ -62,7 +66,7 @@ pub fn handle_open_notebook_image_lightbox(app: &mut KglanceApp, target_id: &str
     }
 
     let initial_index = items.iter().position(|it| it.id == target_id).unwrap_or(0);
-    crate::features::lightbox::ops::handle_open_lightbox(app, items, initial_index)
+    crate::features::lightbox::ops::handle_open_lightbox(host, items, initial_index)
 }
 
 #[cfg(test)]

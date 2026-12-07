@@ -1,5 +1,17 @@
-use crate::app::KglanceApp;
 use crate::app::messages::Message;
+use crate::core::{KglanceState, PreviewData};
+
+pub trait TextHost {
+    fn state(&self) -> &KglanceState;
+    fn state_mut(&mut self) -> &mut KglanceState;
+    fn current_content(&self) -> Option<&PreviewData>;
+    fn ctrl_held(&self) -> bool;
+    fn commit_config_change(&mut self, context: &str);
+    fn record_read_position(&mut self);
+    fn show_toast(&mut self, message: impl Into<String>) -> Task<Message>;
+    fn sync_global_menu(&mut self);
+    fn close_file_tree(&mut self);
+}
 use crate::features::text::anchor::ViewportAnchor;
 use crate::features::text::display_map::WrapMode;
 use crate::features::text::indexer::IndexResult;
@@ -9,47 +21,48 @@ use iced::Task;
 pub const CONTENT_SCROLL_ID: &str = "content_scroll";
 
 pub fn handle_selection_changed(
-    app: &mut KglanceApp,
+    host: &mut impl TextHost,
     selection: Option<SelectionRange>,
 ) -> Task<Message> {
-    if selection.is_none() && !app.state.selection_menu.is_busy() {
-        app.state.selection_menu.hide();
+    if selection.is_none() && !host.state_mut().selection_menu.is_busy() {
+        host.state_mut().selection_menu.hide();
     }
-    app.state.text.selection = selection;
+    host.state_mut().text.selection = selection;
     Task::none()
 }
 
 pub fn handle_selection_drag_started(
-    app: &mut KglanceApp,
+    host: &mut impl TextHost,
     pos: crate::ui::components::code_viewer::TextPosition,
 ) -> Task<Message> {
-    app.state.text.is_dragging_selection = true;
-    app.state.text.drag_start = Some(pos);
+    host.state_mut().text.is_dragging_selection = true;
+    host.state_mut().text.drag_start = Some(pos);
     Task::none()
 }
 
-pub fn handle_selection_drag_ended(app: &mut KglanceApp) -> Task<Message> {
-    app.state.text.is_dragging_selection = false;
-    app.state.text.auto_scroll_delta = None;
-    app.state.text.drag_start = None;
+pub fn handle_selection_drag_ended(host: &mut impl TextHost) -> Task<Message> {
+    host.state_mut().text.is_dragging_selection = false;
+    host.state_mut().text.auto_scroll_delta = None;
+    host.state_mut().text.drag_start = None;
 
-    if app.state.selection_menu.is_busy() {
+    if host.state_mut().selection_menu.is_busy() {
         return Task::none();
     }
 
-    if app.state.config.selection_menu.enabled
-        && let Some(text) = app.state.text.selected_text()
+    if host.state_mut().config.selection_menu.enabled
+        && let Some(text) = host.state_mut().text.selected_text()
     {
         let trimmed = text.trim();
         if !trimmed.is_empty() {
-            let pos = app
-                .state
+            let pos = host
+                .state()
                 .last_cursor_position
                 .unwrap_or(iced::Point::new(100.0, 100.0));
-            app.state.selection_menu = crate::core::selection_action::SelectionMenuState::Toolbar {
-                pos,
-                selected_text: trimmed.to_string(),
-            };
+            host.state_mut().selection_menu =
+                crate::core::selection_action::SelectionMenuState::Toolbar {
+                    pos,
+                    selected_text: trimmed.to_string(),
+                };
         }
     }
 
@@ -57,21 +70,21 @@ pub fn handle_selection_drag_ended(app: &mut KglanceApp) -> Task<Message> {
 }
 
 pub fn handle_auto_scroll(
-    app: &mut KglanceApp,
+    host: &mut impl TextHost,
     delta: Option<f32>,
     cursor: iced::Point,
 ) -> Task<Message> {
-    app.state.text.auto_scroll_delta = delta;
-    app.state.text.drag_last_cursor = cursor;
+    host.state_mut().text.auto_scroll_delta = delta;
+    host.state_mut().text.drag_last_cursor = cursor;
     Task::none()
 }
 
-pub fn handle_auto_scroll_tick(app: &mut KglanceApp) -> Task<Message> {
-    let Some(delta) = app.state.text.auto_scroll_delta else {
+pub fn handle_auto_scroll_tick(host: &mut impl TextHost) -> Task<Message> {
+    let Some(delta) = host.state_mut().text.auto_scroll_delta else {
         return Task::none();
     };
 
-    let text_state = &mut app.state.text;
+    let text_state = &mut host.state_mut().text;
     let max_y = crate::core::scroll::max_scroll_y(
         text_state.total_content_height,
         text_state.viewport_height,
@@ -105,21 +118,22 @@ pub fn handle_auto_scroll_tick(app: &mut KglanceApp) -> Task<Message> {
     text_state.smooth_scroll.stop(new_scroll_y);
     text_state.scroll_controller.stop(new_scroll_y);
 
-    let theme = app.state.app_theme;
-    update_tokens_for_viewport(&mut app.state.text, new_scroll_y, theme);
+    let theme = host.state_mut().app_theme;
+    update_tokens_for_viewport(&mut host.state_mut().text, new_scroll_y, theme);
 
-    if let Some(start_pos) = app.state.text.drag_start {
-        let cursor_pt = app.state.text.drag_last_cursor;
+    if let Some(start_pos) = host.state_mut().text.drag_start {
+        let cursor_pt = host.state_mut().text.drag_last_cursor;
         let rel_x = cursor_pt.x.max(0.0);
         let rel_y = (cursor_pt.y + new_scroll_y).max(0.0);
+        let state = host.state_mut();
         let current_pos = crate::ui::components::code_viewer::selection::hit_test_position(
-            &app.state.text.document,
-            Some(&app.state.text.display_map),
-            app.state.config.ui.word_wrap,
-            app.state.font_size,
+            &state.text.document,
+            Some(&state.text.display_map),
+            state.config.ui.word_wrap,
+            state.font_size,
             iced::Point::new(rel_x, rel_y),
         );
-        app.state.text.selection = Some(SelectionRange::new(start_pos, current_pos));
+        state.text.selection = Some(SelectionRange::new(start_pos, current_pos));
     }
 
     iced::widget::operation::scroll_to(
@@ -131,43 +145,48 @@ pub fn handle_auto_scroll_tick(app: &mut KglanceApp) -> Task<Message> {
     )
 }
 
-pub fn handle_tokens_ready(app: &mut KglanceApp, result: IndexResult) -> Task<Message> {
-    if result.version == app.state.text.cached_tokens_version {
-        app.state.text.cached_tokens = result.spans;
-        app.state.text.cached_tokens_start_line = result.start_line;
+pub fn handle_tokens_ready(host: &mut impl TextHost, result: IndexResult) -> Task<Message> {
+    if result.version == host.state_mut().text.cached_tokens_version {
+        host.state_mut().text.cached_tokens = result.spans;
+        host.state_mut().text.cached_tokens_start_line = result.start_line;
     }
     Task::none()
 }
 
-pub fn handle_search_query_changed(app: &mut KglanceApp, query: String) -> Task<Message> {
-    app.state.text.search_query = query.clone();
-    app.state.text.search_matches.clear();
-    app.state.text.search_match_index = 0;
+pub fn handle_search_query_changed(host: &mut impl TextHost, query: String) -> Task<Message> {
+    host.state_mut().text.search_query = query.clone();
+    host.state_mut().text.search_matches.clear();
+    host.state_mut().text.search_match_index = 0;
 
     if query.is_empty() {
-        app.state.text.search_info = String::new();
+        host.state_mut().text.search_info = String::new();
         return Task::none();
     }
 
     let query_lower = query.to_lowercase();
-    let total_lines = app.state.text.document.total_lines();
+    let state = host.state_mut();
+    let total_lines = state.text.document.total_lines();
     for line_idx in 0..total_lines {
-        let line_text = app.state.text.document.get_line(line_idx);
-        let line_lower = line_text.to_lowercase();
-        let mut start_search = 0;
-        while let Some(found_byte) = line_lower[start_search..].find(&query_lower) {
-            let actual_byte = start_search + found_byte;
-            let col = line_text[..actual_byte].chars().count() + 1;
-            app.state.text.search_matches.push((line_idx + 1, col));
-            start_search = actual_byte + query_lower.len().max(1);
+        let mut found_cols = Vec::new();
+        {
+            let line_text = state.text.document.get_line(line_idx);
+            let line_lower = line_text.to_lowercase();
+            let mut start_search = 0;
+            while let Some(found_byte) = line_lower[start_search..].find(&query_lower) {
+                let actual_byte = start_search + found_byte;
+                let col = line_text[..actual_byte].chars().count() + 1;
+                found_cols.push((line_idx + 1, col));
+                start_search = actual_byte + query_lower.len().max(1);
+            }
         }
+        state.text.search_matches.extend(found_cols);
     }
 
-    let match_count = app.state.text.search_matches.len();
+    let match_count = host.state_mut().text.search_matches.len();
     if match_count > 0 {
-        app.state.text.search_info = format!("1/{match_count}");
+        host.state_mut().text.search_info = format!("1/{match_count}");
     } else {
-        app.state.text.search_info = "0/0".to_string();
+        host.state_mut().text.search_info = "0/0".to_string();
     }
 
     Task::none()
@@ -228,20 +247,21 @@ pub fn update_tokens_for_viewport(
     }
 }
 
-pub fn handle_search_next(app: &mut KglanceApp) -> Task<Message> {
-    let match_count = app.state.text.search_matches.len();
+pub fn handle_search_next(host: &mut impl TextHost) -> Task<Message> {
+    let match_count = host.state_mut().text.search_matches.len();
     if match_count == 0 {
         return Task::none();
     }
 
-    app.state.text.search_match_index = (app.state.text.search_match_index + 1) % match_count;
-    let idx = app.state.text.search_match_index;
-    app.state.text.search_info = format!("{}/{}", idx + 1, match_count);
+    host.state_mut().text.search_match_index =
+        (host.state_mut().text.search_match_index + 1) % match_count;
+    let idx = host.state_mut().text.search_match_index;
+    host.state_mut().text.search_info = format!("{}/{}", idx + 1, match_count);
 
-    if let Some(&(line_num, _)) = app.state.text.search_matches.get(idx) {
+    if let Some(&(line_num, _)) = host.state_mut().text.search_matches.get(idx) {
         let line_idx = line_num.saturating_sub(1);
-        let target_y = app.state.text.display_map.get_line_y(line_idx);
-        let text_state = &mut app.state.text;
+        let target_y = host.state_mut().text.display_map.get_line_y(line_idx);
+        let text_state = &mut host.state_mut().text;
         let max_y = crate::core::scroll::max_scroll_y(
             text_state.total_content_height,
             text_state.viewport_height,
@@ -250,31 +270,31 @@ pub fn handle_search_next(app: &mut KglanceApp) -> Task<Message> {
         text_state
             .smooth_scroll
             .start_navigation(text_state.scroll_y, target_y, max_y);
-        let theme = app.state.app_theme;
-        update_tokens_for_viewport(&mut app.state.text, target_y, theme);
+        let theme = host.state_mut().app_theme;
+        update_tokens_for_viewport(&mut host.state_mut().text, target_y, theme);
     }
 
     Task::none()
 }
 
-pub fn handle_search_prev(app: &mut KglanceApp) -> Task<Message> {
-    let match_count = app.state.text.search_matches.len();
+pub fn handle_search_prev(host: &mut impl TextHost) -> Task<Message> {
+    let match_count = host.state_mut().text.search_matches.len();
     if match_count == 0 {
         return Task::none();
     }
 
-    app.state.text.search_match_index = if app.state.text.search_match_index == 0 {
+    host.state_mut().text.search_match_index = if host.state_mut().text.search_match_index == 0 {
         match_count - 1
     } else {
-        app.state.text.search_match_index - 1
+        host.state_mut().text.search_match_index - 1
     };
-    let idx = app.state.text.search_match_index;
-    app.state.text.search_info = format!("{}/{}", idx + 1, match_count);
+    let idx = host.state_mut().text.search_match_index;
+    host.state_mut().text.search_info = format!("{}/{}", idx + 1, match_count);
 
-    if let Some(&(line_num, _)) = app.state.text.search_matches.get(idx) {
+    if let Some(&(line_num, _)) = host.state_mut().text.search_matches.get(idx) {
         let line_idx = line_num.saturating_sub(1);
-        let target_y = app.state.text.display_map.get_line_y(line_idx);
-        let text_state = &mut app.state.text;
+        let target_y = host.state_mut().text.display_map.get_line_y(line_idx);
+        let text_state = &mut host.state_mut().text;
         let max_y = crate::core::scroll::max_scroll_y(
             text_state.total_content_height,
             text_state.viewport_height,
@@ -283,41 +303,42 @@ pub fn handle_search_prev(app: &mut KglanceApp) -> Task<Message> {
         text_state
             .smooth_scroll
             .start_navigation(text_state.scroll_y, target_y, max_y);
-        let theme = app.state.app_theme;
-        update_tokens_for_viewport(&mut app.state.text, target_y, theme);
+        let theme = host.state_mut().app_theme;
+        update_tokens_for_viewport(&mut host.state_mut().text, target_y, theme);
     }
 
     Task::none()
 }
 
-pub fn handle_search_closed(app: &mut KglanceApp) -> Task<Message> {
-    app.state.text.search_visible = false;
-    app.state.text.search_query.clear();
-    app.state.text.search_matches.clear();
-    app.state.text.search_info.clear();
-    let y = app.state.text.scroll_y;
+pub fn handle_search_closed(host: &mut impl TextHost) -> Task<Message> {
+    host.state_mut().text.search_visible = false;
+    host.state_mut().text.search_query.clear();
+    host.state_mut().text.search_matches.clear();
+    host.state_mut().text.search_info.clear();
+    let y = host.state_mut().text.scroll_y;
     iced::widget::operation::scroll_to(
         CONTENT_SCROLL_ID,
         iced::widget::operation::AbsoluteOffset { x: 0.0, y },
     )
 }
 
-pub fn handle_wrap_toggled(app: &mut KglanceApp) -> Task<Message> {
-    app.state.config.ui.word_wrap = !app.state.config.ui.word_wrap;
-    let wrap_mode = if app.state.config.ui.word_wrap {
+pub fn handle_wrap_toggled(host: &mut impl TextHost) -> Task<Message> {
+    host.state_mut().config.ui.word_wrap = !host.state_mut().config.ui.word_wrap;
+    let wrap_mode = if host.state_mut().config.ui.word_wrap {
         WrapMode::Word
     } else {
         WrapMode::None
     };
-    app.state.text.display_map.update_geometry(
-        &app.state.text.document,
-        app.state.text.display_map.viewport_width,
-        app.state.font_size,
-        wrap_mode,
-    );
-    app.state.text.total_content_height = app.state.text.display_map.total_content_height();
+    let state = host.state_mut();
+    let vw = state.text.display_map.viewport_width;
+    let font_size = state.font_size;
+    state
+        .text
+        .display_map
+        .update_geometry(&state.text.document, vw, font_size, wrap_mode);
+    state.text.total_content_height = state.text.display_map.total_content_height();
 
-    let text_state = &mut app.state.text;
+    let text_state = &mut host.state_mut().text;
     let target_y = text_state
         .display_map
         .get_line_y(text_state.anchor.logical_line)
@@ -332,10 +353,10 @@ pub fn handle_wrap_toggled(app: &mut KglanceApp) -> Task<Message> {
     text_state.scroll_controller.stop(new_scroll_y);
     text_state.scroll_y = new_scroll_y;
 
-    let theme = app.state.app_theme;
-    update_tokens_for_viewport(&mut app.state.text, new_scroll_y, theme);
+    let theme = host.state_mut().app_theme;
+    update_tokens_for_viewport(&mut host.state_mut().text, new_scroll_y, theme);
 
-    app.commit_config_change("text config updated");
+    host.commit_config_change("text config updated");
 
     iced::widget::operation::scroll_to(
         CONTENT_SCROLL_ID,
@@ -347,10 +368,10 @@ pub fn handle_wrap_toggled(app: &mut KglanceApp) -> Task<Message> {
 }
 
 pub fn handle_text_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl TextHost,
     viewport: iced::widget::scrollable::Viewport,
 ) -> Task<Message> {
-    if app.ctrl_held {
+    if host.ctrl_held() {
         return Task::none();
     }
     let y = viewport.absolute_offset().y;
@@ -358,17 +379,24 @@ pub fn handle_text_scrolled(
     let vh = viewport.bounds().height;
     let total_h = viewport.content_bounds().height;
 
-    handle_text_scrolled_values(app, y, vw, vh, total_h)
+    handle_text_scrolled_values(host, y, vw, vh, total_h)
 }
 
 pub fn handle_text_scrolled_values(
-    app: &mut KglanceApp,
+    host: &mut impl TextHost,
     y: f32,
     vw: f32,
     vh: f32,
     total_h: f32,
 ) -> Task<Message> {
-    let text_state = &mut app.state.text;
+    let state = host.state_mut();
+    let wrap_mode = if state.config.ui.word_wrap {
+        WrapMode::Word
+    } else {
+        WrapMode::None
+    };
+    let font_size = state.font_size;
+    let text_state = &mut state.text;
     if vh > 0.0 {
         text_state.viewport_height = vh;
     }
@@ -376,17 +404,9 @@ pub fn handle_text_scrolled_values(
         text_state.total_content_height = total_h;
     }
     if vw > 0.0 && (vw - text_state.display_map.viewport_width).abs() > 20.0 {
-        let wrap_mode = if app.state.config.ui.word_wrap {
-            WrapMode::Word
-        } else {
-            WrapMode::None
-        };
-        text_state.display_map.update_geometry(
-            &text_state.document,
-            vw,
-            app.state.font_size,
-            wrap_mode,
-        );
+        text_state
+            .display_map
+            .update_geometry(&text_state.document, vw, font_size, wrap_mode);
         text_state.total_content_height = text_state.display_map.total_content_height();
     }
 
@@ -410,14 +430,14 @@ pub fn handle_text_scrolled_values(
     text_state.scroll_y = y;
 
     // Update Viewport Anchor
-    let line_height = app.state.font_size * 1.35;
+    let line_height = font_size * 1.35;
     text_state.anchor =
         ViewportAnchor::from_scroll_y(y, line_height, text_state.document.total_lines());
 
-    let theme = app.state.app_theme;
-    update_tokens_for_viewport(&mut app.state.text, y, theme);
+    let theme = host.state_mut().app_theme;
+    update_tokens_for_viewport(&mut host.state_mut().text, y, theme);
 
-    app.record_read_position();
+    host.record_read_position();
     Task::none()
 }
 
@@ -493,30 +513,35 @@ pub fn handle_text_state_wheel_scrolled(
 }
 
 pub fn handle_wheel_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl TextHost,
     delta: iced::mouse::ScrollDelta,
 ) -> Task<Message> {
-    let win_w = app.state.current_window_size.width;
-    let win_h = app.state.current_window_size.height;
-    if app.state.selection_menu.is_cursor_inside(
-        app.state.last_cursor_position,
+    let win_w = host.state_mut().current_window_size.width;
+    let win_h = host.state_mut().current_window_size.height;
+    let state = host.state();
+    if state.selection_menu.is_cursor_inside(
+        state.last_cursor_position,
         win_w,
         win_h,
-        &app.state.config.selection_menu.custom_actions,
+        &state.config.selection_menu.custom_actions,
     ) {
         return Task::none();
     }
-    if app.ctrl_held {
+    if host.ctrl_held() {
         return Task::none();
     }
-    let theme = app.state.app_theme;
-    let prev_y = app.state.text.scroll_y;
-    let task =
-        handle_text_state_wheel_scrolled(&mut app.state.text, theme, CONTENT_SCROLL_ID, delta);
-    if !app.state.text.smooth_scroll.is_animating()
-        && (app.state.text.scroll_y - prev_y).abs() > f32::EPSILON
+    let theme = host.state_mut().app_theme;
+    let prev_y = host.state_mut().text.scroll_y;
+    let task = handle_text_state_wheel_scrolled(
+        &mut host.state_mut().text,
+        theme,
+        CONTENT_SCROLL_ID,
+        delta,
+    );
+    if !host.state_mut().text.smooth_scroll.is_animating()
+        && (host.state_mut().text.scroll_y - prev_y).abs() > f32::EPSILON
     {
-        app.record_read_position();
+        host.record_read_position();
     }
     task
 }
@@ -596,84 +621,90 @@ pub fn advance_text_state_smooth_scroll(
     (Task::none(), false)
 }
 
-pub fn handle_smooth_scroll_tick(app: &mut KglanceApp, now: std::time::Instant) -> Task<Message> {
-    let theme = app.state.app_theme;
+pub fn handle_smooth_scroll_tick(
+    host: &mut impl TextHost,
+    now: std::time::Instant,
+) -> Task<Message> {
+    let theme = host.state_mut().app_theme;
     let (task, finished) =
-        advance_text_state_smooth_scroll(&mut app.state.text, theme, CONTENT_SCROLL_ID, now);
+        advance_text_state_smooth_scroll(&mut host.state_mut().text, theme, CONTENT_SCROLL_ID, now);
     if finished {
-        app.record_read_position();
+        host.record_read_position();
     }
     task
 }
 
-pub fn handle_toggle_outline(app: &mut KglanceApp) -> Task<Message> {
-    app.state.text.outline_visible = !app.state.text.outline_visible;
-    if app.state.text.outline_visible {
-        crate::app::update::file_tree::close_file_tree(app);
+pub fn handle_toggle_outline(host: &mut impl TextHost) -> Task<Message> {
+    host.state_mut().text.outline_visible = !host.state_mut().text.outline_visible;
+    if host.state_mut().text.outline_visible {
+        host.close_file_tree();
     }
 
-    let win_w = if app.state.current_window_size.width > 0.0 {
-        app.state.current_window_size.width
-    } else if app.state.window_width > 0.0 {
-        app.state.window_width
+    let win_w = if host.state_mut().current_window_size.width > 0.0 {
+        host.state_mut().current_window_size.width
+    } else if host.state_mut().window_width > 0.0 {
+        host.state_mut().window_width
     } else {
         1024.0
     };
-    let sidebar_w = if app.state.text.outline_visible && app.state.text.sidebar_width > 0.0 {
-        app.state.text.sidebar_width
-    } else {
-        0.0
-    };
+    let sidebar_w =
+        if host.state_mut().text.outline_visible && host.state_mut().text.sidebar_width > 0.0 {
+            host.state_mut().text.sidebar_width
+        } else {
+            0.0
+        };
     let available_w = (win_w - sidebar_w).max(200.0);
-    let wrap_mode = if app.state.config.ui.word_wrap {
+    let wrap_mode = if host.state_mut().config.ui.word_wrap {
         WrapMode::Word
     } else {
         WrapMode::None
     };
 
-    let old_scroll_y = app.state.text.scroll_y;
-    let new_scroll_y = if app.state.config.ui.word_wrap {
-        let (top_vrow, _) = app.state.text.display_map.compute_visible_range(
+    let state = host.state_mut();
+    let old_scroll_y = state.text.scroll_y;
+    let font_size = state.font_size;
+    let new_scroll_y = if state.config.ui.word_wrap {
+        let (top_vrow, _) = state.text.display_map.compute_visible_range(
             old_scroll_y,
-            app.state.text.viewport_height,
+            state.text.viewport_height,
             0,
         );
-        let (top_line, _) = app.state.text.display_map.visual_row_to_line(top_vrow);
-        let line_top_y = app.state.text.display_map.get_line_y(top_line);
+        let (top_line, _) = state.text.display_map.visual_row_to_line(top_vrow);
+        let line_top_y = state.text.display_map.get_line_y(top_line);
         let offset = (old_scroll_y - line_top_y).max(0.0);
 
-        app.state.text.display_map.update_geometry(
-            &app.state.text.document,
+        state.text.display_map.update_geometry(
+            &state.text.document,
             available_w,
-            app.state.font_size,
+            font_size,
             wrap_mode,
         );
-        app.state.text.total_content_height = app.state.text.display_map.total_content_height();
+        state.text.total_content_height = state.text.display_map.total_content_height();
 
-        let new_line_top_y = app.state.text.display_map.get_line_y(top_line);
+        let new_line_top_y = state.text.display_map.get_line_y(top_line);
         new_line_top_y + offset
     } else {
-        app.state.text.display_map.update_geometry(
-            &app.state.text.document,
+        state.text.display_map.update_geometry(
+            &state.text.document,
             available_w,
-            app.state.font_size,
+            font_size,
             wrap_mode,
         );
-        app.state.text.total_content_height = app.state.text.display_map.total_content_height();
+        state.text.total_content_height = state.text.display_map.total_content_height();
         old_scroll_y
     };
 
     let max_y = crate::core::scroll::max_scroll_y(
-        app.state.text.total_content_height,
-        app.state.text.viewport_height,
+        host.state_mut().text.total_content_height,
+        host.state_mut().text.viewport_height,
     );
     let clamped_y = new_scroll_y.clamp(0.0, max_y);
-    app.state.text.scroll_y = clamped_y;
-    app.state.text.smooth_scroll.stop(clamped_y);
-    app.state.text.scroll_controller.stop(clamped_y);
+    host.state_mut().text.scroll_y = clamped_y;
+    host.state_mut().text.smooth_scroll.stop(clamped_y);
+    host.state_mut().text.scroll_controller.stop(clamped_y);
 
-    let theme = app.state.app_theme;
-    update_tokens_for_viewport(&mut app.state.text, clamped_y, theme);
+    let theme = host.state_mut().app_theme;
+    update_tokens_for_viewport(&mut host.state_mut().text, clamped_y, theme);
 
     iced::widget::operation::scroll_to(
         CONTENT_SCROLL_ID,
@@ -684,11 +715,11 @@ pub fn handle_toggle_outline(app: &mut KglanceApp) -> Task<Message> {
     )
 }
 
-pub fn handle_symbol_clicked(app: &mut KglanceApp, line_number: usize) -> Task<Message> {
+pub fn handle_symbol_clicked(host: &mut impl TextHost, line_number: usize) -> Task<Message> {
     let line_idx = line_number.saturating_sub(1);
-    let target_y = app.state.text.display_map.get_line_y(line_idx);
+    let target_y = host.state_mut().text.display_map.get_line_y(line_idx);
 
-    let text_state = &mut app.state.text;
+    let text_state = &mut host.state_mut().text;
     let max_y = crate::core::scroll::max_scroll_y(
         text_state.total_content_height,
         text_state.viewport_height,
@@ -696,45 +727,45 @@ pub fn handle_symbol_clicked(app: &mut KglanceApp, line_number: usize) -> Task<M
     text_state
         .smooth_scroll
         .start_navigation(text_state.scroll_y, target_y, max_y);
-    let theme = app.state.app_theme;
-    update_tokens_for_viewport(&mut app.state.text, target_y, theme);
+    let theme = host.state_mut().app_theme;
+    update_tokens_for_viewport(&mut host.state_mut().text, target_y, theme);
     Task::none()
 }
 
-pub fn handle_goto_line_toggle(app: &mut KglanceApp) -> Task<Message> {
-    app.state.text.goto_line_visible = !app.state.text.goto_line_visible;
-    let y = app.state.text.scroll_y;
+pub fn handle_goto_line_toggle(host: &mut impl TextHost) -> Task<Message> {
+    host.state_mut().text.goto_line_visible = !host.state_mut().text.goto_line_visible;
+    let y = host.state_mut().text.scroll_y;
     let scroll_task = iced::widget::operation::scroll_to(
         CONTENT_SCROLL_ID,
         iced::widget::operation::AbsoluteOffset { x: 0.0, y },
     );
-    if app.state.text.goto_line_visible {
-        app.state.text.search_visible = false;
-        app.state.text.goto_line_query.clear();
+    if host.state_mut().text.goto_line_visible {
+        host.state_mut().text.search_visible = false;
+        host.state_mut().text.goto_line_query.clear();
         Task::batch([
             iced::widget::operation::focus(crate::ui::components::search_bar::GOTO_LINE_INPUT_ID),
             scroll_task,
         ])
     } else {
-        app.state.text.goto_line_query.clear();
+        host.state_mut().text.goto_line_query.clear();
         scroll_task
     }
 }
 
-pub fn handle_goto_line_query_changed(app: &mut KglanceApp, query: String) -> Task<Message> {
-    app.state.text.goto_line_query = query;
+pub fn handle_goto_line_query_changed(host: &mut impl TextHost, query: String) -> Task<Message> {
+    host.state_mut().text.goto_line_query = query;
     Task::none()
 }
 
-pub fn handle_goto_line_submitted(app: &mut KglanceApp) -> Task<Message> {
-    let query = app.state.text.goto_line_query.trim();
+pub fn handle_goto_line_submitted(host: &mut impl TextHost) -> Task<Message> {
+    let query = host.state_mut().text.goto_line_query.trim();
     if let Ok(line) = query.parse::<usize>() {
-        let total_lines = app.state.text.document.total_lines().max(1);
+        let total_lines = host.state_mut().text.document.total_lines().max(1);
         let target_line = line.clamp(1, total_lines);
         let line_idx = target_line - 1;
-        let target_y = app.state.text.display_map.get_line_y(line_idx);
+        let target_y = host.state_mut().text.display_map.get_line_y(line_idx);
 
-        let text_state = &mut app.state.text;
+        let text_state = &mut host.state_mut().text;
         let max_y = crate::core::scroll::max_scroll_y(
             text_state.total_content_height,
             text_state.viewport_height,
@@ -742,28 +773,28 @@ pub fn handle_goto_line_submitted(app: &mut KglanceApp) -> Task<Message> {
         text_state
             .smooth_scroll
             .start_navigation(text_state.scroll_y, target_y, max_y);
-        let theme = app.state.app_theme;
-        update_tokens_for_viewport(&mut app.state.text, target_y, theme);
+        let theme = host.state_mut().app_theme;
+        update_tokens_for_viewport(&mut host.state_mut().text, target_y, theme);
 
-        app.state.text.goto_line_visible = false;
-        app.state.text.goto_line_query.clear();
+        host.state_mut().text.goto_line_visible = false;
+        host.state_mut().text.goto_line_query.clear();
     }
     Task::none()
 }
 
-pub fn handle_goto_line_closed(app: &mut KglanceApp) -> Task<Message> {
-    app.state.text.goto_line_visible = false;
-    app.state.text.goto_line_query.clear();
-    let y = app.state.text.scroll_y;
+pub fn handle_goto_line_closed(host: &mut impl TextHost) -> Task<Message> {
+    host.state_mut().text.goto_line_visible = false;
+    host.state_mut().text.goto_line_query.clear();
+    let y = host.state_mut().text.scroll_y;
     iced::widget::operation::scroll_to(
         CONTENT_SCROLL_ID,
         iced::widget::operation::AbsoluteOffset { x: 0.0, y },
     )
 }
 
-pub fn handle_toggle_word_wrap(app: &mut KglanceApp) -> Option<Task<Message>> {
+pub fn handle_toggle_word_wrap(host: &mut impl TextHost) -> Option<Task<Message>> {
     if !matches!(
-        app.current_content,
+        host.current_content(),
         Some(
             crate::core::PreviewData::Text { .. }
                 | crate::core::PreviewData::Json { .. }
@@ -773,74 +804,81 @@ pub fn handle_toggle_word_wrap(app: &mut KglanceApp) -> Option<Task<Message>> {
         return None;
     }
 
-    app.state.config.ui.word_wrap = !app.state.config.ui.word_wrap;
-    let wrap_mode = if app.state.config.ui.word_wrap {
+    host.state_mut().config.ui.word_wrap = !host.state_mut().config.ui.word_wrap;
+    let wrap_mode = if host.state_mut().config.ui.word_wrap {
         WrapMode::Word
     } else {
         WrapMode::None
     };
-    let win_w = if app.state.current_window_size.width > 0.0 {
-        app.state.current_window_size.width
-    } else if app.state.window_width > 0.0 {
-        app.state.window_width
+    let win_w = if host.state_mut().current_window_size.width > 0.0 {
+        host.state_mut().current_window_size.width
+    } else if host.state_mut().window_width > 0.0 {
+        host.state_mut().window_width
     } else {
         1024.0
     };
-    let sidebar_w = if app.state.text.outline_visible && app.state.text.sidebar_width > 0.0 {
-        app.state.text.sidebar_width
-    } else {
-        0.0
-    };
+    let sidebar_w =
+        if host.state_mut().text.outline_visible && host.state_mut().text.sidebar_width > 0.0 {
+            host.state_mut().text.sidebar_width
+        } else {
+            0.0
+        };
     let available_w = (win_w - sidebar_w).max(200.0);
 
-    app.state.text.display_map.update_geometry(
-        &app.state.text.document,
-        available_w,
-        app.state.font_size,
-        wrap_mode,
-    );
-    app.state.text.total_content_height = app.state.text.display_map.total_content_height();
+    let state = host.state_mut();
+    let font_size = state.font_size;
+    let theme = state.app_theme;
+    state
+        .text
+        .display_map
+        .update_geometry(&state.text.document, available_w, font_size, wrap_mode);
+    state.text.total_content_height = state.text.display_map.total_content_height();
 
-    let theme = app.state.app_theme;
-    let text_scroll_y = app.state.text.scroll_y;
-    update_tokens_for_viewport(&mut app.state.text, text_scroll_y, theme);
+    let text_scroll_y = state.text.scroll_y;
+    update_tokens_for_viewport(&mut state.text, text_scroll_y, theme);
 
     if matches!(
-        app.current_content,
+        host.current_content(),
         Some(crate::core::PreviewData::Json { .. })
     ) {
-        app.state.json.raw_text.display_map.update_geometry(
-            &app.state.json.raw_text.document,
+        let state = host.state_mut();
+        state.json.raw_text.display_map.update_geometry(
+            &state.json.raw_text.document,
             win_w,
-            app.state.font_size,
+            font_size,
             wrap_mode,
         );
-        app.state.json.raw_text.total_content_height =
-            app.state.json.raw_text.display_map.total_content_height();
-        let json_scroll_y = app.state.json.raw_text.scroll_y;
-        update_tokens_for_viewport(&mut app.state.json.raw_text, json_scroll_y, theme);
+        state.json.raw_text.total_content_height =
+            state.json.raw_text.display_map.total_content_height();
+        let json_scroll_y = state.json.raw_text.scroll_y;
+        update_tokens_for_viewport(&mut state.json.raw_text, json_scroll_y, theme);
     } else if matches!(
-        app.current_content,
+        host.current_content(),
         Some(crate::core::PreviewData::Typst { .. })
     ) {
-        app.state.typst.source_text.display_map.update_geometry(
-            &app.state.typst.source_text.document,
+        let state = host.state_mut();
+        state.typst.source_text.display_map.update_geometry(
+            &state.typst.source_text.document,
             win_w,
-            app.state.font_size,
+            font_size,
             wrap_mode,
         );
-        app.state.typst.source_text.total_content_height = app
-            .state
+        host.state_mut().typst.source_text.total_content_height = host
+            .state()
             .typst
             .source_text
             .display_map
             .total_content_height();
-        let typst_scroll_y = app.state.typst.source_text.scroll_y;
-        update_tokens_for_viewport(&mut app.state.typst.source_text, typst_scroll_y, theme);
+        let typst_scroll_y = host.state_mut().typst.source_text.scroll_y;
+        update_tokens_for_viewport(
+            &mut host.state_mut().typst.source_text,
+            typst_scroll_y,
+            theme,
+        );
     }
 
-    app.commit_config_change("word-wrap preference");
-    app.sync_global_menu();
+    host.commit_config_change("word-wrap preference");
+    host.sync_global_menu();
 
     Some(Task::none())
 }
@@ -907,31 +945,31 @@ pub fn rescale_text_geometry(
 pub const FONT_MIN: f32 = 8.0;
 pub const FONT_MAX: f32 = 48.0;
 
-pub fn zoom_text_font(app: &mut KglanceApp, direction: f32) -> Option<Task<Message>> {
-    let target = app.state.font_size + direction;
-    rescale_text_font(app, target)
+pub fn zoom_text_font(host: &mut impl TextHost, direction: f32) -> Option<Task<Message>> {
+    let target = host.state_mut().font_size + direction;
+    rescale_text_font(host, target)
 }
 
-pub fn rescale_text_font(app: &mut KglanceApp, new_size: f32) -> Option<Task<Message>> {
-    let old_size = app.state.font_size;
+pub fn rescale_text_font(host: &mut impl TextHost, new_size: f32) -> Option<Task<Message>> {
+    let old_size = host.state_mut().font_size;
     let new_size = new_size.clamp(FONT_MIN, FONT_MAX);
     if (new_size - old_size).abs() < f32::EPSILON {
         return Some(Task::none());
     }
-    app.state.font_size = new_size;
+    host.state_mut().font_size = new_size;
 
-    app.commit_config_change("text config updated");
+    host.commit_config_change("text config updated");
 
-    app.state
+    host.state_mut()
         .toasts
         .retain(|t| !t.message.starts_with("Font Size:"));
-    let toast = app.show_toast(format!("Font Size: {:.0}px", new_size));
+    let toast = host.show_toast(format!("Font Size: {:.0}px", new_size));
 
-    let win_w = app.state.current_window_size.width;
-    let theme = app.state.app_theme;
-    let word_wrap = app.state.config.ui.word_wrap;
+    let win_w = host.state_mut().current_window_size.width;
+    let theme = host.state_mut().app_theme;
+    let word_wrap = host.state_mut().config.ui.word_wrap;
     let new_scroll_y = rescale_text_geometry(
-        &mut app.state.text,
+        &mut host.state_mut().text,
         old_size,
         new_size,
         word_wrap,
@@ -948,26 +986,26 @@ pub fn rescale_text_font(app: &mut KglanceApp, new_size: f32) -> Option<Task<Mes
     Some(Task::batch([scroll_task, toast]))
 }
 
-pub fn rescale_typst_font(app: &mut KglanceApp, new_size: f32) -> Option<Task<Message>> {
-    let old_size = app.state.font_size;
+pub fn rescale_typst_font(host: &mut impl TextHost, new_size: f32) -> Option<Task<Message>> {
+    let old_size = host.state_mut().font_size;
     let new_size = new_size.clamp(FONT_MIN, FONT_MAX);
     if (new_size - old_size).abs() < f32::EPSILON {
         return Some(Task::none());
     }
-    app.state.font_size = new_size;
+    host.state_mut().font_size = new_size;
 
-    app.commit_config_change("text config updated");
+    host.commit_config_change("text config updated");
 
-    app.state
+    host.state_mut()
         .toasts
         .retain(|t| !t.message.starts_with("Font Size:"));
-    let toast = app.show_toast(format!("Font Size: {:.0}px", new_size));
+    let toast = host.show_toast(format!("Font Size: {:.0}px", new_size));
 
-    let win_w = app.state.current_window_size.width;
-    let theme = app.state.app_theme;
-    let word_wrap = app.state.config.ui.word_wrap;
+    let win_w = host.state_mut().current_window_size.width;
+    let theme = host.state_mut().app_theme;
+    let word_wrap = host.state_mut().config.ui.word_wrap;
     let new_scroll_y = rescale_text_geometry(
-        &mut app.state.typst.source_text,
+        &mut host.state_mut().typst.source_text,
         old_size,
         new_size,
         word_wrap,

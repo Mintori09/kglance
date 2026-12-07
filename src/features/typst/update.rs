@@ -1,59 +1,71 @@
-use crate::app::KglanceApp;
+use crate::features::pdf::update::PdfHost;
+
+pub trait TypstHost: PdfHost {
+    fn sync_global_menu_context(&mut self);
+}
 use crate::app::messages::Message;
 use crate::features::pdf::update as pdf;
 use iced::Task;
 
 pub fn handle_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl TypstHost,
     viewport: iced::widget::scrollable::Viewport,
 ) -> Task<Message> {
-    pdf::handle_scrolled(app, viewport)
+    pdf::handle_scrolled(host, viewport)
 }
 
-pub fn handle_pages_loaded(app: &mut KglanceApp) -> Task<Message> {
-    pdf::pages_loaded(&mut app.state.pdf);
+pub fn handle_pages_loaded(host: &mut impl TypstHost) -> Task<Message> {
+    pdf::pages_loaded(&mut host.state_mut().pdf);
     Task::none()
 }
 
 pub fn handle_page_ready(
-    app: &mut KglanceApp,
+    host: &mut impl TypstHost,
     index: usize,
     data: Vec<u8>,
     width: u32,
     height: u32,
     page_text: Option<crate::features::pdf::PdfPageText>,
 ) -> Task<Message> {
-    pdf::page_ready(&mut app.state.pdf, index, data, width, height, page_text);
+    pdf::page_ready(
+        &mut host.state_mut().pdf,
+        index,
+        data,
+        width,
+        height,
+        page_text,
+    );
     Task::none()
 }
 
-pub fn handle_compile_error(app: &mut KglanceApp) -> Task<Message> {
-    app.state.pdf.active_page_tasks = app.state.pdf.active_page_tasks.saturating_sub(1);
-    if app.state.typst.error.is_none() {
-        app.state.typst.error = Some("Failed to compile Typst document".to_string());
+pub fn handle_compile_error(host: &mut impl TypstHost) -> Task<Message> {
+    host.state_mut().pdf.active_page_tasks =
+        host.state_mut().pdf.active_page_tasks.saturating_sub(1);
+    if host.state_mut().typst.error.is_none() {
+        host.state_mut().typst.error = Some("Failed to compile Typst document".to_string());
     }
-    app.state.typst.show_source = true;
+    host.state_mut().typst.show_source = true;
     Task::none()
 }
 
-pub fn handle_toggle_source(app: &mut KglanceApp) -> Task<Message> {
-    app.state.typst.show_source = !app.state.typst.show_source;
-    app.sync_global_menu_context();
+pub fn handle_toggle_source(host: &mut impl TypstHost) -> Task<Message> {
+    host.state_mut().typst.show_source = !host.state_mut().typst.show_source;
+    host.sync_global_menu_context();
     Task::none()
 }
 
 pub fn handle_source_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl TypstHost,
     viewport: iced::widget::scrollable::Viewport,
 ) -> Task<Message> {
-    if app.ctrl_held {
+    if host.ctrl_held() {
         return Task::none();
     }
     let y = viewport.absolute_offset().y;
     let vh = viewport.bounds().height;
     let total_h = viewport.content_bounds().height;
 
-    let text_state = &mut app.state.typst.source_text;
+    let text_state = &mut host.state_mut().typst.source_text;
     if vh > 0.0 {
         text_state.viewport_height = vh;
     }
@@ -80,21 +92,25 @@ pub fn handle_source_scrolled(
     text_state.scroll_controller.stop(y);
     text_state.scroll_y = y;
 
-    let theme = app.state.app_theme;
-    crate::features::text::update_tokens_for_viewport(&mut app.state.typst.source_text, y, theme);
+    let theme = host.state_mut().app_theme;
+    crate::features::text::update_tokens_for_viewport(
+        &mut host.state_mut().typst.source_text,
+        y,
+        theme,
+    );
     Task::none()
 }
 
 pub fn handle_source_wheel_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl TypstHost,
     delta: iced::mouse::ScrollDelta,
 ) -> Task<Message> {
-    if app.ctrl_held {
+    if host.ctrl_held() {
         return Task::none();
     }
-    let theme = app.state.app_theme;
+    let theme = host.state_mut().app_theme;
     crate::features::text::update::handle_text_state_wheel_scrolled(
-        &mut app.state.typst.source_text,
+        &mut host.state_mut().typst.source_text,
         theme,
         "typst_source_scroll",
         delta,

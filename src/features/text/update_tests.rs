@@ -1,4 +1,5 @@
 use super::*;
+use crate::app::KglanceApp;
 use crate::features::text::create_text_state;
 use crate::ui::theme::AppTheme;
 

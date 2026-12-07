@@ -1,70 +1,80 @@
-use crate::app::KglanceApp;
 use crate::app::messages::Message;
+use crate::core::KglanceState;
+
+pub trait JsonHost {
+    fn state(&self) -> &KglanceState;
+    fn state_mut(&mut self) -> &mut KglanceState;
+    fn ctrl_held(&self) -> bool;
+    fn commit_config_change(&mut self, context: &str);
+    fn show_toast(&mut self, message: impl Into<String>) -> Task<Message>;
+    fn sync_global_menu_context(&mut self);
+}
 use iced::Task;
 use iced::widget::operation;
 
-pub fn handle_toggle_mode(app: &mut KglanceApp) -> Task<Message> {
-    app.state.config.ui.json_tree_view = !app.state.config.ui.json_tree_view;
+pub fn handle_toggle_mode(host: &mut impl JsonHost) -> Task<Message> {
+    host.state_mut().config.ui.json_tree_view = !host.state_mut().config.ui.json_tree_view;
 
-    if !app.state.config.ui.json_tree_view {
-        let content = if app.state.json.raw_pretty {
-            app.state.json.pretty_content.clone()
+    if !host.state_mut().config.ui.json_tree_view {
+        let content = if host.state_mut().json.raw_pretty {
+            host.state_mut().json.pretty_content.clone()
         } else {
-            app.state.json.minified_content.clone()
+            host.state_mut().json.minified_content.clone()
         };
-        let win_w = if app.state.current_window_size.width > 0.0 {
-            app.state.current_window_size.width
-        } else if app.state.window_width > 0.0 {
-            app.state.window_width
+        let win_w = if host.state_mut().current_window_size.width > 0.0 {
+            host.state_mut().current_window_size.width
+        } else if host.state_mut().window_width > 0.0 {
+            host.state_mut().window_width
         } else {
             1024.0
         };
-        app.state.json.raw_text = crate::features::text::create_text_state(
+        host.state_mut().json.raw_text = crate::features::text::create_text_state(
             content,
             "json",
-            app.state.font_size,
-            app.state.config.ui.word_wrap,
-            app.state.app_theme,
+            host.state_mut().font_size,
+            host.state_mut().config.ui.word_wrap,
+            host.state_mut().app_theme,
             win_w,
         );
-        app.state
+        let state = host.state_mut();
+        state
             .json
             .raw_text
             .scroll_controller
-            .apply_config(&app.state.config.scroll);
-        app.state
+            .apply_config(&state.config.scroll);
+        state
             .json
             .raw_text
             .smooth_scroll
-            .apply_config(&app.state.config.scroll);
+            .apply_config(&state.config.scroll);
     }
 
-    app.sync_global_menu_context();
+    host.sync_global_menu_context();
     Task::none()
 }
 
-pub fn handle_toggle_node(app: &mut KglanceApp, index: usize) -> Task<Message> {
-    if app.state.json.expanded.contains(&index) {
-        app.state.json.expanded.remove(&index);
+pub fn handle_toggle_node(host: &mut impl JsonHost, index: usize) -> Task<Message> {
+    if host.state_mut().json.expanded.contains(&index) {
+        host.state_mut().json.expanded.remove(&index);
     } else {
-        app.state.json.expanded.insert(index);
+        host.state_mut().json.expanded.insert(index);
     }
-    app.state.json.active_node = Some(index);
+    host.state_mut().json.active_node = Some(index);
     Task::none()
 }
 
 pub fn handle_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl JsonHost,
     viewport: iced::widget::scrollable::Viewport,
 ) -> Task<Message> {
-    if app.ctrl_held {
+    if host.ctrl_held() {
         return Task::none();
     }
     let y = viewport.absolute_offset().y;
     let vh = viewport.bounds().height;
     let total_h = viewport.content_bounds().height;
 
-    let state = &mut app.state.json;
+    let state = &mut host.state_mut().json;
     if vh > 0.0 {
         state.viewport_height = vh;
     }
@@ -93,13 +103,13 @@ pub fn handle_scrolled(
 }
 
 pub fn handle_wheel_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl JsonHost,
     delta: iced::mouse::ScrollDelta,
 ) -> Task<Message> {
-    if app.ctrl_held {
+    if host.ctrl_held() {
         return Task::none();
     }
-    let state = &mut app.state.json;
+    let state = &mut host.state_mut().json;
     if state.viewport_height <= 0.0 {
         return Task::none();
     }
@@ -159,8 +169,11 @@ pub fn handle_wheel_scrolled(
     }
 }
 
-pub fn handle_smooth_scroll_tick(app: &mut KglanceApp, now: std::time::Instant) -> Task<Message> {
-    let state = &mut app.state.json;
+pub fn handle_smooth_scroll_tick(
+    host: &mut impl JsonHost,
+    now: std::time::Instant,
+) -> Task<Message> {
+    let state = &mut host.state_mut().json;
     let extent = crate::core::scroll::ViewportExtent {
         content_height: state.total_content_height,
         viewport_height: state.viewport_height,
@@ -226,18 +239,18 @@ pub fn handle_smooth_scroll_tick(app: &mut KglanceApp, now: std::time::Instant) 
 }
 
 pub fn handle_raw_selection_changed(
-    app: &mut KglanceApp,
+    host: &mut impl JsonHost,
     selection: Option<crate::ui::components::code_viewer::SelectionRange>,
 ) -> Task<Message> {
-    app.state.json.raw_text.selection = selection;
+    host.state_mut().json.raw_text.selection = selection;
     Task::none()
 }
 
 pub fn handle_raw_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl JsonHost,
     viewport: iced::widget::scrollable::Viewport,
 ) -> Task<Message> {
-    if app.ctrl_held {
+    if host.ctrl_held() {
         return Task::none();
     }
     let y = viewport.absolute_offset().y;
@@ -245,7 +258,14 @@ pub fn handle_raw_scrolled(
     let vw = viewport.bounds().width;
     let total_h = viewport.content_bounds().height;
 
-    let text_state = &mut app.state.json.raw_text;
+    let state = host.state_mut();
+    let wrap_mode = if state.config.ui.word_wrap {
+        crate::features::text::WrapMode::Word
+    } else {
+        crate::features::text::WrapMode::None
+    };
+    let font_size = state.font_size;
+    let text_state = &mut state.json.raw_text;
     if vh > 0.0 {
         text_state.viewport_height = vh;
     }
@@ -253,17 +273,9 @@ pub fn handle_raw_scrolled(
         text_state.total_content_height = total_h;
     }
     if vw > 0.0 && (vw - text_state.display_map.viewport_width).abs() > 20.0 {
-        let wrap_mode = if app.state.config.ui.word_wrap {
-            crate::features::text::WrapMode::Word
-        } else {
-            crate::features::text::WrapMode::None
-        };
-        text_state.display_map.update_geometry(
-            &text_state.document,
-            vw,
-            app.state.font_size,
-            wrap_mode,
-        );
+        text_state
+            .display_map
+            .update_geometry(&text_state.document, vw, font_size, wrap_mode);
         text_state.total_content_height = text_state.display_map.total_content_height();
     }
 
@@ -286,30 +298,34 @@ pub fn handle_raw_scrolled(
     text_state.scroll_controller.stop(y);
     text_state.scroll_y = y;
 
-    let theme = app.state.app_theme;
-    crate::features::text::update_tokens_for_viewport(&mut app.state.json.raw_text, y, theme);
+    let theme = host.state_mut().app_theme;
+    crate::features::text::update_tokens_for_viewport(
+        &mut host.state_mut().json.raw_text,
+        y,
+        theme,
+    );
     Task::none()
 }
 
 pub fn handle_raw_wheel_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl JsonHost,
     delta: iced::mouse::ScrollDelta,
 ) -> Task<Message> {
-    if app.ctrl_held {
+    if host.ctrl_held() {
         return Task::none();
     }
-    let theme = app.state.app_theme;
+    let theme = host.state_mut().app_theme;
     crate::features::text::update::handle_text_state_wheel_scrolled(
-        &mut app.state.json.raw_text,
+        &mut host.state_mut().json.raw_text,
         theme,
         "json_raw_scroll",
         delta,
     )
 }
 
-pub fn handle_search_toggle(app: &mut KglanceApp) -> Task<Message> {
-    let tree_mode = app.state.config.ui.json_tree_view;
-    let s = &mut app.state.json;
+pub fn handle_search_toggle(host: &mut impl JsonHost) -> Task<Message> {
+    let tree_mode = host.state_mut().config.ui.json_tree_view;
+    let s = &mut host.state_mut().json;
     s.search_visible = !s.search_visible;
     let y = if tree_mode {
         s.scroll_y
@@ -375,19 +391,19 @@ fn expand_to_node(s: &mut crate::core::types::JsonState, target_index: usize) {
     }
 }
 
-pub fn handle_search_query_changed(app: &mut KglanceApp, query: String) -> Task<Message> {
-    app.state.json.search_query = query;
-    recompute_search_matches(&mut app.state.json);
+pub fn handle_search_query_changed(host: &mut impl JsonHost, query: String) -> Task<Message> {
+    host.state_mut().json.search_query = query;
+    recompute_search_matches(&mut host.state_mut().json);
 
-    if let Some(&first_match) = app.state.json.search_matches.first() {
-        app.state.json.active_node = Some(first_match);
-        expand_to_node(&mut app.state.json, first_match);
+    if let Some(&first_match) = host.state_mut().json.search_matches.first() {
+        host.state_mut().json.active_node = Some(first_match);
+        expand_to_node(&mut host.state_mut().json, first_match);
     }
     Task::none()
 }
 
-pub fn handle_search_next(app: &mut KglanceApp) -> Task<Message> {
-    let s = &mut app.state.json;
+pub fn handle_search_next(host: &mut impl JsonHost) -> Task<Message> {
+    let s = &mut host.state_mut().json;
     if s.search_matches.is_empty() {
         return Task::none();
     }
@@ -400,8 +416,8 @@ pub fn handle_search_next(app: &mut KglanceApp) -> Task<Message> {
     Task::none()
 }
 
-pub fn handle_search_prev(app: &mut KglanceApp) -> Task<Message> {
-    let s = &mut app.state.json;
+pub fn handle_search_prev(host: &mut impl JsonHost) -> Task<Message> {
+    let s = &mut host.state_mut().json;
     if s.search_matches.is_empty() {
         return Task::none();
     }
@@ -418,22 +434,22 @@ pub fn handle_search_prev(app: &mut KglanceApp) -> Task<Message> {
     Task::none()
 }
 
-pub fn handle_search_closed(app: &mut KglanceApp) -> Task<Message> {
-    app.state.json.search_visible = false;
-    app.state.json.search_query.clear();
-    app.state.json.search_matches.clear();
-    app.state.json.search_match_index = 0;
-    app.state.json.search_info.clear();
-    let y = if app.state.config.ui.json_tree_view {
-        app.state.json.scroll_y
+pub fn handle_search_closed(host: &mut impl JsonHost) -> Task<Message> {
+    host.state_mut().json.search_visible = false;
+    host.state_mut().json.search_query.clear();
+    host.state_mut().json.search_matches.clear();
+    host.state_mut().json.search_match_index = 0;
+    host.state_mut().json.search_info.clear();
+    let y = if host.state_mut().config.ui.json_tree_view {
+        host.state_mut().json.scroll_y
     } else {
-        app.state.json.raw_text.scroll_y
+        host.state_mut().json.raw_text.scroll_y
     };
     operation::scroll_to("content_scroll", operation::AbsoluteOffset { x: 0.0, y })
 }
 
-pub fn handle_expand_all(app: &mut KglanceApp) -> Task<Message> {
-    let s = &mut app.state.json;
+pub fn handle_expand_all(host: &mut impl JsonHost) -> Task<Message> {
+    let s = &mut host.state_mut().json;
     let mut expanded =
         rustc_hash::FxHashSet::with_capacity_and_hasher(s.nodes.len() / 2, Default::default());
 
@@ -446,39 +462,41 @@ pub fn handle_expand_all(app: &mut KglanceApp) -> Task<Message> {
     Task::none()
 }
 
-pub fn handle_collapse_all(app: &mut KglanceApp) -> Task<Message> {
-    app.state.json.expanded.clear();
+pub fn handle_collapse_all(host: &mut impl JsonHost) -> Task<Message> {
+    host.state_mut().json.expanded.clear();
     Task::none()
 }
 
-pub fn handle_copy_path(app: &mut KglanceApp, index: usize) -> Task<Message> {
-    let path =
-        crate::features::json::view::components::build_json_path(&app.state.json.nodes, index);
-    let toast = app.show_toast("Copied JSON Path!");
+pub fn handle_copy_path(host: &mut impl JsonHost, index: usize) -> Task<Message> {
+    let path = crate::features::json::view::components::build_json_path(
+        &host.state_mut().json.nodes,
+        index,
+    );
+    let toast = host.show_toast("Copied JSON Path!");
     Task::batch(vec![
         crate::core::clipboard::copy_to_clipboard(path, None),
         toast,
     ])
 }
 
-pub fn handle_copy_value(app: &mut KglanceApp, index: usize) -> Task<Message> {
-    let val = app
-        .state
+pub fn handle_copy_value(host: &mut impl JsonHost, index: usize) -> Task<Message> {
+    let val = host
+        .state()
         .json
         .nodes
         .get(index)
         .map(|n| n.value_preview.clone())
         .unwrap_or_default();
-    let toast = app.show_toast("Copied value!");
+    let toast = host.show_toast("Copied value!");
     Task::batch(vec![
         crate::core::clipboard::copy_to_clipboard(val, None),
         toast,
     ])
 }
 
-pub fn handle_copy_key(app: &mut KglanceApp, index: usize) -> Task<Message> {
-    let key = app
-        .state
+pub fn handle_copy_key(host: &mut impl JsonHost, index: usize) -> Task<Message> {
+    let key = host
+        .state()
         .json
         .nodes
         .get(index)
@@ -487,50 +505,50 @@ pub fn handle_copy_key(app: &mut KglanceApp, index: usize) -> Task<Message> {
     if key.is_empty() {
         return Task::none();
     }
-    let toast = app.show_toast("Copied Key!");
+    let toast = host.show_toast("Copied Key!");
     Task::batch(vec![
         crate::core::clipboard::copy_to_clipboard(key, None),
         toast,
     ])
 }
 
-pub fn handle_copy_subtree(app: &mut KglanceApp, index: usize) -> Task<Message> {
+pub fn handle_copy_subtree(host: &mut impl JsonHost, index: usize) -> Task<Message> {
     let json_text = crate::features::json::parser::JsonParser::extract_subtree_json(
-        &app.state.json.nodes,
+        &host.state_mut().json.nodes,
         index,
     )
     .unwrap_or_default();
     if json_text.is_empty() {
         return Task::none();
     }
-    let toast = app.show_toast("Copied JSON subtree!");
+    let toast = host.show_toast("Copied JSON subtree!");
     Task::batch(vec![
         crate::core::clipboard::copy_to_clipboard(json_text, None),
         toast,
     ])
 }
 
-pub fn handle_node_clicked(app: &mut KglanceApp, index: usize) -> Task<Message> {
-    app.state.json.active_node = Some(index);
+pub fn handle_node_clicked(host: &mut impl JsonHost, index: usize) -> Task<Message> {
+    host.state_mut().json.active_node = Some(index);
     Task::none()
 }
 
-pub fn handle_breadcrumb_clicked(app: &mut KglanceApp, index: usize) -> Task<Message> {
-    app.state.json.active_node = Some(index);
-    if app
-        .state
+pub fn handle_breadcrumb_clicked(host: &mut impl JsonHost, index: usize) -> Task<Message> {
+    host.state_mut().json.active_node = Some(index);
+    if host
+        .state()
         .json
         .nodes
         .get(index)
         .is_some_and(|n| n.children_count > 0)
     {
-        app.state.json.expanded.insert(index);
+        host.state_mut().json.expanded.insert(index);
     }
     Task::none()
 }
 
-pub fn handle_toggle_format(app: &mut KglanceApp) -> Task<Message> {
-    let s = &mut app.state.json;
+pub fn handle_toggle_format(host: &mut impl JsonHost) -> Task<Message> {
+    let s = &mut host.state_mut().json;
     s.raw_pretty = !s.raw_pretty;
 
     let content = if s.raw_pretty {
@@ -545,20 +563,21 @@ pub fn handle_toggle_format(app: &mut KglanceApp) -> Task<Message> {
         s.minified_content.clone()
     };
 
-    let win_w = if app.state.current_window_size.width > 0.0 {
-        app.state.current_window_size.width
-    } else if app.state.window_width > 0.0 {
-        app.state.window_width
+    let state = host.state_mut();
+    let win_w = if state.current_window_size.width > 0.0 {
+        state.current_window_size.width
+    } else if state.window_width > 0.0 {
+        state.window_width
     } else {
         1024.0
     };
 
-    s.raw_text = crate::features::text::create_text_state(
+    state.json.raw_text = crate::features::text::create_text_state(
         content,
         "json",
-        app.state.font_size,
-        app.state.config.ui.word_wrap,
-        app.state.app_theme,
+        state.font_size,
+        state.config.ui.word_wrap,
+        state.app_theme,
         win_w,
     );
 
@@ -568,36 +587,36 @@ pub fn handle_toggle_format(app: &mut KglanceApp) -> Task<Message> {
 pub const FONT_MIN: f32 = 8.0;
 pub const FONT_MAX: f32 = 48.0;
 
-pub fn zoom_json_font(app: &mut KglanceApp, direction: f32) -> Option<Task<Message>> {
-    let target = app.state.font_size + direction;
-    rescale_json_font(app, target)
+pub fn zoom_json_font(host: &mut impl JsonHost, direction: f32) -> Option<Task<Message>> {
+    let target = host.state_mut().font_size + direction;
+    rescale_json_font(host, target)
 }
 
-pub fn rescale_json_font(app: &mut KglanceApp, new_size: f32) -> Option<Task<Message>> {
-    let old_size = app.state.font_size;
+pub fn rescale_json_font(host: &mut impl JsonHost, new_size: f32) -> Option<Task<Message>> {
+    let old_size = host.state_mut().font_size;
     let new_size = new_size.clamp(FONT_MIN, FONT_MAX);
     if (new_size - old_size).abs() < f32::EPSILON {
         return Some(Task::none());
     }
-    app.state.font_size = new_size;
+    host.state_mut().font_size = new_size;
 
-    app.commit_config_change("json view updated");
+    host.commit_config_change("json view updated");
 
-    app.state
+    host.state_mut()
         .toasts
         .retain(|t| !t.message.starts_with("Font Size:"));
-    let toast = app.show_toast(format!("Font Size: {:.0}px", new_size));
+    let toast = host.show_toast(format!("Font Size: {:.0}px", new_size));
 
-    let scroll_task = if app.state.config.ui.json_tree_view {
+    let scroll_task = if host.state_mut().config.ui.json_tree_view {
         let old_row_h = crate::features::json::view::tree::json_row_height(old_size);
         let new_row_h = crate::features::json::view::tree::json_row_height(new_size);
         let node_index = if old_row_h > 0.0 {
-            (app.state.json.scroll_y / old_row_h).max(0.0)
+            (host.state_mut().json.scroll_y / old_row_h).max(0.0)
         } else {
             0.0
         };
         let new_scroll_y = (node_index * new_row_h).max(0.0);
-        app.state.json.scroll_y = new_scroll_y;
+        host.state_mut().json.scroll_y = new_scroll_y;
         iced::widget::operation::scroll_to(
             "content_scroll",
             iced::widget::operation::AbsoluteOffset {
@@ -606,18 +625,18 @@ pub fn rescale_json_font(app: &mut KglanceApp, new_size: f32) -> Option<Task<Mes
             },
         )
     } else {
-        let win_w = app.state.current_window_size.width;
-        let theme = app.state.app_theme;
-        let word_wrap = app.state.config.ui.word_wrap;
+        let win_w = host.state_mut().current_window_size.width;
+        let theme = host.state_mut().app_theme;
+        let word_wrap = host.state_mut().config.ui.word_wrap;
         let new_scroll_y = crate::features::text::rescale_text_geometry(
-            &mut app.state.json.raw_text,
+            &mut host.state_mut().json.raw_text,
             old_size,
             new_size,
             word_wrap,
             win_w,
             theme,
         );
-        app.state.json.scroll_y = new_scroll_y;
+        host.state_mut().json.scroll_y = new_scroll_y;
         iced::widget::operation::scroll_to(
             "json_raw_scroll",
             iced::widget::operation::AbsoluteOffset {

@@ -1,4 +1,14 @@
-use crate::app::KglanceApp;
+use crate::core::PreviewData;
+
+pub trait SheetHost {
+    fn state(&self) -> &KglanceState;
+    fn state_mut(&mut self) -> &mut KglanceState;
+    fn current_content(&self) -> Option<&PreviewData>;
+    fn ctrl_held(&self) -> bool;
+    fn shift_held(&self) -> bool;
+    fn commit_config_change(&mut self, context: &str);
+    fn show_toast(&mut self, message: impl Into<String>) -> Task<Message>;
+}
 use crate::app::messages::Message;
 use crate::core::types::KglanceState;
 use crate::features::sheet::parser::try_parse_date_or_datetime;
@@ -311,44 +321,45 @@ fn sort_display_indices(
     indices.extend(empty_indices);
 }
 
-pub fn handle_sheet_tab_clicked(app: &mut KglanceApp, index: usize) -> Task<Message> {
-    if index < app.state.spreadsheet.sheets.len() {
-        app.state.spreadsheet.active_sheet = index;
-        app.state.spreadsheet.sort_col = None;
-        app.state.spreadsheet.sort_ascending = None;
-        app.state.spreadsheet.selection = None;
-        app.state.spreadsheet.active_cell = None;
-        app.state.spreadsheet.scroll_x = 0.0;
-        app.state.spreadsheet.scroll_y = 0.0;
-        app.state.spreadsheet.smooth_scroll.stop(0.0);
-        app.state.spreadsheet.scroll_controller.stop(0.0);
-        app.state.spreadsheet.smooth_scroll_x.stop(0.0);
-        app.state.spreadsheet.scroll_controller_x.stop(0.0);
+pub fn handle_sheet_tab_clicked(host: &mut impl SheetHost, index: usize) -> Task<Message> {
+    if index < host.state_mut().spreadsheet.sheets.len() {
+        host.state_mut().spreadsheet.active_sheet = index;
+        host.state_mut().spreadsheet.sort_col = None;
+        host.state_mut().spreadsheet.sort_ascending = None;
+        host.state_mut().spreadsheet.selection = None;
+        host.state_mut().spreadsheet.active_cell = None;
+        host.state_mut().spreadsheet.scroll_x = 0.0;
+        host.state_mut().spreadsheet.scroll_y = 0.0;
+        host.state_mut().spreadsheet.smooth_scroll.stop(0.0);
+        host.state_mut().spreadsheet.scroll_controller.stop(0.0);
+        host.state_mut().spreadsheet.smooth_scroll_x.stop(0.0);
+        host.state_mut().spreadsheet.scroll_controller_x.stop(0.0);
 
-        if let Some(sheet) = app.state.spreadsheet.sheets.get(index) {
-            let font_size = app.state.font_size;
+        let state = host.state_mut();
+        let font_size = state.font_size;
+        if let Some(sheet) = state.spreadsheet.sheets.get(index) {
             let indices =
-                recompute_display_indices(sheet, &app.state.spreadsheet.search_query, None, None);
+                recompute_display_indices(sheet, &state.spreadsheet.search_query, None, None);
             let (row_heights, prefix_heights, total_h) =
                 compute_height_structures(sheet, &indices, font_size);
             let prefix_widths = compute_prefix_widths(&sheet.columns, font_size);
-            app.state.spreadsheet.display_indices = indices;
-            app.state.spreadsheet.row_heights = row_heights;
-            app.state.spreadsheet.prefix_heights = prefix_heights;
-            app.state.spreadsheet.prefix_widths = prefix_widths;
-            app.state.spreadsheet.total_content_height =
+            let total_w = compute_total_content_width(sheet, font_size);
+            state.spreadsheet.display_indices = indices;
+            state.spreadsheet.row_heights = row_heights;
+            state.spreadsheet.prefix_heights = prefix_heights;
+            state.spreadsheet.prefix_widths = prefix_widths;
+            state.spreadsheet.total_content_height =
                 total_h + header_height(font_size) + ROWS_LIST_SPACING;
-            app.state.spreadsheet.total_content_width =
-                compute_total_content_width(sheet, font_size);
+            state.spreadsheet.total_content_width = total_w;
         }
     }
     Task::none()
 }
 
-pub fn handle_cell_pressed(app: &mut KglanceApp, row: usize, col: usize) -> Task<Message> {
+pub fn handle_cell_pressed(host: &mut impl SheetHost, row: usize, col: usize) -> Task<Message> {
     let target = crate::features::sheet::CellCoord { row, col };
-    let is_shift = app.shift_held;
-    let sheet_state = &mut app.state.spreadsheet;
+    let is_shift = host.shift_held();
+    let sheet_state = &mut host.state_mut().spreadsheet;
     sheet_state.is_dragging = true;
     sheet_state.is_dragging_row_headers = false;
 
@@ -367,8 +378,8 @@ pub fn handle_cell_pressed(app: &mut KglanceApp, row: usize, col: usize) -> Task
     Task::none()
 }
 
-pub fn handle_cell_entered(app: &mut KglanceApp, row: usize, col: usize) -> Task<Message> {
-    let sheet_state = &mut app.state.spreadsheet;
+pub fn handle_cell_entered(host: &mut impl SheetHost, row: usize, col: usize) -> Task<Message> {
+    let sheet_state = &mut host.state_mut().spreadsheet;
     if sheet_state.is_dragging
         && let Some(ref mut selection) = sheet_state.selection
     {
@@ -377,8 +388,8 @@ pub fn handle_cell_entered(app: &mut KglanceApp, row: usize, col: usize) -> Task
     Task::none()
 }
 
-pub fn handle_cell_released(app: &mut KglanceApp) -> Task<Message> {
-    let sheet_state = &mut app.state.spreadsheet;
+pub fn handle_cell_released(host: &mut impl SheetHost) -> Task<Message> {
+    let sheet_state = &mut host.state_mut().spreadsheet;
     sheet_state.is_dragging = false;
     sheet_state.is_dragging_row_headers = false;
     sheet_state.auto_scroll_delta_y = None;
@@ -386,8 +397,8 @@ pub fn handle_cell_released(app: &mut KglanceApp) -> Task<Message> {
     Task::none()
 }
 
-pub fn handle_select_all_cells(app: &mut KglanceApp) -> Task<Message> {
-    let sheet_state = &mut app.state.spreadsheet;
+pub fn handle_select_all_cells(host: &mut impl SheetHost) -> Task<Message> {
+    let sheet_state = &mut host.state_mut().spreadsheet;
     let total_rows = sheet_state.display_indices.len();
     let col_count = sheet_state
         .sheets
@@ -409,9 +420,9 @@ pub fn handle_select_all_cells(app: &mut KglanceApp) -> Task<Message> {
     Task::none()
 }
 
-pub fn handle_row_header_pressed(app: &mut KglanceApp, row: usize) -> Task<Message> {
-    let is_shift = app.shift_held;
-    let sheet_state = &mut app.state.spreadsheet;
+pub fn handle_row_header_pressed(host: &mut impl SheetHost, row: usize) -> Task<Message> {
+    let is_shift = host.shift_held();
+    let sheet_state = &mut host.state_mut().spreadsheet;
     let col_count = sheet_state
         .sheets
         .get(sheet_state.active_sheet)
@@ -446,8 +457,8 @@ pub fn handle_row_header_pressed(app: &mut KglanceApp, row: usize) -> Task<Messa
     Task::none()
 }
 
-pub fn handle_row_header_entered(app: &mut KglanceApp, row: usize) -> Task<Message> {
-    let sheet_state = &mut app.state.spreadsheet;
+pub fn handle_row_header_entered(host: &mut impl SheetHost, row: usize) -> Task<Message> {
+    let sheet_state = &mut host.state_mut().spreadsheet;
     if sheet_state.is_dragging_row_headers {
         let col_count = sheet_state
             .sheets
@@ -463,15 +474,15 @@ pub fn handle_row_header_entered(app: &mut KglanceApp, row: usize) -> Task<Messa
     Task::none()
 }
 
-pub fn handle_copy_selection(app: &mut KglanceApp) -> Task<Message> {
-    if let Some(text) = app
-        .state
+pub fn handle_copy_selection(host: &mut impl SheetHost) -> Task<Message> {
+    if let Some(text) = host
+        .state_mut()
         .spreadsheet
         .selected_text()
         .filter(|t| !t.is_empty())
     {
-        let html = app.state.spreadsheet.selected_html();
-        let toast = app.show_toast("Copied selected!");
+        let html = host.state_mut().spreadsheet.selected_html();
+        let toast = host.show_toast("Copied selected!");
         return Task::batch(vec![
             crate::core::clipboard::copy_to_clipboard(text, html),
             toast,
@@ -480,9 +491,9 @@ pub fn handle_copy_selection(app: &mut KglanceApp) -> Task<Message> {
     Task::none()
 }
 
-pub fn handle_column_header_pressed(app: &mut KglanceApp, col: usize) -> Task<Message> {
-    let is_shift = app.shift_held;
-    let sheet_state = &mut app.state.spreadsheet;
+pub fn handle_column_header_pressed(host: &mut impl SheetHost, col: usize) -> Task<Message> {
+    let is_shift = host.shift_held();
+    let sheet_state = &mut host.state_mut().spreadsheet;
     let total_rows = sheet_state.display_indices.len();
     if total_rows > 0 {
         let max_row = total_rows.saturating_sub(1);
@@ -514,8 +525,8 @@ pub fn handle_column_header_pressed(app: &mut KglanceApp, col: usize) -> Task<Me
     Task::none()
 }
 
-pub fn handle_column_header_entered(app: &mut KglanceApp, col: usize) -> Task<Message> {
-    let sheet_state = &mut app.state.spreadsheet;
+pub fn handle_column_header_entered(host: &mut impl SheetHost, col: usize) -> Task<Message> {
+    let sheet_state = &mut host.state_mut().spreadsheet;
     if sheet_state.is_dragging {
         let total_rows = sheet_state.display_indices.len();
         if total_rows > 0 {
@@ -529,27 +540,27 @@ pub fn handle_column_header_entered(app: &mut KglanceApp, col: usize) -> Task<Me
 }
 
 pub fn handle_column_resize_started(
-    app: &mut KglanceApp,
+    host: &mut impl SheetHost,
     col: usize,
     cursor_x: f32,
 ) -> Task<Message> {
+    let state = host.state_mut();
+    let font_size = state.font_size;
     crate::features::sheet::resize::start_column_resize(
-        &mut app.state.spreadsheet,
+        &mut state.spreadsheet,
         col,
         cursor_x,
-        app.state.font_size,
+        font_size,
     );
     Task::none()
 }
 
-pub fn handle_column_auto_fit(app: &mut KglanceApp, col: usize) -> Task<Message> {
-    if crate::features::sheet::resize::auto_fit_column(
-        &mut app.state.spreadsheet,
-        col,
-        app.state.font_size,
-    ) {
-        let scroll_x = app.state.spreadsheet.scroll_x;
-        let scroll_y = app.state.spreadsheet.scroll_y;
+pub fn handle_column_auto_fit(host: &mut impl SheetHost, col: usize) -> Task<Message> {
+    let state = host.state_mut();
+    let font_size = state.font_size;
+    if crate::features::sheet::resize::auto_fit_column(&mut state.spreadsheet, col, font_size) {
+        let scroll_x = host.state_mut().spreadsheet.scroll_x;
+        let scroll_y = host.state_mut().spreadsheet.scroll_y;
         iced::widget::operation::scroll_to(
             CONTENT_SCROLL_ID,
             iced::widget::operation::AbsoluteOffset {
@@ -562,32 +573,32 @@ pub fn handle_column_auto_fit(app: &mut KglanceApp, col: usize) -> Task<Message>
     }
 }
 
-pub fn handle_next_sheet_tab(app: &mut KglanceApp) -> Task<Message> {
-    let total = app.state.spreadsheet.sheets.len();
+pub fn handle_next_sheet_tab(host: &mut impl SheetHost) -> Task<Message> {
+    let total = host.state_mut().spreadsheet.sheets.len();
     if total > 1 {
-        let next = (app.state.spreadsheet.active_sheet + 1) % total;
-        handle_sheet_tab_clicked(app, next)
+        let next = (host.state_mut().spreadsheet.active_sheet + 1) % total;
+        handle_sheet_tab_clicked(host, next)
     } else {
         Task::none()
     }
 }
 
-pub fn handle_prev_sheet_tab(app: &mut KglanceApp) -> Task<Message> {
-    let total = app.state.spreadsheet.sheets.len();
+pub fn handle_prev_sheet_tab(host: &mut impl SheetHost) -> Task<Message> {
+    let total = host.state_mut().spreadsheet.sheets.len();
     if total > 1 {
-        let prev = if app.state.spreadsheet.active_sheet == 0 {
+        let prev = if host.state_mut().spreadsheet.active_sheet == 0 {
             total - 1
         } else {
-            app.state.spreadsheet.active_sheet - 1
+            host.state_mut().spreadsheet.active_sheet - 1
         };
-        handle_sheet_tab_clicked(app, prev)
+        handle_sheet_tab_clicked(host, prev)
     } else {
         Task::none()
     }
 }
 
-pub fn handle_column_clicked(app: &mut KglanceApp, col: usize) -> Task<Message> {
-    let sort = &mut app.state.spreadsheet;
+pub fn handle_column_clicked(host: &mut impl SheetHost, col: usize) -> Task<Message> {
+    let sort = &mut host.state_mut().spreadsheet;
     if sort.sort_col == Some(col) {
         sort.sort_ascending = match sort.sort_ascending {
             None => Some(true),
@@ -603,11 +614,12 @@ pub fn handle_column_clicked(app: &mut KglanceApp, col: usize) -> Task<Message> 
     }
 
     let active_idx = sort.active_sheet;
+    let font_size = host.state().font_size;
+    let sort = &mut host.state_mut().spreadsheet;
     let query = sort.search_query.clone();
     let sort_col = sort.sort_col;
     let sort_ascending = sort.sort_ascending;
 
-    let font_size = app.state.font_size;
     if let Some(sheet) = sort.sheets.get(active_idx) {
         let indices = recompute_display_indices(sheet, &query, sort_col, sort_ascending);
         let (row_heights, prefix_heights, total_h) =
@@ -622,9 +634,9 @@ pub fn handle_column_clicked(app: &mut KglanceApp, col: usize) -> Task<Message> 
     Task::none()
 }
 
-pub fn handle_search_query_changed(app: &mut KglanceApp, query: String) -> Task<Message> {
-    let font_size = app.state.font_size;
-    let sort = &mut app.state.spreadsheet;
+pub fn handle_search_query_changed(host: &mut impl SheetHost, query: String) -> Task<Message> {
+    let font_size = host.state_mut().font_size;
+    let sort = &mut host.state_mut().spreadsheet;
     sort.search_query = query.clone();
     sort.scroll_y = 0.0;
     sort.smooth_scroll.stop(0.0);
@@ -690,8 +702,8 @@ pub fn handle_search_query_changed(app: &mut KglanceApp, query: String) -> Task<
     Task::none()
 }
 
-pub fn handle_search_next(app: &mut KglanceApp) -> Task<Message> {
-    let sort = &mut app.state.spreadsheet;
+pub fn handle_search_next(host: &mut impl SheetHost) -> Task<Message> {
+    let sort = &mut host.state_mut().spreadsheet;
     if sort.search_matches.is_empty() {
         return Task::none();
     }
@@ -711,8 +723,8 @@ pub fn handle_search_next(app: &mut KglanceApp) -> Task<Message> {
     }
 }
 
-pub fn handle_search_prev(app: &mut KglanceApp) -> Task<Message> {
-    let sort = &mut app.state.spreadsheet;
+pub fn handle_search_prev(host: &mut impl SheetHost) -> Task<Message> {
+    let sort = &mut host.state_mut().spreadsheet;
     if sort.search_matches.is_empty() {
         return Task::none();
     }
@@ -736,9 +748,9 @@ pub fn handle_search_prev(app: &mut KglanceApp) -> Task<Message> {
     }
 }
 
-pub fn handle_search_closed(app: &mut KglanceApp) -> Task<Message> {
-    let font_size = app.state.font_size;
-    let sort = &mut app.state.spreadsheet;
+pub fn handle_search_closed(host: &mut impl SheetHost) -> Task<Message> {
+    let font_size = host.state_mut().font_size;
+    let sort = &mut host.state_mut().spreadsheet;
     sort.search_visible = false;
     sort.search_query.clear();
     sort.search_info.clear();
@@ -767,10 +779,10 @@ pub fn handle_search_closed(app: &mut KglanceApp) -> Task<Message> {
 }
 
 pub fn handle_spreadsheet_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl SheetHost,
     viewport: iced::widget::scrollable::Viewport,
 ) -> Task<Message> {
-    if app.ctrl_held {
+    if host.ctrl_held() {
         return Task::none();
     }
     let x = viewport.absolute_offset().x;
@@ -780,7 +792,7 @@ pub fn handle_spreadsheet_scrolled(
     let total_w = viewport.content_bounds().width;
     let total_h = viewport.content_bounds().height;
 
-    let state = &mut app.state.spreadsheet;
+    let state = &mut host.state_mut().spreadsheet;
     let delta_vh = (state.viewport_height - vh).abs();
     if vw > 0.0 {
         state.viewport_width = vw;
@@ -839,13 +851,14 @@ pub fn handle_spreadsheet_scrolled(
 }
 
 pub fn handle_wheel_scrolled(
-    app: &mut KglanceApp,
+    host: &mut impl SheetHost,
     delta: iced::mouse::ScrollDelta,
 ) -> Task<Message> {
-    if app.ctrl_held {
+    if host.ctrl_held() {
         return Task::none();
     }
-    let state = &mut app.state.spreadsheet;
+    let shift_held = host.shift_held();
+    let state = &mut host.state_mut().spreadsheet;
     if state.viewport_height <= 0.0 {
         return Task::none();
     }
@@ -864,11 +877,13 @@ pub fn handle_wheel_scrolled(
 
     match delta {
         iced::mouse::ScrollDelta::Lines { x, y } => {
+            let shift_held = host.shift_held();
+            let state = &mut host.state_mut().spreadsheet;
             let prev_y = state.scroll_y;
             let prev_x = state.scroll_x;
             state.scroll_controller.stop(prev_y);
             state.scroll_controller_x.stop(prev_x);
-            if app.shift_held {
+            if shift_held {
                 // Shift + Wheel vertical scroll -> Redirect to horizontal scroll
                 let delta_h = if y.abs() > f32::EPSILON { y } else { x };
                 if delta_h.abs() > f32::EPSILON {
@@ -902,7 +917,7 @@ pub fn handle_wheel_scrolled(
         }
         iced::mouse::ScrollDelta::Pixels { x, y } => {
             let now = std::time::Instant::now();
-            let (dx, dy) = if app.shift_held && x.abs() <= f32::EPSILON && y.abs() > f32::EPSILON {
+            let (dx, dy) = if shift_held && x.abs() <= f32::EPSILON && y.abs() > f32::EPSILON {
                 // Shift + vertical pixel scroll -> redirect to horizontal
                 (y, 0.0)
             } else {
@@ -958,8 +973,11 @@ pub fn handle_wheel_scrolled(
     }
 }
 
-pub fn handle_smooth_scroll_tick(app: &mut KglanceApp, now: std::time::Instant) -> Task<Message> {
-    let state = &mut app.state.spreadsheet;
+pub fn handle_smooth_scroll_tick(
+    host: &mut impl SheetHost,
+    now: std::time::Instant,
+) -> Task<Message> {
+    let state = &mut host.state_mut().spreadsheet;
     let extent_y = crate::core::scroll::ViewportExtent {
         content_height: state.total_content_height,
         viewport_height: state.viewport_height,
@@ -1010,8 +1028,8 @@ pub fn handle_smooth_scroll_tick(app: &mut KglanceApp, now: std::time::Instant) 
     }
 }
 
-pub fn handle_auto_scroll_tick(app: &mut KglanceApp) -> Task<Message> {
-    let state = &mut app.state.spreadsheet;
+pub fn handle_auto_scroll_tick(host: &mut impl SheetHost) -> Task<Message> {
+    let state = &mut host.state_mut().spreadsheet;
     if !state.is_dragging && !state.is_dragging_row_headers {
         state.auto_scroll_delta_y = None;
         state.auto_scroll_delta_x = None;
