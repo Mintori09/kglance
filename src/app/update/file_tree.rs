@@ -321,7 +321,7 @@ mod tests {
             &mut app,
             FileTreeMsg::FolderLoaded {
                 path: sub_dir,
-                children: loaded,
+                children: kglance_core::OpaquePayload::new(loaded),
             },
         );
         assert_eq!(

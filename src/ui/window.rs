@@ -124,7 +124,7 @@ fn toasts<'a>(state: &'a KglanceState) -> Element<'a, Message> {
                 },
             );
 
-            container(column![top_row, progress_bar])
+            container(column![top_row, progress_bar].width(Length::Shrink))
                 .style(|theme: &iced::Theme| {
                     use iced::widget::container;
                     let p = AppTheme::from(theme).palette().base;

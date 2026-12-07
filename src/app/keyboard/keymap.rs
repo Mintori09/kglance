@@ -9,20 +9,11 @@ pub struct ModifierSet {
     pub shift: bool,
 }
 
+#[cfg(test)]
 impl ModifierSet {
-    pub const NONE: Self = Self {
-        ctrl: false,
-        alt: false,
-        shift: false,
-    };
     pub const CTRL: Self = Self {
         ctrl: true,
         alt: false,
-        shift: false,
-    };
-    pub const ALT: Self = Self {
-        ctrl: false,
-        alt: true,
         shift: false,
     };
     pub const SHIFT: Self = Self {
@@ -34,6 +25,14 @@ impl ModifierSet {
         ctrl: true,
         alt: false,
         shift: true,
+    };
+}
+
+impl ModifierSet {
+    pub const NONE: Self = Self {
+        ctrl: false,
+        alt: false,
+        shift: false,
     };
 
     /// Builds a normalized `ModifierSet` from Iced `Modifiers`.
@@ -80,6 +79,7 @@ pub struct KeyChord {
     pub modifiers: ModifierSet,
 }
 
+#[cfg(test)]
 impl KeyChord {
     pub const fn new(key: KeyPattern, modifiers: ModifierSet) -> Self {
         Self { key, modifiers }
@@ -97,14 +97,12 @@ impl KeyChord {
         Self::new(key, ModifierSet::SHIFT)
     }
 
-    pub const fn alt(key: KeyPattern) -> Self {
-        Self::new(key, ModifierSet::ALT)
-    }
-
     pub const fn ctrl_shift(key: KeyPattern) -> Self {
         Self::new(key, ModifierSet::CTRL_SHIFT)
     }
+}
 
+impl KeyChord {
     /// Creates a `KeyChord` from an Iced `Key` and `Modifiers`.
     /// Preserves `shift` if `Key::Character` is an ASCII uppercase letter.
     pub fn from_iced(key: &Key, modifiers: iced::keyboard::Modifiers) -> Option<Self> {
@@ -166,13 +164,6 @@ impl HoldState {
         ) {
             self.space = false;
         }
-    }
-
-    /// Syncs modifier hold flags from `ModifiersChanged`.
-    pub fn on_modifiers_changed(&mut self, modifiers: iced::keyboard::Modifiers) {
-        self.ctrl = modifiers.control() || modifiers.command();
-        self.shift = modifiers.shift();
-        self.alt = modifiers.alt();
     }
 }
 
