@@ -353,6 +353,50 @@ pub fn intrinsic_block_height(
                 lc::HTML_FONT_SIZE * 1.5 + pad_v
             }
         }
+        Block::StyledHtml { text, style } => {
+            if style.display == crate::features::common::parser::css::Display::None
+                || style.is_hidden
+            {
+                return 0.0;
+            }
+            let styled_font_size = style
+                .font_scale
+                .map(|s| (font_size * s).max(8.0))
+                .unwrap_or(font_size);
+            let default_v = lc::PARAGRAPH_PADDING_V as f32;
+            let margin_top = style.margin.top.unwrap_or(0.0).max(0.0);
+            let margin_bottom = style.margin.bottom.unwrap_or(0.0).max(0.0);
+            let margin_left = style.margin.left.unwrap_or(0.0).max(0.0);
+            let margin_right = style.margin.right.unwrap_or(0.0).max(0.0);
+            let pad_top = style.padding.top.unwrap_or(default_v);
+            let pad_bottom = style.padding.bottom.unwrap_or(default_v);
+            let pad_left = style.padding.left.unwrap_or(0.0);
+            let pad_right = style.padding.right.unwrap_or(0.0);
+            let border_w = style.border.width.unwrap_or(0.0);
+
+            let available_w = (effective_width
+                - margin_left
+                - margin_right
+                - pad_left
+                - pad_right
+                - border_w * 2.0)
+                .max(100.0);
+            let mut visual_units = 0;
+            let mut explicit_newlines = 0;
+            count_str_metrics(text, &mut visual_units, &mut explicit_newlines, false);
+            let explicit_lines = explicit_newlines + 1;
+            let chars_per_line = (available_w / (styled_font_size * 0.50)).max(15.0) as usize;
+            let wrapped_lines = (visual_units as f32 / chars_per_line as f32)
+                .ceil()
+                .max(1.0) as usize;
+            let num_lines = explicit_lines.max(wrapped_lines) as f32;
+            let line_h = style
+                .line_height
+                .map(|lh| (styled_font_size * lh).max(styled_font_size * 1.2))
+                .unwrap_or(styled_font_size * 1.55);
+
+            margin_top + margin_bottom + pad_top + pad_bottom + border_w * 2.0 + num_lines * line_h
+        }
         Block::Math(latex) => {
             let n = latex.lines().count().max(1) as f32;
             let pad_v = (lc::MATH_PADDING * 2) as f32;
@@ -446,7 +490,14 @@ pub fn block_margin(block: &Block, font_size: f32) -> f32 {
 /// Specifically caps the visual distance between an image and following caption/text
 /// paragraphs so the total gap does not exceed design limits.
 pub fn block_margin_with_next(block: &Block, next_block: Option<&Block>, font_size: f32) -> f32 {
-    if super::flatten::is_standalone_anchor_block(block) {
+    if super::flatten::is_standalone_anchor_block(block)
+        || matches!(
+            block,
+            Block::StyledHtml { style, .. }
+                if style.display == crate::features::common::parser::css::Display::None
+                    || style.is_hidden
+        )
+    {
         return 0.0;
     }
 
@@ -480,7 +531,7 @@ pub fn block_margin_with_next(block: &Block, next_block: Option<&Block>, font_si
         Block::Mermaid { .. } => lc::MARGIN_MERMAID,
         Block::List { .. } => lc::MARGIN_LIST,
         Block::Paragraph(_) => lc::MARGIN_PARAGRAPH,
-        Block::Html(_) => lc::MARGIN_HTML,
+        Block::Html(_) | Block::StyledHtml { .. } => lc::MARGIN_HTML,
         Block::Math(_) => lc::MARGIN_MATH,
     };
     scale_size(base, font_size)
@@ -754,5 +805,60 @@ mod tests {
         let h = estimated_block_height(&block, 14.0, 0, &image_sizes, 800.0);
         // slot_max_w = 600 * 0.49 = 294; b.png (800x600) scaled to 294 -> 220.5 + padding (16) + margin (8) = 244.5
         assert_eq!(h, 244.5);
+    }
+
+    #[test]
+    fn test_styled_html_height_accounts_for_wrapping_padding_border_and_scale() {
+        use crate::features::common::parser::css::{
+            BorderStyle, BoxSpacing, ComputedStyle, Display,
+        };
+
+        let image_sizes = HashMap::new();
+        let long_text =
+            "Styled HTML block content that wraps across multiple lines in narrow viewports. "
+                .repeat(4);
+        let styled = Block::StyledHtml {
+            text: long_text.clone(),
+            style: Box::new(ComputedStyle {
+                font_scale: Some(1.5),
+                padding: BoxSpacing {
+                    top: Some(20.0),
+                    bottom: Some(20.0),
+                    left: Some(16.0),
+                    right: Some(16.0),
+                },
+                border: BorderStyle {
+                    width: Some(2.0),
+                    ..Default::default()
+                },
+                ..Default::default()
+            }),
+        };
+
+        let h_wide = estimated_block_height(&styled, 14.0, 0, &image_sizes, 1000.0);
+        let h_narrow = estimated_block_height(&styled, 14.0, 0, &image_sizes, 320.0);
+        assert!(
+            h_narrow > h_wide,
+            "narrow ({h_narrow}) should exceed wide ({h_wide})"
+        );
+
+        let plain_html = Block::Html(long_text);
+        let h_plain = estimated_block_height(&plain_html, 14.0, 0, &image_sizes, 1000.0);
+        assert!(
+            h_wide > h_plain,
+            "styled multiline ({h_wide}) should exceed single-line Html ({h_plain})"
+        );
+
+        let hidden = Block::StyledHtml {
+            text: "hidden".to_string(),
+            style: Box::new(ComputedStyle {
+                display: Display::None,
+                ..Default::default()
+            }),
+        };
+        assert_eq!(
+            estimated_block_height(&hidden, 14.0, 0, &image_sizes, 800.0),
+            0.0
+        );
     }
 }

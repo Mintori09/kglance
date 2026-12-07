@@ -2,7 +2,8 @@ use crate::app::Message;
 use crate::features::markdown::view::components::{
     render_alert, render_code_block, render_footnote_definition, render_frontmatter,
     render_heading, render_horizontal_rule, render_html, render_inline_flow, render_inline_image,
-    render_list, render_math_block, render_mermaid, render_paragraph, render_quote, render_table,
+    render_list, render_math_block, render_mermaid, render_paragraph, render_quote,
+    render_styled_html, render_table,
 };
 use crate::parsers::markdown::Block;
 use crate::ui::types::RenderContext;
@@ -66,6 +67,7 @@ pub(crate) fn render_block<'a>(
                 render_html(html, ctx)
             }
         }
+        Block::StyledHtml { text, style } => render_styled_html(text, style, ctx),
         Block::Math(latex) => render_math_block(latex, ctx),
     }
 }

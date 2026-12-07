@@ -335,6 +335,7 @@ fn block_starts_with_stacked_ruby(block: &Block, mode: RubyDisplayMode) -> bool 
         | Block::CodeBlock { .. }
         | Block::Table(_)
         | Block::Html(_)
+        | Block::StyledHtml { .. }
         | Block::HorizontalRule
         | Block::Alert { .. }
         | Block::Math(_)

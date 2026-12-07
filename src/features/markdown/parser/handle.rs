@@ -353,6 +353,68 @@ impl<'a> EventStream<'a> {
             self.center_div_depth = self.center_div_depth.saturating_sub(close_divs - open_divs);
         }
 
+        let has_rich_sub_elements = [
+            "<img", "<table", "<a ", "<h1", "<h2", "<h3", "<h4", "<h5", "<h6", "<ul", "<ol",
+            "<pre", "<code",
+        ]
+        .iter()
+        .any(|pat| lower.contains(pat));
+
+        if !has_rich_sub_elements
+            && let Some(inline_css) = super::html::extract_html_attribute(open_tag_slice, "style")
+        {
+            use crate::features::common::parser::css::{
+                Display, ElementNode, ParsedStylesheet, TextAlign, TextTransform,
+                parse_inline_style, resolve_style,
+            };
+            let decls = parse_inline_style(&inline_css);
+            let mut computed = resolve_style(
+                &ParsedStylesheet::default(),
+                &ElementNode::default(),
+                None,
+                &decls,
+            );
+            if computed.align == TextAlign::Left && is_centered {
+                computed.align = TextAlign::Center;
+            } else if computed.align == TextAlign::Left
+                && let Some(align_attr) =
+                    super::html::extract_html_attribute(open_tag_slice, "align")
+            {
+                computed.align = match align_attr.trim().to_ascii_lowercase().as_str() {
+                    "center" => TextAlign::Center,
+                    "right" => TextAlign::Right,
+                    "justify" => TextAlign::Justify,
+                    _ => TextAlign::Left,
+                };
+            }
+            if computed.display == Display::None || computed.is_hidden {
+                return Vec::new();
+            }
+            let plain = strip_html_tags_plain(trimmed);
+            if plain.is_empty() {
+                return Vec::new();
+            }
+            let text = match computed.text_transform {
+                TextTransform::None => plain,
+                TextTransform::Uppercase => plain.to_uppercase(),
+                TextTransform::Lowercase => plain.to_lowercase(),
+                TextTransform::Capitalize => plain
+                    .split_inclusive(char::is_whitespace)
+                    .map(|word| {
+                        let mut chars = word.chars();
+                        match chars.next() {
+                            Some(first) => format!("{}{}", first.to_uppercase(), chars.as_str()),
+                            None => String::new(),
+                        }
+                    })
+                    .collect(),
+            };
+            return vec![Block::StyledHtml {
+                text,
+                style: Box::new(computed),
+            }];
+        }
+
         let md = convert_html_to_markdown(raw);
         let md_trimmed = md.trim();
         if md_trimmed.is_empty() {
@@ -864,6 +926,54 @@ fn center_blocks(blocks: Vec<Block>) -> Vec<Block> {
             other => other,
         })
         .collect()
+}
+
+fn strip_html_tags_plain(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut chars = input.char_indices().peekable();
+    while let Some((idx, ch)) = chars.next() {
+        if ch == '<' {
+            let start = idx;
+            let mut end = None;
+            for (j, c2) in chars.by_ref() {
+                if c2 == '>' {
+                    end = Some(j);
+                    break;
+                }
+            }
+            if let Some(end_idx) = end {
+                let tag = input[start + 1..end_idx].trim().to_ascii_lowercase();
+                let is_break_tag = tag == "br"
+                    || tag.starts_with("br ")
+                    || tag.starts_with("br/")
+                    || matches!(
+                        tag.as_str(),
+                        "/p" | "/div"
+                            | "/li"
+                            | "/blockquote"
+                            | "/tr"
+                            | "/h1"
+                            | "/h2"
+                            | "/h3"
+                            | "/h4"
+                            | "/h5"
+                            | "/h6"
+                    );
+                if is_break_tag && !out.is_empty() && !out.ends_with('\n') {
+                    out.push('\n');
+                }
+            }
+        } else {
+            out.push(ch);
+        }
+    }
+    let decoded = crate::features::common::parser::html::decode_html_entities(&out);
+    decoded
+        .lines()
+        .map(str::trim)
+        .filter(|line| !line.is_empty())
+        .collect::<Vec<_>>()
+        .join("\n")
 }
 
 pub fn parse_markdown(content: &str, parent: &Path) -> (Vec<Block>, Vec<ImageRef>) {

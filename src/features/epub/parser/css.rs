@@ -900,16 +900,54 @@ fn parse_alpha_component(s: &str) -> Option<u8> {
     }
 }
 
-/// Parses inline style string e.g. `text-align: center; font-weight: bold;`
-pub fn parse_inline_style(style_str: &str) -> BlockStyle {
-    let mut style = BlockStyle::default();
-    for decl in style_str.split(';') {
-        let decl = decl.trim();
-        if let Some((prop, val)) = decl.split_once(':') {
-            apply_declaration(prop, val, &mut style);
+impl From<crate::features::common::parser::css::ComputedStyle> for BlockStyle {
+    fn from(s: crate::features::common::parser::css::ComputedStyle) -> Self {
+        use crate::features::common::parser::css::{
+            Display as CommonDisplay, TextAlign as CommonAlign,
+            VerticalAlign as CommonVerticalAlign,
+        };
+        Self {
+            align: match s.align {
+                CommonAlign::Left => TextAlign::Left,
+                CommonAlign::Center => TextAlign::Center,
+                CommonAlign::Right => TextAlign::Right,
+                CommonAlign::Justify => TextAlign::Justify,
+            },
+            text_indent: s.text_indent,
+            is_bold: s.is_bold,
+            is_italic: s.is_italic,
+            is_uppercase: s.is_uppercase(),
+            is_underline: s.is_underline,
+            is_strikethrough: s.is_strikethrough,
+            is_hidden: s.is_hidden || s.display == CommonDisplay::None,
+            list_style_type_none: s.list_style_type_none,
+            font_scale: s.font_scale,
+            line_height: s.line_height,
+            font_family: s.font_family,
+            vertical_align: s.vertical_align.map(|va| match va {
+                CommonVerticalAlign::Super => VerticalAlign::Super,
+                CommonVerticalAlign::Sub => VerticalAlign::Sub,
+            }),
+            margin_top: s.margin.top,
+            margin_bottom: s.margin.bottom,
+            margin_left: s.margin.left,
+            margin_right: s.margin.right,
+            padding_top: s.padding.top,
+            padding_bottom: s.padding.bottom,
+            padding_left: s.padding.left,
+            padding_right: s.padding.right,
+            color: s.color,
+            background_color: s.background_color,
         }
     }
-    style
+}
+
+/// Parses inline style string e.g. `text-align: center; font-weight: bold;`
+pub fn parse_inline_style(style_str: &str) -> BlockStyle {
+    let decls = crate::features::common::parser::css::parse_inline_style(style_str);
+    let sheet = crate::features::common::parser::css::ParsedStylesheet::default();
+    let node = crate::features::common::parser::css::ElementNode::default();
+    crate::features::common::parser::css::resolve_style(&sheet, &node, None, &decls).into()
 }
 
 #[cfg(test)]

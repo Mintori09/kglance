@@ -2187,3 +2187,38 @@ fn readme_centered_div_preserves_all_four_shield_badges_as_images() {
         ]
     );
 }
+
+#[test]
+fn styled_html_container_only_opening_tag_does_not_emit_empty_block() {
+    let md = "<div style=\"border: 1px solid #ccc; padding: 12px;\">\n\n# Heading\n\n</div>";
+    let blocks = parse_to_blocks(md);
+    assert!(
+        !blocks
+            .iter()
+            .any(|b| matches!(b, Block::StyledHtml { text, .. } if text.is_empty())),
+        "empty styled HTML opening tag should not emit a phantom Block::StyledHtml"
+    );
+    assert!(
+        blocks
+            .iter()
+            .any(|b| matches!(b, Block::Heading { level: 1, .. })),
+        "markdown heading inside container should still be parsed"
+    );
+}
+
+#[test]
+fn styled_html_preserves_line_breaks_between_inner_tags() {
+    let md = "<div style=\"padding: 8px;\"><p>Alpha</p><p>Beta<br>Gamma</p></div>";
+    let blocks = parse_to_blocks(md);
+    assert_eq!(
+        blocks.len(),
+        1,
+        "single styled html block expected, got: {blocks:?}"
+    );
+    match &blocks[0] {
+        Block::StyledHtml { text, .. } => {
+            assert_eq!(text, "Alpha\nBeta\nGamma");
+        }
+        other => panic!("expected Block::StyledHtml, got {other:?}"),
+    }
+}

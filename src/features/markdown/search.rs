@@ -46,6 +46,15 @@ pub fn block_to_searchable_text(block: &Block) -> String {
             .filter(|s| !s.is_empty())
             .collect::<Vec<_>>()
             .join(" "),
+        Block::StyledHtml { text, style } => {
+            if style.display == crate::features::common::parser::css::Display::None
+                || style.is_hidden
+            {
+                String::new()
+            } else {
+                text.clone()
+            }
+        }
         _ => String::new(),
     }
 }
@@ -195,5 +204,29 @@ mod tests {
         let match_start = text.find("từ khóa").unwrap();
         let (snippet, _) = create_search_snippet(text, match_start, "từ khóa".len());
         assert!(snippet.contains("từ khóa"));
+    }
+
+    #[test]
+    fn test_search_includes_visible_styled_html_and_skips_hidden() {
+        use crate::features::common::parser::css::{ComputedStyle, Display};
+
+        let blocks = vec![
+            Block::StyledHtml {
+                text: "Visible CSS callout keyword".into(),
+                style: Box::new(ComputedStyle::default()),
+            },
+            Block::StyledHtml {
+                text: "Hidden CSS keyword".into(),
+                style: Box::new(ComputedStyle {
+                    display: Display::None,
+                    ..Default::default()
+                }),
+            },
+        ];
+
+        let results = search_blocks(&blocks, "keyword");
+        assert_eq!(results.len(), 1);
+        assert_eq!(results[0].block_index, 0);
+        assert!(results[0].snippet.contains("Visible CSS callout keyword"));
     }
 }

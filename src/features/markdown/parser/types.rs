@@ -126,6 +126,10 @@ pub enum Block {
     },
     HorizontalRule,
     Html(String),
+    StyledHtml {
+        text: String,
+        style: Box<crate::features::common::parser::css::ComputedStyle>,
+    },
     Math(String),
 }
 
@@ -200,6 +204,7 @@ pub fn collect_image_paths(block: &Block, out: &mut Vec<String>) {
         | Block::Mermaid { .. }
         | Block::HorizontalRule
         | Block::Html(_)
+        | Block::StyledHtml { .. }
         | Block::Math(_) => {}
     }
 }
@@ -246,7 +251,8 @@ pub fn collect_math_formulas(block: &Block, out: &mut Vec<String>) {
         | Block::Image { .. }
         | Block::InlineFlow { .. }
         | Block::HorizontalRule
-        | Block::Html(_) => {}
+        | Block::Html(_)
+        | Block::StyledHtml { .. } => {}
     }
 }
 

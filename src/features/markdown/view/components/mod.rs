@@ -25,7 +25,7 @@ pub(crate) use footnote::render_footnote_definition;
 pub(crate) use frontmatter::render_frontmatter;
 pub(crate) use heading::render_heading;
 pub(crate) use hr::render_horizontal_rule;
-pub(crate) use html::render_html;
+pub(crate) use html::{render_html, render_styled_html};
 pub(crate) use image::{render_inline_flow, render_inline_image};
 pub(crate) use inline::render_inlines_aligned;
 pub(crate) use list::render_list;

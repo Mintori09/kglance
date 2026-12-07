@@ -1479,6 +1479,23 @@ fn collect_indexed_plain_texts(
                 }
             }
         }
+        crate::parsers::markdown::Block::StyledHtml { text, style } => {
+            if style.display != crate::features::common::parser::css::Display::None
+                && !style.is_hidden
+            {
+                let blk = alloc_index(next_idx);
+                map.insert(
+                    blk,
+                    CopyLine {
+                        prefix: None,
+                        text: text.clone(),
+                        suffix: None,
+                        blank_before: false,
+                        table_separator: None,
+                    },
+                );
+            }
+        }
         crate::parsers::markdown::Block::Html(html) => {
             let trimmed = html.trim();
             if !crate::parsers::markdown::is_empty_anchor_html(trimmed)
