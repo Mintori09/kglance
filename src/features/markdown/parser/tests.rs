@@ -2117,3 +2117,73 @@ fn table_preprocess_skips_top_level_code_blocks_and_unclosed_eof_fences() {
     let blocks_unclosed = parse_to_blocks(md_unclosed);
     assert!(!blocks_unclosed.is_empty());
 }
+
+#[test]
+fn readme_centered_div_preserves_all_four_shield_badges_as_images() {
+    let md = r#"<div align="center">
+  <img src="data/kglance.svg" alt="Kglance logo" width="96" height="96" />
+  <h1>Kglance</h1>
+  <p><strong>Near-instant file previews for Linux &amp; KDE Plasma 6, built in Rust and Iced.</strong></p>
+
+  <p>
+    <a href="https://github.com/Mintori09/kglance/releases/latest">
+      <img src="https://img.shields.io/github/v/release/Mintori09/kglance?style=flat-square&color=blue" alt="Latest Release" />
+    </a>
+    <a href="https://github.com/Mintori09/kglance/actions/workflows/test-push.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/Mintori09/kglance/test-push.yml?branch=main&style=flat-square" alt="CI Status" />
+    </a>
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/license-AGPL--3.0--only-orange?style=flat-square" alt="License: AGPL-3.0-only" />
+    </a>
+    <img src="https://img.shields.io/badge/platform-Linux%20(Wayland%20%2F%20X11)-lightgrey?style=flat-square" alt="Platform: Linux" />
+  </p>
+</div>"#;
+
+    let blocks = parse_to_blocks(md);
+    let badge_flow = blocks.iter().find_map(|b| match b {
+        Block::InlineFlow {
+            items,
+            align_center,
+        } if items
+            .iter()
+            .any(|i| matches!(i, FlowItem::Image(img) if img.path.contains("img.shields.io"))) =>
+        {
+            Some((items, *align_center))
+        }
+        _ => None,
+    });
+
+    let (items, align_center) =
+        badge_flow.expect("expected InlineFlow containing shields.io badges");
+    assert!(align_center, "badge row should be centered");
+
+    let images: Vec<(&str, Option<&str>)> = items
+        .iter()
+        .filter_map(|item| match item {
+            FlowItem::Image(img) => Some((img.path.as_str(), img.link_url.as_deref())),
+            FlowItem::Text(_) => None,
+        })
+        .collect();
+
+    assert_eq!(
+        images,
+        vec![
+            (
+                "https://img.shields.io/github/v/release/Mintori09/kglance?style=flat-square&color=blue",
+                Some("https://github.com/Mintori09/kglance/releases/latest"),
+            ),
+            (
+                "https://img.shields.io/github/actions/workflow/status/Mintori09/kglance/test-push.yml?branch=main&style=flat-square",
+                Some("https://github.com/Mintori09/kglance/actions/workflows/test-push.yml"),
+            ),
+            (
+                "https://img.shields.io/badge/license-AGPL--3.0--only-orange?style=flat-square",
+                Some("LICENSE"),
+            ),
+            (
+                "https://img.shields.io/badge/platform-Linux%20(Wayland%20%2F%20X11)-lightgrey?style=flat-square",
+                None,
+            ),
+        ]
+    );
+}

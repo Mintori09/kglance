@@ -1249,11 +1249,16 @@ impl<'a> HtmlToMarkdownConverter<'a> {
 
         if !src.is_empty() {
             // Check if this is an inline callout badge (e.g. inside a <dt> or <pre> callout link)
-            let is_callout_context = self.in_pre
+            let is_strict_callout_context = self.in_pre
                 || self.in_dt
-                || !self.link_stack.is_empty()
                 || (width.is_some_and(|w| w <= 24) && height.is_some_and(|h| h <= 24));
-            if is_callout_context && let Some(symbol) = to_callout_symbol(&alt, &src) {
+            let is_callout_context = is_strict_callout_context || !self.link_stack.is_empty();
+            let fallback = if is_strict_callout_context {
+                CalloutFallback::AllowText
+            } else {
+                CalloutFallback::NumericOnly
+            };
+            if is_callout_context && let Some(symbol) = to_callout_symbol(&alt, &src, fallback) {
                 if self.in_pre {
                     self.pre_buffer.push(' ');
                     self.pre_buffer.push_str(&symbol);
@@ -2017,7 +2022,13 @@ fn is_footnote_label(s: &str) -> bool {
         .all(|c| c.is_alphanumeric() || c == '*' || c == '†' || c == '‡')
 }
 
-fn to_callout_symbol(alt: &str, src: &str) -> Option<String> {
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum CalloutFallback {
+    AllowText,
+    NumericOnly,
+}
+
+fn to_callout_symbol(alt: &str, src: &str, fallback: CalloutFallback) -> Option<String> {
     let trimmed_alt = alt.trim();
     if !trimmed_alt.is_empty()
         && let Ok(n) = trimmed_alt.parse::<u32>()
@@ -2043,7 +2054,7 @@ fn to_callout_symbol(alt: &str, src: &str) -> Option<String> {
         return Some(format_circled_number(n));
     }
 
-    if !trimmed_alt.is_empty() {
+    if fallback == CalloutFallback::AllowText && !trimmed_alt.is_empty() {
         Some(format!("({trimmed_alt})"))
     } else {
         None

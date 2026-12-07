@@ -35,6 +35,19 @@ pub(crate) fn split_inlines_by_display_math(inlines: Vec<Inline>) -> Vec<Block> 
     blocks
 }
 
+pub(crate) fn is_single_linked_image(inlines: &[Inline]) -> bool {
+    let mut img_count = 0usize;
+    for item in inlines {
+        match item {
+            Inline::Image { .. } => img_count += 1,
+            Inline::Text(t) if t.trim().is_empty() => {}
+            Inline::SoftBreak => {}
+            _ => return false,
+        }
+    }
+    img_count == 1
+}
+
 fn has_non_ws(inlines: &[Inline]) -> bool {
     inlines.iter().any(|i| match i {
         Inline::Text(t) => !t.trim().is_empty(),
@@ -104,16 +117,14 @@ pub(crate) fn split_inlines(inlines: Vec<Inline>) -> Vec<Block> {
                     height,
                 }));
             }
-            Inline::Link { mut text, url }
-                if text.len() == 1 && matches!(&text[0], Inline::Image { .. }) =>
-            {
+            Inline::Link { text, url } if is_single_linked_image(&text) => {
                 flush_text(&mut current, &mut flow_items);
                 if let Some(Inline::Image {
                     alt,
                     url: img_url,
                     width,
                     height,
-                }) = text.pop()
+                }) = text.into_iter().find(|i| matches!(i, Inline::Image { .. }))
                 {
                     flow_items.push(FlowItem::Image(ImageRowItem {
                         alt,

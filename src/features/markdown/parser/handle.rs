@@ -13,6 +13,7 @@ struct EventStream<'a> {
     parent: Option<&'a Path>,
     images: Vec<ImageRef>,
     html_depth: usize,
+    center_div_depth: usize,
 }
 
 use super::html::{decode_entity_if_present, handle_inline_html};
@@ -24,6 +25,7 @@ impl<'a> EventStream<'a> {
             parent: None,
             images: Vec::new(),
             html_depth: 0,
+            center_div_depth: 0,
         }
     }
 
@@ -33,6 +35,7 @@ impl<'a> EventStream<'a> {
             parent: Some(parent),
             images: Vec::new(),
             html_depth: 0,
+            center_div_depth: 0,
         }
     }
 
@@ -215,7 +218,12 @@ impl<'a> EventStream<'a> {
                             raw_html.push_str(&t);
                         }
                     }
-                    if self.html_depth > 0 {
+                    if self.html_depth > 0
+                        && !raw_html
+                            .trim_start()
+                            .to_ascii_lowercase()
+                            .starts_with("<img")
+                    {
                         blocks.push(Block::Html(raw_html));
                     } else {
                         blocks.extend(self.parse_html_block(&raw_html));
@@ -333,6 +341,18 @@ impl<'a> EventStream<'a> {
             }];
         }
 
+        let open_divs = lower.matches("<div").count();
+        let close_divs = lower.matches("</div").count();
+        let open_tag_slice = trimmed.find('>').map(|i| &trimmed[..=i]).unwrap_or(trimmed);
+        let has_center_attr = super::html::extract_html_attribute(open_tag_slice, "align")
+            .is_some_and(|a| a.trim().eq_ignore_ascii_case("center"));
+        let is_centered = has_center_attr || self.center_div_depth > 0;
+        if (has_center_attr || self.center_div_depth > 0) && open_divs > close_divs {
+            self.center_div_depth += open_divs - close_divs;
+        } else if self.center_div_depth > 0 && close_divs > open_divs {
+            self.center_div_depth = self.center_div_depth.saturating_sub(close_divs - open_divs);
+        }
+
         let md = convert_html_to_markdown(raw);
         let md_trimmed = md.trim();
         if md_trimmed.is_empty() {
@@ -349,8 +369,12 @@ impl<'a> EventStream<'a> {
             EventStream::new(md_trimmed)
         };
         sub_stream.html_depth = self.html_depth + 1;
-        let sub_blocks = sub_stream.parse_blocks();
+        let mut sub_blocks = sub_stream.parse_blocks();
         self.images.extend(sub_stream.images);
+
+        if is_centered {
+            sub_blocks = center_blocks(sub_blocks);
+        }
 
         if sub_blocks.is_empty() {
             vec![Block::Html(raw.to_string())]
@@ -385,7 +409,12 @@ impl<'a> EventStream<'a> {
             Event::Start(Tag::Paragraph) => {
                 let content = self.parse_inlines();
                 let _ = self.iter.next();
-                split_inlines(content)
+                let blocks = split_inlines(content);
+                if self.center_div_depth > 0 {
+                    center_blocks(blocks)
+                } else {
+                    blocks
+                }
             }
 
             Event::Start(Tag::Heading { level, .. }) => {
@@ -601,9 +630,7 @@ impl<'a> EventStream<'a> {
                     let has_non_image = inlines.iter().any(|i| match i {
                         Inline::Image { .. } => false,
                         Inline::Text(t) => !t.trim().is_empty(),
-                        Inline::Link { text, .. }
-                            if text.len() == 1 && matches!(&text[0], Inline::Image { .. }) =>
-                        {
+                        Inline::Link { text, .. } if super::split::is_single_linked_image(text) => {
                             false
                         }
                         _ => true,
@@ -803,6 +830,40 @@ pub fn parse_to_blocks(content: &str) -> Vec<Block> {
         blocks.insert(0, Block::Frontmatter(entries));
     }
     blocks
+}
+
+fn center_blocks(blocks: Vec<Block>) -> Vec<Block> {
+    blocks
+        .into_iter()
+        .map(|b| match b {
+            Block::Paragraph(inlines) => Block::InlineFlow {
+                items: vec![super::types::FlowItem::Text(inlines)],
+                align_center: true,
+            },
+            Block::Image {
+                alt,
+                path,
+                link_url,
+                width,
+                height,
+            } => Block::InlineFlow {
+                items: vec![super::types::FlowItem::Image(super::types::ImageRowItem {
+                    alt,
+                    path,
+                    link_url,
+                    width,
+                    height,
+                    width_percent: None,
+                })],
+                align_center: true,
+            },
+            Block::InlineFlow { items, .. } => Block::InlineFlow {
+                items,
+                align_center: true,
+            },
+            other => other,
+        })
+        .collect()
 }
 
 pub fn parse_markdown(content: &str, parent: &Path) -> (Vec<Block>, Vec<ImageRef>) {
