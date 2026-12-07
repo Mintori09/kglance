@@ -98,3 +98,19 @@ fn test_cbz_page_indicator_in_footer() {
     state.comic.current_page = 2;
     assert!(page_indicator(&state, font).is_some());
 }
+
+#[test]
+fn test_drag_file_handle_visibility_by_state() {
+    let font = iced::Font::DEFAULT;
+    let mut state = KglanceState::default();
+    assert!(drag_file_handle(&state, font).is_none());
+
+    state.file_name = "/tmp/example.pdf".to_string();
+    assert!(drag_file_handle(&state, font).is_some());
+
+    state.view_mode = crate::core::ViewMode::Grid(Vec::new());
+    assert!(drag_file_handle(&state, font).is_none());
+
+    state.view_mode = crate::core::ViewMode::Settings;
+    assert!(drag_file_handle(&state, font).is_none());
+}

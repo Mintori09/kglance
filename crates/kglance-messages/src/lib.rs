@@ -337,6 +337,7 @@ pub enum ActionMsg {
     CloseRequested,
     CopyText(String),
     ShowInFolder,
+    StartDragOut,
 }
 
 #[derive(Debug, Clone)]

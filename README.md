@@ -28,7 +28,7 @@ It operates in two modes:
 - **Fonts**: Font sample rendering (TTF, OTF, WOFF) and metadata display (`fontdue`).
 - **File Triage & Trash**: Direct file trashing (`Delete`) via FreeDesktop Trash with instant undo toast (`Ctrl+Z`), configurable confirmation modal, and keybindings in settings.
 - **Modern Reader**: Redesigned Markdown reader with a 720px reading column, card-style callouts and code blocks, and a slim status bar and scrollbar.
-- **KDE Plasma 6 Integration**: Automatic Dark/Light mode theme sync (`"theme": "auto"`, live via the freedesktop settings portal, with separate light and dark theme choices), Dolphin file manager integration (Space key preview via KIO Service Menu), and autostart daemon.
+- **KDE Plasma 6 Integration**: Automatic Dark/Light mode theme sync (`"theme": "auto"`, live via the freedesktop settings portal, with separate light and dark theme choices), native Wayland drag-and-drop (`Ctrl + Drag` anywhere or via the status bar drag handle) to external apps, Dolphin file manager integration (Space key preview via KIO Service Menu), and autostart daemon.
 
 ---
 
@@ -109,6 +109,7 @@ Kglance offers rich keyboard navigation for navigating files, zooming images, sc
 | `Ctrl` + `,`                                 | Open Settings view                                              | Global                           |
 | `Ctrl` + `T`                                 | Cycle color theme (Dark → Light → Nord)                         | Global                           |
 | `Ctrl` + `C`                                 | Copy file path / Copy selected text / Copy image bitmap (PNG)   | Global / Text, Documents, Images |
+| `Ctrl` + `Drag` (or status bar drag handle)  | Native Wayland drag-and-drop of current file/folder to other apps | Global (Detail view)           |
 | `Ctrl` + `A`                                 | Select all text                                                 | Text, Code, Markdown, EPUB       |
 | **Navigation & Playlist**                    |                                                                 |                                  |
 | `Ctrl` + `Shift` + `←` / `Ctrl` + `PageUp`   | Previous file in directory                                      | Playlist / Global                |

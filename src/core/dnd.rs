@@ -1,23 +1,31 @@
+use std::collections::HashMap;
 use std::io::Cursor;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 
 use iced::Task;
 use iced::widget::image::Handle;
 use iced_winit::dnd::{DragIcon, DragRequest};
 
-use crate::core::ImageState;
+use crate::core::{ImageState, KglanceState, PreviewData};
 
 const MAX_DRAG_ICON_DIM: u32 = 96;
+const MIME_DRAG_ICON_SIZE: u32 = 64;
 const DRAG_ICON_ALPHA_SCALE: u32 = 230; // ~90% opacity for a native floating feel
+const MAX_RAW_MIME_BYTES: u64 = 64 * 1024 * 1024;
+const MAX_MEDIA_THUMB_BYTES: usize = 2 * 1024 * 1024;
 
-/// Starts a native outgoing Wayland drag-and-drop session for the currently viewed image.
-pub fn start_image_drag<Message: Send + 'static>(
+static MIME_ICON_CACHE: Mutex<Option<HashMap<String, Option<DragIcon>>>> = Mutex::new(None);
+
+/// Starts a native outgoing Wayland drag-and-drop session for any previewed file or folder.
+pub fn start_file_drag<Message: Send + 'static>(
     window_id: iced::window::Id,
     path: &Path,
-    image_state: &ImageState,
+    state: &KglanceState,
+    content: Option<&PreviewData>,
 ) -> Task<Message> {
-    let Some(request) = build_image_drag_request(path, image_state) else {
+    let icon = build_drag_icon_for_preview(path, state, content);
+    let Some(request) = build_file_drag_request(path, icon) else {
         return Task::none();
     };
 
@@ -25,26 +33,38 @@ pub fn start_image_drag<Message: Send + 'static>(
     iced::window::run(window_id, |_| {}).discard()
 }
 
-/// Builds a [`DragRequest`] for an image file, offering `text/uri-list`, the native image MIME
-/// type, `image/png` (lazily encoded off the event-loop thread if needed), and `text/plain`.
-pub fn build_image_drag_request(path: &Path, image_state: &ImageState) -> Option<DragRequest> {
+/// Builds a [`DragRequest`] for any file or directory.
+///
+/// Always offers `text/uri-list` and `text/plain` (the absolute path), and for image files within
+/// `MAX_RAW_MIME_BYTES` also offers the native image MIME type and lazy `image/png` conversion.
+pub fn build_file_drag_request(path: &Path, icon: Option<DragIcon>) -> Option<DragRequest> {
     let abs_path = resolve_absolute_path(path)?;
     let uri_list = format_uri_list(&abs_path)?;
-    let native_mime = mime_type_for_path(&abs_path);
+    let is_dir = abs_path.is_dir();
+    let native_mime = (!is_dir).then(|| mime_type_for_path(&abs_path)).flatten();
+    let is_image = native_mime.is_some_and(|mime| mime.starts_with("image/"));
+    let allow_raw_bytes = is_image
+        && std::fs::metadata(&abs_path)
+            .map(|meta| meta.len() <= MAX_RAW_MIME_BYTES)
+            .unwrap_or(false);
 
-    let mut mime_types = Vec::with_capacity(4);
+    let can_encode_png = allow_raw_bytes
+        && matches!(
+            native_mime,
+            Some("image/jpeg" | "image/webp" | "image/gif" | "image/bmp")
+        );
+
+    let mut mime_types = Vec::with_capacity(5);
     mime_types.push("text/uri-list".to_string());
-    if let Some(mime) = native_mime {
+    if allow_raw_bytes && let Some(mime) = native_mime {
         mime_types.push(mime.to_string());
     }
-    let can_encode_png = !matches!(native_mime, Some("image/png" | "image/svg+xml"));
     if can_encode_png {
         mime_types.push("image/png".to_string());
     }
     mime_types.push("text/plain;charset=utf-8".to_string());
     mime_types.push("text/plain".to_string());
 
-    let icon = build_drag_icon_from_state(image_state);
     let plain_path = abs_path.to_string_lossy().into_owned();
     let provider_path = abs_path;
 
@@ -52,8 +72,10 @@ pub fn build_image_drag_request(path: &Path, image_state: &ImageState) -> Option
         match mime {
             "text/uri-list" => Some(uri_list.as_bytes().to_vec()),
             "text/plain" | "text/plain;charset=utf-8" => Some(plain_path.as_bytes().to_vec()),
-            requested if Some(requested) == native_mime => std::fs::read(&provider_path).ok(),
-            "image/png" => encode_path_as_png(&provider_path),
+            requested if allow_raw_bytes && Some(requested) == native_mime => {
+                std::fs::read(&provider_path).ok()
+            }
+            "image/png" if can_encode_png => encode_path_as_png(&provider_path),
             _ => None,
         }
     });
@@ -108,13 +130,49 @@ fn encode_path_as_png(path: &Path) -> Option<Vec<u8>> {
     Some(buf.into_inner())
 }
 
-fn build_drag_icon_from_state(image_state: &ImageState) -> Option<DragIcon> {
+fn build_drag_icon_for_preview(
+    path: &Path,
+    state: &KglanceState,
+    content: Option<&PreviewData>,
+) -> Option<DragIcon> {
+    let content_icon = match content {
+        Some(PreviewData::Image { .. }) => build_drag_icon_from_image_state(&state.image),
+        Some(PreviewData::Pdf { .. } | PreviewData::Typst { .. }) => {
+            let page_idx = state
+                .pdf
+                .visible_page
+                .load(std::sync::atomic::Ordering::Relaxed);
+            state
+                .pdf
+                .pages
+                .get(page_idx)
+                .and_then(|entry| build_drag_icon_from_handle(&entry.handle))
+        }
+        Some(PreviewData::Media {
+            thumbnail_or_waveform,
+            ..
+        }) if !thumbnail_or_waveform.is_empty()
+            && thumbnail_or_waveform.len() <= MAX_MEDIA_THUMB_BYTES =>
+        {
+            build_drag_icon_from_encoded_bytes(thumbnail_or_waveform)
+        }
+        _ => None,
+    };
+
+    content_icon.or_else(|| build_mime_drag_icon(path))
+}
+
+fn build_drag_icon_from_image_state(image_state: &ImageState) -> Option<DragIcon> {
     let handle = image_state
         .preview_handle
         .as_ref()
         .or(image_state.display_handle.as_ref())
         .or(image_state.handle.as_ref())?;
 
+    build_drag_icon_from_handle(handle)
+}
+
+fn build_drag_icon_from_handle(handle: &Handle) -> Option<DragIcon> {
     let Handle::Rgba {
         width,
         height,
@@ -126,6 +184,106 @@ fn build_drag_icon_from_state(image_state: &ImageState) -> Option<DragIcon> {
     };
 
     build_thumbnail_icon(*width, *height, pixels)
+}
+
+fn build_drag_icon_from_encoded_bytes(bytes: &[u8]) -> Option<DragIcon> {
+    let decoded = image::load_from_memory(bytes).ok()?.to_rgba8();
+    build_thumbnail_icon(decoded.width(), decoded.height(), decoded.as_raw())
+}
+
+fn build_mime_drag_icon(path: &Path) -> Option<DragIcon> {
+    let is_dir = path.is_dir();
+    let name = path
+        .file_name()
+        .and_then(|n| n.to_str())
+        .unwrap_or_default();
+    let icon_name = crate::ui::theme::icon_theme::icon_for_entry(name, is_dir);
+
+    {
+        let cache = MIME_ICON_CACHE
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner());
+        if let Some(ref map) = *cache
+            && let Some(cached) = map.get(icon_name)
+        {
+            return cached.clone();
+        }
+    }
+
+    let fallbacks: &[&str] = if is_dir {
+        &[icon_name, "folder", "inode-directory"]
+    } else {
+        &[icon_name, "text-x-generic", "application-x-generic"]
+    };
+
+    let icon = fallbacks.iter().find_map(|candidate| {
+        crate::ui::theme::icon_theme::resolve_icon_path(candidate)
+            .and_then(|icon_path| rasterize_icon_file(&icon_path, MIME_DRAG_ICON_SIZE))
+    });
+
+    let mut cache = MIME_ICON_CACHE
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner());
+    cache
+        .get_or_insert_with(HashMap::new)
+        .insert(icon_name.to_string(), icon.clone());
+
+    icon
+}
+
+fn rasterize_icon_file(icon_path: &Path, target_size: u32) -> Option<DragIcon> {
+    let bytes = std::fs::read(icon_path).ok()?;
+    let is_svg = icon_path
+        .extension()
+        .and_then(|e| e.to_str())
+        .is_some_and(|e| e.eq_ignore_ascii_case("svg"));
+
+    if !is_svg {
+        return build_drag_icon_from_encoded_bytes(&bytes);
+    }
+
+    let opt = resvg::usvg::Options::default();
+    let tree = resvg::usvg::Tree::from_data(&bytes, &opt).ok()?;
+    let svg_size = tree.size();
+    if !svg_size.width().is_finite()
+        || !svg_size.height().is_finite()
+        || svg_size.width() <= 0.0
+        || svg_size.height() <= 0.0
+    {
+        return None;
+    }
+
+    let mut pixmap = resvg::tiny_skia::Pixmap::new(target_size, target_size)?;
+    let scale = (target_size as f32 / svg_size.width()).min(target_size as f32 / svg_size.height());
+    let draw_w = svg_size.width() * scale;
+    let draw_h = svg_size.height() * scale;
+    let tx = (target_size as f32 - draw_w) * 0.5;
+    let ty = (target_size as f32 - draw_h) * 0.5;
+    let transform = resvg::tiny_skia::Transform::from_scale(scale, scale).post_translate(tx, ty);
+    resvg::render(&tree, transform, &mut pixmap.as_mut());
+
+    // `tiny_skia::Pixmap` stores premultiplied RGBA; convert back to straight RGBA8888.
+    let mut rgba = Vec::with_capacity((target_size as usize) * (target_size as usize) * 4);
+    for &[r_pre, g_pre, b_pre, a] in pixmap.data().as_chunks::<4>().0 {
+        if a == 0 {
+            rgba.extend_from_slice(&[0, 0, 0, 0]);
+        } else {
+            let a_u32 = u32::from(a);
+            let r = ((u32::from(r_pre) * 255) / a_u32).min(255) as u8;
+            let g = ((u32::from(g_pre) * 255) / a_u32).min(255) as u8;
+            let b = ((u32::from(b_pre) * 255) / a_u32).min(255) as u8;
+            let scaled_a = ((a_u32 * DRAG_ICON_ALPHA_SCALE) / 255) as u8;
+            rgba.extend_from_slice(&[r, g, b, scaled_a]);
+        }
+    }
+
+    Some(DragIcon {
+        width: target_size,
+        height: target_size,
+        hotspot_x: (target_size / 2) as i32,
+        hotspot_y: (target_size / 2) as i32,
+        rgba,
+    })
 }
 
 /// Downscales an RGBA8888 image into a compact drag icon (`<= 96x96`) with a crisp 1px border.
@@ -187,73 +345,5 @@ fn fit_dimensions(src_w: u32, src_h: u32, max_dim: u32) -> (u32, u32) {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn format_uri_list_encodes_spaces_and_crlf() {
-        let uri = format_uri_list(Path::new("/tmp/my photo (1).png")).unwrap();
-        assert_eq!(uri, "file:///tmp/my%20photo%20(1).png\r\n");
-    }
-
-    #[test]
-    fn mime_type_for_path_detects_common_image_formats() {
-        assert_eq!(mime_type_for_path(Path::new("a.PNG")), Some("image/png"));
-        assert_eq!(mime_type_for_path(Path::new("a.jpg")), Some("image/jpeg"));
-        assert_eq!(mime_type_for_path(Path::new("a.jpeg")), Some("image/jpeg"));
-        assert_eq!(mime_type_for_path(Path::new("a.webp")), Some("image/webp"));
-        assert_eq!(mime_type_for_path(Path::new("a.gif")), Some("image/gif"));
-        assert_eq!(mime_type_for_path(Path::new("a.bmp")), Some("image/bmp"));
-        assert_eq!(
-            mime_type_for_path(Path::new("a.svg")),
-            Some("image/svg+xml")
-        );
-        assert_eq!(mime_type_for_path(Path::new("a.txt")), None);
-    }
-
-    #[test]
-    fn build_thumbnail_icon_preserves_aspect_ratio_and_bounds() {
-        let src = vec![255u8; 400 * 200 * 4];
-        let icon = build_thumbnail_icon(400, 200, &src).unwrap();
-        assert_eq!(icon.width, 96);
-        assert_eq!(icon.height, 48);
-        assert_eq!(icon.hotspot_x, 48);
-        assert_eq!(icon.hotspot_y, 24);
-        assert_eq!(icon.rgba.len(), 96 * 48 * 4);
-    }
-
-    #[test]
-    fn build_image_drag_request_offers_uri_and_mime_for_existing_file() {
-        let dir = tempfile::tempdir().unwrap();
-        let img_path = dir.path().join("sample.jpg");
-        std::fs::write(&img_path, b"fake-jpeg-bytes").unwrap();
-
-        let state = ImageState::default();
-        let req = build_image_drag_request(&img_path, &state).unwrap();
-
-        assert_eq!(
-            req.mime_types,
-            vec![
-                "text/uri-list",
-                "image/jpeg",
-                "image/png",
-                "text/plain;charset=utf-8",
-                "text/plain",
-            ]
-        );
-
-        let uri = (req.provider)("text/uri-list").unwrap();
-        let uri_str = String::from_utf8(uri).unwrap();
-        assert!(uri_str.starts_with("file://"));
-        assert!(uri_str.ends_with("/sample.jpg\r\n"));
-
-        let raw = (req.provider)("image/jpeg").unwrap();
-        assert_eq!(raw, b"fake-jpeg-bytes");
-
-        let plain = (req.provider)("text/plain;charset=utf-8").unwrap();
-        assert_eq!(
-            String::from_utf8(plain).unwrap(),
-            img_path.to_string_lossy()
-        );
-    }
-}
+#[path = "dnd_tests.rs"]
+mod tests;

@@ -114,6 +114,7 @@ pub(super) fn footer<'a>(state: &'a KglanceState) -> Element<'a, Message> {
     let toc_btn = toc_toggle_button(state, main_font);
     let typst = typst_toggle_button(state, main_font);
     let info = image_info_button(state, main_font);
+    let drag_handle = drag_file_handle(state, main_font);
 
     let modern = modern_tokens(state);
 
@@ -132,6 +133,7 @@ pub(super) fn footer<'a>(state: &'a KglanceState) -> Element<'a, Message> {
         status_text(right, main_font, modern),
         typst,
         info,
+        drag_handle,
         setting_button(main_font, modern),
     ]
     .spacing(spacing::S)
@@ -325,6 +327,53 @@ fn epub_progress_indicator<'a>(
             font,
             modern_tokens(state),
         )
+        .into(),
+    )
+}
+
+fn drag_file_handle<'a>(state: &KglanceState, font: iced::Font) -> Option<Element<'a, Message>> {
+    if state.file_name.is_empty() || !matches!(state.view_mode, crate::core::ViewMode::Detail) {
+        return None;
+    }
+
+    let modern = modern_tokens(state);
+    let icon_content: Element<'a, Message> = if let Some(svg_handle) =
+        crate::ui::theme::icon_theme::get_icon_handle("drag-handle-symbolic")
+            .or_else(|| crate::ui::theme::icon_theme::get_icon_handle("edit-move"))
+            .or_else(|| crate::ui::theme::icon_theme::get_icon_handle("document-export"))
+    {
+        iced::widget::svg(svg_handle)
+            .width(typography::ICON_MD + 1.0)
+            .height(typography::ICON_MD + 1.0)
+            .style(move |_, _| iced::widget::svg::Style {
+                color: Some(modern.text_muted),
+            })
+            .into()
+    } else {
+        text("⠿")
+            .size(typography::ICON_MD)
+            .font(font)
+            .style(metadata_style)
+            .into()
+    };
+
+    let chip = button(icon_content)
+        .on_press(Message::None)
+        .padding([spacing::XXS, spacing::S])
+        .style(move |_, status| chrome::chip_button_style(modern, status, false));
+
+    let handle = crate::ui::components::drag_out::DragHandle::new(chip)
+        .on_drag_out(|| crate::app::messages::ActionMsg::StartDragOut.into());
+
+    Some(
+        tooltip(
+            handle,
+            text("Drag file to another app (Ctrl+Drag anywhere)")
+                .size(typography::CAPTION)
+                .font(font),
+            tooltip::Position::Top,
+        )
+        .style(default_tooltip)
         .into(),
     )
 }

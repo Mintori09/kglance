@@ -27,6 +27,22 @@ fn get_active_lightbox_image_state(
     }
 }
 
+fn handle_start_drag_out(app: &KglanceApp) -> Task<Message> {
+    let Some(window_id) = app.window_id else {
+        return Task::none();
+    };
+    if app.state.file_name.is_empty()
+        || !matches!(app.state.view_mode, crate::core::ViewMode::Detail)
+        || app.state.show_trash_confirm_dialog
+        || app.state.lightbox.is_some()
+        || app.state.epub.lightbox.is_some()
+    {
+        return Task::none();
+    }
+    let path = std::path::Path::new(&app.state.file_name);
+    crate::core::dnd::start_file_drag(window_id, path, &app.state, app.current_content.as_ref())
+}
+
 pub fn update(app: &mut KglanceApp, message: Message) -> Task<Message> {
     let task = update_message(app, message);
     let measure_task =
@@ -73,6 +89,7 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
             crate::app::messages::ActionMsg::CloseRequested => app.handle_close(),
             crate::app::messages::ActionMsg::CopyText(text) => misc::handle_copy_text(app, text),
             crate::app::messages::ActionMsg::ShowInFolder => app.handle_show_in_folder(),
+            crate::app::messages::ActionMsg::StartDragOut => handle_start_drag_out(app),
         },
         Message::System(msg) => match msg {
             crate::app::messages::SystemMsg::WindowResized(width, height) => {
@@ -398,14 +415,10 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 crate::features::image::update::handle_close_info(app)
             }
             crate::app::messages::ImageMsg::StartDragOut => {
-                let Some(window_id) = app.window_id else {
-                    return Task::none();
-                };
                 if get_active_lightbox_image_state(app).is_some() {
                     return Task::none();
                 }
-                let path = std::path::Path::new(&app.state.file_name);
-                crate::core::dnd::start_image_drag(window_id, path, &app.state.image)
+                handle_start_drag_out(app)
             }
             crate::app::messages::ImageMsg::AnimationTick => {
                 crate::features::image::update::handle_image_animation_tick(app)
