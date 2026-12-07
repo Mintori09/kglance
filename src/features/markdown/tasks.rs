@@ -56,7 +56,7 @@ pub fn spawn_image_load_task(
                 MarkdownMsg::ImageLoaded {
                     generation_id: current_gen,
                     path: path_for_msg,
-                    payload,
+                    payload: payload.map(kglance_core::OpaquePayload::new),
                 }
                 .into()
             },
@@ -94,7 +94,7 @@ pub fn spawn_image_load_task(
                 MarkdownMsg::ImageLoaded {
                     generation_id: current_gen,
                     path: path_for_msg,
-                    payload,
+                    payload: payload.map(kglance_core::OpaquePayload::new),
                 }
                 .into()
             },
@@ -134,7 +134,7 @@ pub fn spawn_image_load_task(
                 MarkdownMsg::ImageLoaded {
                     generation_id: current_gen,
                     path: path_for_msg,
-                    payload,
+                    payload: payload.map(kglance_core::OpaquePayload::new),
                 }
                 .into()
             },

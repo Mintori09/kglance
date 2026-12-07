@@ -24,7 +24,7 @@ pub fn lazy_load_pages(
                 page_data.data,
                 page_data.width,
                 page_data.height,
-                page_text,
+                page_text.map(kglance_core::OpaquePayload::new),
             )
             .into()
         },

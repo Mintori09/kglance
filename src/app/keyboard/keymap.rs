@@ -416,4 +416,27 @@ mod tests {
         );
         assert_eq!(iced_ctrl_alt, KeyChord::parse("ctrl+alt+right").ok());
     }
+
+    #[test]
+    fn parse_rejects_invalid_and_modifier_only_chords() {
+        assert_eq!(KeyChord::parse(""), Err(KeyParseError::Empty));
+        assert_eq!(KeyChord::parse("   "), Err(KeyParseError::Empty));
+
+        assert_eq!(KeyChord::parse("ctrl"), Err(KeyParseError::MissingKey));
+        assert_eq!(
+            KeyChord::parse("ctrl+shift"),
+            Err(KeyParseError::MissingKey)
+        );
+        assert_eq!(KeyChord::parse("shift+alt"), Err(KeyParseError::MissingKey));
+        assert_eq!(KeyChord::parse("ctrl+"), Err(KeyParseError::MissingKey));
+
+        assert_eq!(
+            KeyChord::parse("ctrl+unknown_key"),
+            Err(KeyParseError::UnknownToken("unknown_key".to_string()))
+        );
+        assert_eq!(
+            KeyChord::parse("ctrl+f+g"),
+            Err(KeyParseError::UnknownToken("g".to_string()))
+        );
+    }
 }

@@ -7,7 +7,7 @@ use crate::app::Message;
 use crate::core::KglanceState;
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::color::primitive::OVERLAY_SHADOW;
-use crate::ui::theme::tokens::{elevation, radius, spacing, typography};
+use crate::ui::theme::tokens::{elevation, spacing, typography};
 use crate::ui::theme::{default_button, default_button_danger, default_dialog, default_root};
 
 mod footer;
@@ -25,34 +25,106 @@ fn toasts<'a>(state: &'a KglanceState) -> Element<'a, Message> {
         .iter()
         .map(|t| {
             let msg_text = text(&t.message).size(typography::BODY_MD).font(main_font);
-            let content: Element<'a, Message> = if let Some(action) = &t.action {
+            let mut row_items: Vec<Element<'a, Message>> = vec![msg_text.into()];
+
+            if let Some(action) = &t.action {
                 let action_copy = action.clone();
+                let kbd_badge = container(text("Ctrl+Z").size(11).font(main_font))
+                    .padding([1, 5])
+                    .style(|theme: &iced::Theme| {
+                        let accent = theme.palette().primary;
+                        iced::widget::container::Style {
+                            background: Some(accent.scale_alpha(0.15).into()),
+                            text_color: Some(accent),
+                            border: iced::Border {
+                                radius: 4.0.into(),
+                                width: 1.0,
+                                color: accent.scale_alpha(0.3),
+                            },
+                            ..Default::default()
+                        }
+                    });
+
                 let action_btn = button(
-                    text("Undo (Ctrl+Z)")
-                        .size(typography::CAPTION)
-                        .font(main_font),
+                    row![
+                        text("Undo").size(typography::BODY_LG).font(main_font),
+                        kbd_badge,
+                    ]
+                    .spacing(6)
+                    .align_y(Alignment::Center),
                 )
                 .on_press(Message::Trash(
                     crate::app::messages::TrashMsg::ToastActionClicked(action_copy),
                 ))
-                .style(iced::widget::button::primary)
-                .padding([2, 8]);
-
-                row![msg_text, action_btn]
-                    .spacing(spacing::S)
-                    .align_y(Alignment::Center)
-                    .into()
-            } else {
-                msg_text.into()
-            };
-
-            container(content)
-                .padding(Padding {
-                    top: 6.0,
-                    right: 16.0,
-                    bottom: 6.0,
-                    left: 16.0,
+                .style(|theme: &iced::Theme, status| {
+                    let accent = theme.palette().primary;
+                    let bg = match status {
+                        iced::widget::button::Status::Hovered
+                        | iced::widget::button::Status::Pressed => accent.scale_alpha(0.15),
+                        _ => iced::Color::TRANSPARENT,
+                    };
+                    iced::widget::button::Style {
+                        background: Some(bg.into()),
+                        text_color: accent,
+                        border: iced::Border {
+                            radius: 6.0.into(),
+                            ..Default::default()
+                        },
+                        ..Default::default()
+                    }
                 })
+                .padding([4, 8]);
+
+                row_items.push(action_btn.into());
+            }
+
+            let close_btn = button(text("×").size(15).font(main_font))
+                .on_press(crate::app::messages::SystemMsg::ToastDismissed(t.id).into())
+                .style(|theme: &iced::Theme, status| {
+                    let p = AppTheme::from(theme).palette().base;
+                    let (bg, fg) = match status {
+                        iced::widget::button::Status::Hovered
+                        | iced::widget::button::Status::Pressed => {
+                            (p.text.scale_alpha(0.08), p.text)
+                        }
+                        _ => (iced::Color::TRANSPARENT, p.text.scale_alpha(0.65)),
+                    };
+                    iced::widget::button::Style {
+                        background: Some(bg.into()),
+                        text_color: fg,
+                        border: iced::Border {
+                            radius: 6.0.into(),
+                            ..Default::default()
+                        },
+                        ..Default::default()
+                    }
+                })
+                .padding([2, 6]);
+            row_items.push(close_btn.into());
+
+            let top_row = container(
+                row(row_items)
+                    .spacing(spacing::S)
+                    .align_y(Alignment::Center),
+            )
+            .padding(Padding {
+                top: 9.0,
+                right: 10.0,
+                bottom: 9.0,
+                left: 14.0,
+            });
+
+            let progress_bar = container(Space::new().width(Length::Fill).height(2.5)).style(
+                |theme: &iced::Theme| {
+                    let accent = theme.palette().primary;
+                    iced::widget::container::Style {
+                        background: Some(accent.into()),
+                        ..Default::default()
+                    }
+                },
+            );
+
+            container(column![top_row, progress_bar])
                 .style(|theme: &iced::Theme| {
                     use iced::widget::container;
                     let p = AppTheme::from(theme).palette().base;
@@ -60,7 +132,7 @@ fn toasts<'a>(state: &'a KglanceState) -> Element<'a, Message> {
                         background: Some(p.surface_raised.into()),
                         text_color: Some(p.text),
                         border: iced::Border {
-                            radius: radius::FLOATING_PILL.into(),
+                            radius: 12.0.into(),
                             width: 1.0,
                             color: p.border,
                         },

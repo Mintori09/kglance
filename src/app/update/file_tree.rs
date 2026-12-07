@@ -28,7 +28,13 @@ pub fn refresh_file_tree_dir_task(dir: PathBuf, depth: usize) -> Task<Message> {
             .await
             .unwrap_or_default()
         },
-        move |entries| FileTreeMsg::DirectoryRefreshed { path: dir, entries }.into(),
+        move |entries| {
+            FileTreeMsg::DirectoryRefreshed {
+                path: dir,
+                entries: kglance_core::OpaquePayload::new(entries),
+            }
+            .into()
+        },
     )
 }
 
@@ -63,19 +69,36 @@ pub fn handle_file_tree_msg(app: &mut KglanceApp, msg: FileTreeMsg) -> Task<Mess
                         .await
                         .unwrap_or_default()
                     },
-                    move |children| FileTreeMsg::FolderLoaded { path, children }.into(),
+                    move |children| {
+                        FileTreeMsg::FolderLoaded {
+                            path,
+                            children: kglance_core::OpaquePayload::new(children),
+                        }
+                        .into()
+                    },
                 );
             }
             Task::none()
         }
         FileTreeMsg::FolderLoaded { path, children } => {
-            app.state.file_tree.set_folder_children(&path, children);
-            sync_file_tree_watcher(app);
+            if let Ok(arc) =
+                children.downcast_arc::<Vec<crate::features::file_tree::FileTreeNode>>()
+            {
+                app.state
+                    .file_tree
+                    .set_folder_children(&path, (*arc).clone());
+                sync_file_tree_watcher(app);
+            }
             Task::none()
         }
         FileTreeMsg::DirectoryRefreshed { path, entries } => {
-            app.state.file_tree.merge_directory_entries(&path, entries);
-            sync_file_tree_watcher(app);
+            if let Ok(arc) = entries.downcast_arc::<Vec<crate::features::file_tree::FileTreeNode>>()
+            {
+                app.state
+                    .file_tree
+                    .merge_directory_entries(&path, (*arc).clone());
+                sync_file_tree_watcher(app);
+            }
             Task::none()
         }
         FileTreeMsg::CollapseAll => {
@@ -113,16 +136,25 @@ pub fn handle_file_tree_msg(app: &mut KglanceApp, msg: FileTreeMsg) -> Task<Mess
                         .unwrap_or_default();
                         (root_dir, nodes)
                     },
-                    |(root_dir, nodes)| FileTreeMsg::SearchTreeLoaded { root_dir, nodes }.into(),
+                    |(root_dir, nodes)| {
+                        FileTreeMsg::SearchTreeLoaded {
+                            root_dir,
+                            nodes: kglance_core::OpaquePayload::new(nodes),
+                        }
+                        .into()
+                    },
                 );
             }
             Task::none()
         }
         FileTreeMsg::SearchTreeLoaded { root_dir, nodes } => {
-            if app.state.file_tree.root_dir.as_ref() == Some(&root_dir) {
+            if app.state.file_tree.root_dir.as_ref() == Some(&root_dir)
+                && let Ok(arc) =
+                    nodes.downcast_arc::<Vec<crate::features::file_tree::FileTreeNode>>()
+            {
                 app.state
                     .file_tree
-                    .merge_directory_entries(&root_dir, nodes);
+                    .merge_directory_entries(&root_dir, (*arc).clone());
                 app.state.file_tree.all_loaded = true;
                 app.state.file_tree.search_scan_in_progress = false;
             }

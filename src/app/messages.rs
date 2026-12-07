@@ -35,7 +35,7 @@ pub enum FolderMsg {
     SearchQueryChanged(String),
     SearchTreeLoaded {
         folder_path: String,
-        rows: Vec<crate::core::FolderRowState>,
+        rows: OpaquePayload,
     },
     SearchClosed,
     ToggleExpand(String),
@@ -73,7 +73,7 @@ pub enum TextMsg {
     SelectionDragEnded,
     AutoScroll(Option<f32>, iced::Point),
     AutoScrollTick,
-    TokensReady(crate::features::text::IndexResult),
+    TokensReady(OpaquePayload),
     SearchQueryChanged(String),
     SearchNext,
     SearchPrev,
@@ -125,13 +125,7 @@ pub enum MediaMsg {
 #[derive(Debug, Clone)]
 pub enum PdfMsg {
     PagesLoaded(Vec<Option<(Vec<u8>, u32, u32)>>),
-    PageReady(
-        usize,
-        Vec<u8>,
-        u32,
-        u32,
-        Option<crate::features::pdf::PdfPageText>,
-    ),
+    PageReady(usize, Vec<u8>, u32, u32, Option<OpaquePayload>),
     ThumbReady(usize, Vec<u8>, u32, u32),
     Scrolled(iced::widget::scrollable::Viewport),
     SidebarScrolled(iced::widget::scrollable::Viewport),
@@ -139,10 +133,7 @@ pub enum PdfMsg {
     SetSidebarMode(crate::core::PdfSidebarMode),
     ThumbnailClicked(usize),
     TocItemClicked(usize),
-    ToggleOutlineNode {
-        page: usize,
-        title: String,
-    },
+    ToggleOutlineNode { page: usize, title: String },
     SidebarResized(f32),
     WheelScrolled(iced::mouse::ScrollDelta),
     SelectionDragStart(crate::features::pdf::PdfPosition),
@@ -164,13 +155,7 @@ pub enum PdfMsg {
 #[derive(Debug, Clone)]
 pub enum TypstMsg {
     PagesLoaded,
-    PageReady(
-        usize,
-        Vec<u8>,
-        u32,
-        u32,
-        Option<crate::features::pdf::PdfPageText>,
-    ),
+    PageReady(usize, Vec<u8>, u32, u32, Option<OpaquePayload>),
     Scrolled(iced::widget::scrollable::Viewport),
     CompileError,
     ToggleSource,
@@ -237,7 +222,7 @@ pub enum MarkdownMsg {
     ImageLoaded {
         generation_id: usize,
         path: String,
-        payload: Option<crate::features::image::DecodedImagePayload>,
+        payload: Option<OpaquePayload>,
     },
     SidebarResized(f32),
     OpenImageLightbox(String),
@@ -530,11 +515,11 @@ pub enum FileTreeMsg {
     ToggleFolder(std::path::PathBuf),
     FolderLoaded {
         path: std::path::PathBuf,
-        children: Vec<crate::features::file_tree::FileTreeNode>,
+        children: OpaquePayload,
     },
     DirectoryRefreshed {
         path: std::path::PathBuf,
-        entries: Vec<crate::features::file_tree::FileTreeNode>,
+        entries: OpaquePayload,
     },
     SelectFile(std::path::PathBuf),
     CollapseAll,
@@ -542,7 +527,7 @@ pub enum FileTreeMsg {
     FilterChanged(String),
     SearchTreeLoaded {
         root_dir: std::path::PathBuf,
-        nodes: Vec<crate::features::file_tree::FileTreeNode>,
+        nodes: OpaquePayload,
     },
     Scrolled(iced::widget::scrollable::Viewport),
 }

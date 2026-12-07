@@ -418,7 +418,12 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 crate::features::text::update::handle_auto_scroll_tick(app)
             }
             crate::app::messages::TextMsg::TokensReady(result) => {
-                crate::features::text::update::handle_tokens_ready(app, result)
+                match result.downcast_arc::<crate::features::text::IndexResult>() {
+                    Ok(arc) => {
+                        crate::features::text::update::handle_tokens_ready(app, (*arc).clone())
+                    }
+                    Err(_) => Task::none(),
+                }
             }
             crate::app::messages::TextMsg::SearchQueryChanged(query) => {
                 crate::features::text::update::handle_search_query_changed(app, query)
@@ -535,6 +540,11 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 crate::features::pdf::update::handle_pages_loaded(app)
             }
             crate::app::messages::PdfMsg::PageReady(idx, d, w, h, pt) => {
+                let pt = pt.and_then(|p| {
+                    p.downcast_arc::<crate::features::pdf::PdfPageText>()
+                        .ok()
+                        .map(|a| (*a).clone())
+                });
                 crate::features::pdf::update::handle_page_ready(app, idx, d, w, h, pt)
             }
             crate::app::messages::PdfMsg::ThumbReady(idx, d, w, h) => {
@@ -612,6 +622,11 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 crate::features::typst::update::handle_pages_loaded(app)
             }
             crate::app::messages::TypstMsg::PageReady(idx, d, w, h, pt) => {
+                let pt = pt.and_then(|p| {
+                    p.downcast_arc::<crate::features::pdf::PdfPageText>()
+                        .ok()
+                        .map(|a| (*a).clone())
+                });
                 crate::features::typst::update::handle_page_ready(app, idx, d, w, h, pt)
             }
             crate::app::messages::TypstMsg::CompileError => {
@@ -733,18 +748,21 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                             (folder_path, rows)
                         },
                         |(folder_path, rows)| {
-                            crate::app::messages::FolderMsg::SearchTreeLoaded { folder_path, rows }
-                                .into()
+                            crate::app::messages::FolderMsg::SearchTreeLoaded {
+                                folder_path,
+                                rows: kglance_core::OpaquePayload::new(rows),
+                            }
+                            .into()
                         },
                     );
                 }
                 Task::none()
             }
-            crate::app::messages::FolderMsg::SearchTreeLoaded {
-                folder_path,
-                mut rows,
-            } => {
-                if app.state.folder.folder_path == folder_path {
+            crate::app::messages::FolderMsg::SearchTreeLoaded { folder_path, rows } => {
+                if app.state.folder.folder_path == folder_path
+                    && let Ok(arc) = rows.downcast_arc::<Vec<crate::core::FolderRowState>>()
+                {
+                    let mut rows = (*arc).clone();
                     if app.state.folder.sort_state.active {
                         crate::core::sort_folder_rows(&mut rows, &app.state.folder.sort_state);
                     }
@@ -821,7 +839,14 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 generation_id,
                 path,
                 payload,
-            } => handle_markdown_image_loaded(app, generation_id, path, payload),
+            } => {
+                let payload = payload.and_then(|p| {
+                    p.downcast_arc::<crate::features::image::DecodedImagePayload>()
+                        .ok()
+                        .map(|a| (*a).clone())
+                });
+                handle_markdown_image_loaded(app, generation_id, path, payload)
+            }
             crate::app::messages::MarkdownMsg::SelectionChanged(s) => {
                 crate::features::markdown::update::handle_selection_changed(app, s)
             }
