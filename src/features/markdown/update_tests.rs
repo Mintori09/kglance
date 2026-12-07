@@ -1,4 +1,5 @@
 use super::*;
+use crate::app::KglanceApp;
 use crate::core::{SelectionPoint, SelectionRange};
 use crate::parsers::markdown::{Block, parse_to_blocks};
 

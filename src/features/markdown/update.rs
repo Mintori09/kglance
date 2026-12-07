@@ -1,9 +1,21 @@
-use crate::app::KglanceApp;
 use crate::app::messages::Message;
-use crate::core::PreviewData;
+use crate::core::{KglanceState, PreviewData};
 use crate::parsers::markdown::Block;
 use iced::Task;
 use iced::widget::operation;
+
+pub trait MarkdownHost {
+    fn state(&self) -> &KglanceState;
+    fn state_mut(&mut self) -> &mut KglanceState;
+    fn current_content(&self) -> Option<&PreviewData>;
+    fn split_state_and_content(&mut self) -> (&mut KglanceState, Option<&PreviewData>);
+    fn ctrl_held(&self) -> bool;
+    fn shift_held(&self) -> bool;
+    fn record_read_position(&mut self);
+    fn commit_config_change(&mut self, context: &str);
+    fn show_toast(&mut self, message: String) -> Task<Message>;
+    fn close_file_tree(&mut self);
+}
 
 /// Dynamic lookahead offset in pixels for active TOC item and EPUB chapter detection.
 ///
@@ -162,51 +174,55 @@ fn scroll_toc_to_active(
     }
 }
 
-pub(crate) fn active_markdown_state(app: &KglanceApp) -> &crate::core::MarkdownState {
-    if matches!(app.current_content, Some(PreviewData::Epub { .. })) {
-        &app.state.epub.markdown_state
+pub(crate) fn active_markdown_state(app: &impl MarkdownHost) -> &crate::core::MarkdownState {
+    if matches!(app.current_content(), Some(PreviewData::Epub { .. })) {
+        &app.state().epub.markdown_state
     } else {
-        &app.state.markdown
+        &app.state().markdown
     }
 }
 
-pub(crate) fn active_markdown_state_mut(app: &mut KglanceApp) -> &mut crate::core::MarkdownState {
-    if matches!(app.current_content, Some(PreviewData::Epub { .. })) {
-        &mut app.state.epub.markdown_state
+pub(crate) fn active_markdown_state_mut(
+    app: &mut impl MarkdownHost,
+) -> &mut crate::core::MarkdownState {
+    if matches!(app.current_content(), Some(PreviewData::Epub { .. })) {
+        &mut app.state_mut().epub.markdown_state
     } else {
-        &mut app.state.markdown
+        &mut app.state_mut().markdown
     }
 }
 
-pub fn handle_toc_toggled(app: &mut KglanceApp) -> Task<Message> {
-    app.state.markdown.toc_visible = !app.state.markdown.toc_visible;
-    if app.state.markdown.toc_visible {
-        crate::app::update::file_tree::close_file_tree(app);
+pub fn handle_toc_toggled(app: &mut impl MarkdownHost) -> Task<Message> {
+    app.state_mut().markdown.toc_visible = !app.state().markdown.toc_visible;
+    if app.state().markdown.toc_visible {
+        app.close_file_tree();
     }
-    if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content {
-        let content_width = app.state.markdown_content_width();
+    let (state, content) = app.split_state_and_content();
+    if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = content {
+        let content_width = state.markdown_content_width();
+        let font_size = state.font_size;
         crate::features::markdown::recompute_markdown_layout(
-            &mut app.state.markdown,
+            &mut state.markdown,
             blocks,
-            app.state.font_size,
+            font_size,
             content_width,
         );
     }
-    let y = app.state.markdown.scroll_y;
+    let y = app.state().markdown.scroll_y;
     operation::scroll_to("content_scroll", operation::AbsoluteOffset { x: 0.0, y })
 }
 
-pub fn handle_toc_toggle_collapse(app: &mut KglanceApp, idx: usize) -> Task<Message> {
-    if app.state.markdown.collapsed_headings.contains(&idx) {
-        app.state.markdown.collapsed_headings.remove(&idx);
+pub fn handle_toc_toggle_collapse(app: &mut impl MarkdownHost, idx: usize) -> Task<Message> {
+    if app.state_mut().markdown.collapsed_headings.contains(&idx) {
+        app.state_mut().markdown.collapsed_headings.remove(&idx);
     } else {
-        app.state.markdown.collapsed_headings.insert(idx);
+        app.state_mut().markdown.collapsed_headings.insert(idx);
     }
     Task::none()
 }
 
-pub fn handle_toc_heading_clicked(app: &mut KglanceApp, idx: usize) -> Task<Message> {
-    let font_size = app.state.font_size;
+pub fn handle_toc_heading_clicked(app: &mut impl MarkdownHost, idx: usize) -> Task<Message> {
+    let font_size = app.state().font_size;
     let state = active_markdown_state_mut(app);
     let y = state
         .block_y_offsets
@@ -249,16 +265,16 @@ pub fn handle_toc_heading_clicked(app: &mut KglanceApp, idx: usize) -> Task<Mess
 }
 
 pub fn handle_markdown_scrolled(
-    app: &mut KglanceApp,
+    app: &mut impl MarkdownHost,
     y: f32,
     viewport_height: f32,
     content_height: f32,
 ) -> Task<Message> {
-    if app.ctrl_held {
+    if app.ctrl_held() {
         return Task::none();
     }
-    let font_size = app.state.font_size;
-    let is_epub = matches!(app.current_content, Some(PreviewData::Epub { .. }));
+    let font_size = app.state().font_size;
+    let is_epub = matches!(app.current_content(), Some(PreviewData::Epub { .. }));
     let (is_epub_continuous, toc_target_y) = {
         let state = active_markdown_state_mut(app);
         let delta_vh = (state.viewport_height - viewport_height).abs();
@@ -326,8 +342,8 @@ pub fn handle_markdown_scrolled(
     Task::batch([toc_task, epub_task])
 }
 
-pub fn handle_search_toggle(app: &mut KglanceApp) -> Task<Message> {
-    let s = &mut app.state.markdown;
+pub fn handle_search_toggle(app: &mut impl MarkdownHost) -> Task<Message> {
+    let s = &mut app.state_mut().markdown;
     s.toc_visible = true;
     s.sidebar_tab = crate::features::markdown::types::MarkdownSidebarTab::Search;
     s.search_visible = true;
@@ -335,10 +351,10 @@ pub fn handle_search_toggle(app: &mut KglanceApp) -> Task<Message> {
 }
 
 pub fn handle_sidebar_tab_changed(
-    app: &mut KglanceApp,
+    app: &mut impl MarkdownHost,
     tab: crate::features::markdown::types::MarkdownSidebarTab,
 ) -> Task<Message> {
-    let s = &mut app.state.markdown;
+    let s = &mut app.state_mut().markdown;
     s.sidebar_tab = tab;
     if tab == crate::features::markdown::types::MarkdownSidebarTab::Search {
         operation::focus("md_sidebar_search_input")
@@ -347,12 +363,15 @@ pub fn handle_sidebar_tab_changed(
     }
 }
 
-pub fn handle_search_result_clicked(app: &mut KglanceApp, match_idx: usize) -> Task<Message> {
+pub fn handle_search_result_clicked(
+    app: &mut impl MarkdownHost,
+    match_idx: usize,
+) -> Task<Message> {
     jump_to_search_match(app, match_idx)
 }
 
-fn jump_to_search_match(app: &mut KglanceApp, match_idx: usize) -> Task<Message> {
-    let s = &mut app.state.markdown;
+fn jump_to_search_match(app: &mut impl MarkdownHost, match_idx: usize) -> Task<Message> {
+    let s = &mut app.state_mut().markdown;
     let count = if !s.search_matches.is_empty() {
         s.search_matches.len()
     } else {
@@ -405,8 +424,9 @@ fn jump_to_search_match(app: &mut KglanceApp, match_idx: usize) -> Task<Message>
     )
 }
 
-pub fn handle_search_query_changed(app: &mut KglanceApp, query: String) -> Task<Message> {
-    let s = &mut app.state.markdown;
+pub fn handle_search_query_changed(app: &mut impl MarkdownHost, query: String) -> Task<Message> {
+    let (state, content) = app.split_state_and_content();
+    let s = &mut state.markdown;
     s.search_query = query.clone();
     s.search_match_index = 0;
     if query.trim().is_empty() {
@@ -414,7 +434,7 @@ pub fn handle_search_query_changed(app: &mut KglanceApp, query: String) -> Task<
         s.search_match_blocks.clear();
         s.search_matches.clear();
         s.search_info.clear();
-    } else if let Some(PreviewData::Markdown { blocks, .. }) = &app.current_content {
+    } else if let Some(PreviewData::Markdown { blocks, .. }) = content {
         let matches = super::search::search_blocks(blocks, &query);
         let count = matches.len();
         let match_blocks: Vec<usize> = matches.iter().map(|m| m.block_index).collect();
@@ -430,38 +450,38 @@ pub fn handle_search_query_changed(app: &mut KglanceApp, query: String) -> Task<
     Task::none()
 }
 
-pub fn handle_search_next(app: &mut KglanceApp) -> Task<Message> {
-    let count = if !app.state.markdown.search_matches.is_empty() {
-        app.state.markdown.search_matches.len()
+pub fn handle_search_next(app: &mut impl MarkdownHost) -> Task<Message> {
+    let count = if !app.state().markdown.search_matches.is_empty() {
+        app.state().markdown.search_matches.len()
     } else {
-        app.state.markdown.search_match_blocks.len()
+        app.state().markdown.search_match_blocks.len()
     };
     if count > 0 {
-        let next_idx = (app.state.markdown.search_match_index + 1) % count;
+        let next_idx = (app.state().markdown.search_match_index + 1) % count;
         return jump_to_search_match(app, next_idx);
     }
     Task::none()
 }
 
-pub fn handle_search_prev(app: &mut KglanceApp) -> Task<Message> {
-    let count = if !app.state.markdown.search_matches.is_empty() {
-        app.state.markdown.search_matches.len()
+pub fn handle_search_prev(app: &mut impl MarkdownHost) -> Task<Message> {
+    let count = if !app.state().markdown.search_matches.is_empty() {
+        app.state().markdown.search_matches.len()
     } else {
-        app.state.markdown.search_match_blocks.len()
+        app.state().markdown.search_match_blocks.len()
     };
     if count > 0 {
-        let prev_idx = if app.state.markdown.search_match_index == 0 {
+        let prev_idx = if app.state().markdown.search_match_index == 0 {
             count - 1
         } else {
-            app.state.markdown.search_match_index - 1
+            app.state().markdown.search_match_index - 1
         };
         return jump_to_search_match(app, prev_idx);
     }
     Task::none()
 }
 
-pub fn handle_search_closed(app: &mut KglanceApp) -> Task<Message> {
-    let s = &mut app.state.markdown;
+pub fn handle_search_closed(app: &mut impl MarkdownHost) -> Task<Message> {
+    let s = &mut app.state_mut().markdown;
     s.search_visible = false;
     s.search_query.clear();
     s.search_match_count = 0;
@@ -473,18 +493,21 @@ pub fn handle_search_closed(app: &mut KglanceApp) -> Task<Message> {
     Task::none()
 }
 
-pub fn handle_selection_changed(app: &mut KglanceApp, selected: Option<String>) -> Task<Message> {
+pub fn handle_selection_changed(
+    app: &mut impl MarkdownHost,
+    selected: Option<String>,
+) -> Task<Message> {
     active_markdown_state_mut(app).selected_text = selected;
     Task::none()
 }
 
 pub fn handle_selection_drag_start(
-    app: &mut KglanceApp,
+    app: &mut impl MarkdownHost,
     block: usize,
     offset: usize,
 ) -> Task<Message> {
-    if !app.state.selection_menu.is_busy() {
-        app.state.selection_menu.hide();
+    if !app.state_mut().selection_menu.is_busy() {
+        app.state_mut().selection_menu.hide();
     }
     let s = active_markdown_state_mut(app);
     if s.is_dragging_selection && s.selection_range.is_some() {
@@ -502,7 +525,7 @@ pub fn handle_selection_drag_start(
 }
 
 pub fn handle_selection_drag_update(
-    app: &mut KglanceApp,
+    app: &mut impl MarkdownHost,
     block: usize,
     offset: usize,
 ) -> Task<Message> {
@@ -519,7 +542,7 @@ pub fn handle_selection_drag_update(
     Task::none()
 }
 
-pub fn handle_selection_drag_end(app: &mut KglanceApp) -> Task<Message> {
+pub fn handle_selection_drag_end(app: &mut impl MarkdownHost) -> Task<Message> {
     let s = active_markdown_state_mut(app);
     s.is_dragging_selection = false;
     s.auto_scroll_delta = None;
@@ -532,31 +555,32 @@ pub fn handle_selection_drag_end(app: &mut KglanceApp) -> Task<Message> {
     update_selected_text_from_range(app);
 
     // Don't overwrite the popup while a background action is loading or streaming.
-    if app.state.selection_menu.is_busy() {
+    if app.state().selection_menu.is_busy() {
         return Task::none();
     }
 
-    if app.state.config.selection_menu.enabled
+    if app.state().config.selection_menu.enabled
         && let Some(text) = active_markdown_state(app).selected_text.as_deref()
     {
         let trimmed = text.trim();
         if !trimmed.is_empty() {
             let pos = app
-                .state
+                .state()
                 .last_cursor_position
                 .unwrap_or(iced::Point::new(100.0, 100.0));
-            app.state.selection_menu = crate::core::selection_action::SelectionMenuState::Toolbar {
-                pos,
-                selected_text: trimmed.to_string(),
-            };
+            app.state_mut().selection_menu =
+                crate::core::selection_action::SelectionMenuState::Toolbar {
+                    pos,
+                    selected_text: trimmed.to_string(),
+                };
         }
     }
     Task::none()
 }
 
-pub fn handle_selection_clear(app: &mut KglanceApp) -> Task<Message> {
-    if !app.state.selection_menu.is_busy() {
-        app.state.selection_menu.hide();
+pub fn handle_selection_clear(app: &mut impl MarkdownHost) -> Task<Message> {
+    if !app.state_mut().selection_menu.is_busy() {
+        app.state_mut().selection_menu.hide();
     }
     let s = active_markdown_state_mut(app);
     s.selection_range = None;
@@ -566,13 +590,13 @@ pub fn handle_selection_clear(app: &mut KglanceApp) -> Task<Message> {
     Task::none()
 }
 
-pub fn handle_select_all(app: &mut KglanceApp) -> Task<Message> {
-    let blocks: &[Block] = match &app.current_content {
+pub fn handle_select_all(app: &mut impl MarkdownHost) -> Task<Message> {
+    let blocks: &[Block] = match &app.current_content() {
         Some(PreviewData::Markdown { blocks, .. }) => blocks.as_slice(),
         Some(PreviewData::Epub { .. }) => app
-            .state
+            .state()
             .epub
-            .active_blocks(app.state.config.ui.epub_reading_mode),
+            .active_blocks(app.state().config.ui.epub_reading_mode),
         _ => return Task::none(),
     };
 
@@ -603,7 +627,7 @@ pub fn handle_select_all(app: &mut KglanceApp) -> Task<Message> {
     Task::none()
 }
 
-pub fn handle_auto_scroll_tick(app: &mut KglanceApp) -> Task<Message> {
+pub fn handle_auto_scroll_tick(app: &mut impl MarkdownHost) -> Task<Message> {
     let Some(delta) = active_markdown_state(app).auto_scroll_delta else {
         return Task::none();
     };
@@ -614,12 +638,12 @@ pub fn handle_auto_scroll_tick(app: &mut KglanceApp) -> Task<Message> {
     s.scroll_controller.stop(new_y);
     s.smooth_scroll.stop(new_y);
 
-    let total_blocks = match &app.current_content {
+    let total_blocks = match &app.current_content() {
         Some(PreviewData::Markdown { blocks, .. }) => blocks.len(),
         Some(PreviewData::Epub { .. }) => app
-            .state
+            .state()
             .epub
-            .active_blocks(app.state.config.ui.epub_reading_mode)
+            .active_blocks(app.state().config.ui.epub_reading_mode)
             .len(),
         _ => 0,
     };
@@ -656,7 +680,11 @@ pub fn start_smooth_scroll(state: &mut crate::core::MarkdownState, target_y: f32
         .start_navigation(state.scroll_y, target_y, max_y);
 }
 
-pub fn handle_table_scrolled(app: &mut KglanceApp, block_index: usize, x: f32) -> Task<Message> {
+pub fn handle_table_scrolled(
+    app: &mut impl MarkdownHost,
+    block_index: usize,
+    x: f32,
+) -> Task<Message> {
     let state = active_markdown_state_mut(app);
     state.table_scroll_offsets.insert(block_index, x);
     Task::none()
@@ -709,24 +737,24 @@ fn find_table_under_cursor<'a>(
 }
 
 pub fn handle_smooth_wheel_scrolled(
-    app: &mut KglanceApp,
+    app: &mut impl MarkdownHost,
     delta: iced::mouse::ScrollDelta,
 ) -> Task<Message> {
-    let win_w = app.state.current_window_size.width;
-    let win_h = app.state.current_window_size.height;
-    if app.state.selection_menu.is_cursor_inside(
-        app.state.last_cursor_position,
+    let win_w = app.state().current_window_size.width;
+    let win_h = app.state().current_window_size.height;
+    if app.state().selection_menu.is_cursor_inside(
+        app.state().last_cursor_position,
         win_w,
         win_h,
-        &app.state.config.selection_menu.custom_actions,
+        &app.state().config.selection_menu.custom_actions,
     ) {
         return Task::none();
     }
-    if app.ctrl_held {
+    if app.ctrl_held() {
         return Task::none();
     }
 
-    let font_size = app.state.font_size;
+    let font_size = app.state().font_size;
     let state = active_markdown_state_mut(app);
     if state.viewport_height <= 0.0 {
         return Task::none();
@@ -740,27 +768,27 @@ pub fn handle_smooth_wheel_scrolled(
 
     match delta {
         iced::mouse::ScrollDelta::Lines { x, y } => {
-            let (x, y) = if app.shift_held && x.abs() <= f32::EPSILON && y.abs() > f32::EPSILON {
+            let (x, y) = if app.shift_held() && x.abs() <= f32::EPSILON && y.abs() > f32::EPSILON {
                 (y, 0.0)
             } else {
                 (x, y)
             };
             let mut table_task = Task::none();
             if x.abs() > f32::EPSILON
-                && let Some(cursor) = app.state.last_cursor_position
+                && let Some(cursor) = app.state().last_cursor_position
             {
-                let maybe_table_info = match &app.current_content {
+                let maybe_table_info = match &app.current_content() {
                     Some(PreviewData::Markdown { blocks, .. }) => {
-                        let state = &app.state.markdown;
+                        let state = &app.state().markdown;
                         find_table_under_cursor(blocks, state, cursor)
                             .map(|(idx, tbl)| (idx, tbl.clone()))
                     }
                     Some(PreviewData::Epub { .. }) => {
                         let blocks = app
-                            .state
+                            .state()
                             .epub
-                            .active_blocks(app.state.config.ui.epub_reading_mode);
-                        let state = &app.state.epub.markdown_state;
+                            .active_blocks(app.state().config.ui.epub_reading_mode);
+                        let state = &app.state().epub.markdown_state;
                         find_table_under_cursor(blocks, state, cursor)
                             .map(|(idx, tbl)| (idx, tbl.clone()))
                     }
@@ -820,7 +848,7 @@ pub fn handle_smooth_wheel_scrolled(
             table_task
         }
         iced::mouse::ScrollDelta::Pixels { x, y } => {
-            let (x, y) = if app.shift_held && x.abs() <= f32::EPSILON && y.abs() > f32::EPSILON {
+            let (x, y) = if app.shift_held() && x.abs() <= f32::EPSILON && y.abs() > f32::EPSILON {
                 (y, 0.0)
             } else {
                 (x, y)
@@ -830,12 +858,12 @@ pub fn handle_smooth_wheel_scrolled(
             let scaled_delta_y = -y * crate::core::scroll::TOUCHPAD_SCROLL_MULTIPLIER;
 
             if scaled_delta_x.abs() > f32::EPSILON
-                && let Some(cursor) = app.state.last_cursor_position
+                && let Some(cursor) = app.state().last_cursor_position
             {
                 let content_w = (win_w - 60.0).max(100.0);
-                let maybe_table_info = match &app.current_content {
+                let maybe_table_info = match &app.current_content() {
                     Some(PreviewData::Markdown { blocks, .. }) => {
-                        let state = &app.state.markdown;
+                        let state = &app.state().markdown;
                         find_table_under_cursor(blocks, state, cursor).map(|(idx, tbl)| {
                             let w = crate::features::markdown::view::components::estimate_table_total_width(
                                 tbl, font_size, content_w,
@@ -845,10 +873,10 @@ pub fn handle_smooth_wheel_scrolled(
                     }
                     Some(PreviewData::Epub { .. }) => {
                         let blocks = app
-                            .state
+                            .state()
                             .epub
-                            .active_blocks(app.state.config.ui.epub_reading_mode);
-                        let state = &app.state.epub.markdown_state;
+                            .active_blocks(app.state().config.ui.epub_reading_mode);
+                        let state = &app.state().epub.markdown_state;
                         find_table_under_cursor(blocks, state, cursor).map(|(idx, tbl)| {
                             let w = crate::features::markdown::view::components::estimate_table_total_width(
                                 tbl, font_size, content_w,
@@ -860,9 +888,9 @@ pub fn handle_smooth_wheel_scrolled(
                 };
 
                 if let Some((table_idx, total_table_w)) = maybe_table_info {
-                    let content_w = match &app.current_content {
-                        Some(PreviewData::Markdown { .. }) => app.state.markdown_content_width(),
-                        Some(PreviewData::Epub { .. }) => app.state.epub_content_width(),
+                    let content_w = match &app.current_content() {
+                        Some(PreviewData::Markdown { .. }) => app.state().markdown_content_width(),
+                        Some(PreviewData::Epub { .. }) => app.state().epub_content_width(),
                         _ => win_w - 60.0,
                     };
                     let max_scroll_x = (total_table_w - content_w).max(0.0);
@@ -914,15 +942,16 @@ pub fn handle_smooth_wheel_scrolled(
 }
 
 pub(crate) fn sync_epub_active_chapter_on_scroll(
-    app: &mut KglanceApp,
+    app: &mut impl MarkdownHost,
     current_y: f32,
 ) -> Task<Message> {
-    if matches!(app.current_content, Some(PreviewData::Epub { .. }))
-        && app.state.config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous
-        && !app.state.epub.chapter_block_offsets.is_empty()
+    if matches!(app.current_content(), Some(PreviewData::Epub { .. }))
+        && app.state().config.ui.epub_reading_mode
+            == crate::core::config::EpubReadingMode::Continuous
+        && !app.state().epub.chapter_block_offsets.is_empty()
     {
-        let offsets = &app.state.epub.markdown_state.block_y_offsets;
-        let detection_offset = heading_active_detection_offset_y(app.state.font_size);
+        let offsets = &app.state().epub.markdown_state.block_y_offsets;
+        let detection_offset = heading_active_detection_offset_y(app.state().font_size);
         let target_y = current_y + detection_offset;
         let visible_block_idx = match offsets.binary_search_by(|probe| {
             probe
@@ -933,27 +962,27 @@ pub(crate) fn sync_epub_active_chapter_on_scroll(
             Err(idx) => idx.saturating_sub(1),
         };
 
-        let target_offsets = if !app.state.epub.chapter_target_offsets.is_empty() {
-            &app.state.epub.chapter_target_offsets
+        let target_offsets = if !app.state().epub.chapter_target_offsets.is_empty() {
+            &app.state().epub.chapter_target_offsets
         } else {
-            &app.state.epub.chapter_block_offsets
+            &app.state().epub.chapter_block_offsets
         };
 
         let next_idx = target_offsets.partition_point(|&offset| offset <= visible_block_idx);
         let ch_idx = next_idx
             .saturating_sub(1)
-            .min(app.state.epub.chapters.len().saturating_sub(1));
+            .min(app.state().epub.chapters.len().saturating_sub(1));
 
-        let prev_active = app.state.epub.active_chapter;
-        app.state.epub.active_chapter = ch_idx;
+        let prev_active = app.state_mut().epub.active_chapter;
+        app.state_mut().epub.active_chapter = ch_idx;
 
         // Auto-expand ancestors if newly active or previously collapsed
-        if ch_idx < app.state.epub.chapters.len() {
-            let mut curr_level = app.state.epub.chapters[ch_idx].level;
+        if ch_idx < app.state().epub.chapters.len() {
+            let mut curr_level = app.state().epub.chapters[ch_idx].level;
             for parent_idx in (0..ch_idx).rev() {
-                let p_level = app.state.epub.chapters[parent_idx].level;
+                let p_level = app.state().epub.chapters[parent_idx].level;
                 if p_level < curr_level {
-                    app.state.epub.collapsed_chapters.remove(&parent_idx);
+                    app.state_mut().epub.collapsed_chapters.remove(&parent_idx);
                     curr_level = p_level;
                     if p_level <= 1 {
                         break;
@@ -963,10 +992,10 @@ pub(crate) fn sync_epub_active_chapter_on_scroll(
         }
 
         // Only dispatch sidebar scroll when active chapter changes or sidebar is visible
-        if prev_active != ch_idx && app.state.epub.sidebar_visible {
+        if prev_active != ch_idx && app.state().epub.sidebar_visible {
             let target_sidebar_y =
                 crate::features::epub::view::sidebar::calculate_chapter_target_scroll_y(
-                    &app.state.epub,
+                    &app.state().epub,
                     ch_idx,
                 );
             return operation::scroll_to(
@@ -981,8 +1010,11 @@ pub(crate) fn sync_epub_active_chapter_on_scroll(
     Task::none()
 }
 
-pub fn handle_smooth_scroll_tick(app: &mut KglanceApp, now: std::time::Instant) -> Task<Message> {
-    let font_size = app.state.font_size;
+pub fn handle_smooth_scroll_tick(
+    app: &mut impl MarkdownHost,
+    now: std::time::Instant,
+) -> Task<Message> {
+    let font_size = app.state().font_size;
     let state = active_markdown_state_mut(app);
     let extent = crate::core::scroll::ViewportExtent {
         content_height: state.total_content_height,
@@ -1077,24 +1109,24 @@ pub fn handle_smooth_scroll_tick(app: &mut KglanceApp, now: std::time::Instant) 
 }
 
 pub fn handle_touchpad_gesture_ended(
-    _app: &mut KglanceApp,
+    _app: &mut impl MarkdownHost,
     _event_time: std::time::Instant,
 ) -> Task<Message> {
     Task::none()
 }
 
-pub(crate) fn update_selected_text_from_range(app: &mut KglanceApp) {
+pub(crate) fn update_selected_text_from_range(app: &mut impl MarkdownHost) {
     let range = active_markdown_state(app).selection_range;
     let Some(range) = range else {
         return;
     };
-    let selected = match &app.current_content {
+    let selected = match &app.current_content() {
         Some(PreviewData::Markdown { blocks, .. }) => build_selected_text(blocks, range),
         Some(PreviewData::Epub { .. }) => {
             let blocks = app
-                .state
+                .state()
                 .epub
-                .active_blocks(app.state.config.ui.epub_reading_mode);
+                .active_blocks(app.state().config.ui.epub_reading_mode);
             build_selected_text(blocks, range)
         }
         _ => None,
@@ -1576,31 +1608,32 @@ fn collect_quote_plain_texts(
 pub const FONT_MIN: f32 = 8.0;
 pub const FONT_MAX: f32 = 48.0;
 
-pub fn zoom_markdown_font(app: &mut KglanceApp, direction: f32) -> Option<Task<Message>> {
-    let target = app.state.font_size + direction;
+pub fn zoom_markdown_font(app: &mut impl MarkdownHost, direction: f32) -> Option<Task<Message>> {
+    let target = app.state().font_size + direction;
     rescale_markdown_font(app, target)
 }
 
-pub fn rescale_markdown_font(app: &mut KglanceApp, new_size: f32) -> Option<Task<Message>> {
-    let old_size = app.state.font_size;
+pub fn rescale_markdown_font(app: &mut impl MarkdownHost, new_size: f32) -> Option<Task<Message>> {
+    let old_size = app.state().font_size;
     let new_size = new_size.clamp(FONT_MIN, FONT_MAX);
     if (new_size - old_size).abs() < f32::EPSILON {
         return Some(Task::none());
     }
-    app.state.font_size = new_size;
+    app.state_mut().font_size = new_size;
 
     app.commit_config_change("markdown config updated");
 
-    app.state
+    app.state_mut()
         .toasts
         .retain(|t| !t.message.starts_with("Font Size:"));
     let toast = app.show_toast(format!("Font Size: {:.0}px", new_size));
 
-    let scroll_task = match app.current_content {
-        Some(PreviewData::Markdown { ref blocks, .. }) => {
-            let content_width = app.state.markdown_content_width();
+    let (state, content) = app.split_state_and_content();
+    let scroll_task = match content {
+        Some(PreviewData::Markdown { blocks, .. }) => {
+            let content_width = state.markdown_content_width();
             let new_scroll_y = crate::features::markdown::rescale_and_update_markdown_layout(
-                &mut app.state.markdown,
+                &mut state.markdown,
                 blocks,
                 old_size,
                 new_size,
@@ -1615,9 +1648,9 @@ pub fn rescale_markdown_font(app: &mut KglanceApp, new_size: f32) -> Option<Task
             )
         }
         Some(PreviewData::Epub { .. }) => {
-            let epub_content_width = app.state.epub_content_width();
-            let reading_mode = app.state.config.ui.epub_reading_mode;
-            let epub = &mut app.state.epub;
+            let epub_content_width = app.state().epub_content_width();
+            let reading_mode = app.state_mut().config.ui.epub_reading_mode;
+            let epub = &mut app.state_mut().epub;
             let blocks = if reading_mode == crate::core::config::EpubReadingMode::Continuous {
                 epub.continuous_blocks.as_slice()
             } else {
@@ -1656,38 +1689,42 @@ pub const MAX_PAGE_WIDTH: f32 = 2400.0;
 pub const PAGE_WIDTH_STEP: f32 = 40.0;
 pub const DEFAULT_PAGE_WIDTH: f32 = 820.0;
 
-pub fn zoom_markdown_page_width(app: &mut KglanceApp, delta: f32) -> Option<Task<Message>> {
+pub fn zoom_markdown_page_width(app: &mut impl MarkdownHost, delta: f32) -> Option<Task<Message>> {
     let current_width = app
-        .state
+        .state()
         .markdown_max_text_width()
         .unwrap_or(DEFAULT_PAGE_WIDTH);
     let target = (current_width + delta).clamp(MIN_PAGE_WIDTH, MAX_PAGE_WIDTH);
     rescale_markdown_page_width(app, target)
 }
 
-pub fn rescale_markdown_page_width(app: &mut KglanceApp, new_width: f32) -> Option<Task<Message>> {
-    let old_width = app.state.config.ui.max_text_width;
+pub fn rescale_markdown_page_width(
+    app: &mut impl MarkdownHost,
+    new_width: f32,
+) -> Option<Task<Message>> {
+    let old_width = app.state().config.ui.max_text_width;
     let clamped_width = new_width.clamp(MIN_PAGE_WIDTH, MAX_PAGE_WIDTH);
     if let Some(old) = old_width
         && (clamped_width - old).abs() < f32::EPSILON
     {
         return Some(Task::none());
     }
-    app.state.config.ui.max_text_width = Some(clamped_width);
+    app.state_mut().config.ui.max_text_width = Some(clamped_width);
 
     app.commit_config_change("markdown config updated");
 
-    app.state
+    app.state_mut()
         .toasts
         .retain(|t| !t.message.starts_with("Page Width:"));
     let toast = app.show_toast(format!("Page Width: {clamped_width:.0}px"));
 
-    let scroll_task = match app.current_content {
-        Some(PreviewData::Markdown { ref blocks, .. }) => {
-            let s = app.state.font_size;
-            let content_width = app.state.markdown_content_width();
+    let (state, content) = app.split_state_and_content();
+    let scroll_task = match content {
+        Some(PreviewData::Markdown { blocks, .. }) => {
+            let s = state.font_size;
+            let content_width = state.markdown_content_width();
             let new_scroll_y = crate::features::markdown::rescale_and_update_markdown_layout(
-                &mut app.state.markdown,
+                &mut state.markdown,
                 blocks,
                 s,
                 s,
@@ -1702,10 +1739,10 @@ pub fn rescale_markdown_page_width(app: &mut KglanceApp, new_width: f32) -> Opti
             )
         }
         Some(PreviewData::Epub { .. }) => {
-            let s = app.state.font_size;
-            let epub_content_width = app.state.epub_content_width();
-            let reading_mode = app.state.config.ui.epub_reading_mode;
-            let epub = &mut app.state.epub;
+            let s = app.state().font_size;
+            let epub_content_width = app.state().epub_content_width();
+            let reading_mode = app.state_mut().config.ui.epub_reading_mode;
+            let epub = &mut app.state_mut().epub;
             let blocks = if reading_mode == crate::core::config::EpubReadingMode::Continuous {
                 epub.continuous_blocks.as_slice()
             } else {

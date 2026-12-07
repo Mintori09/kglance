@@ -1883,6 +1883,48 @@ impl KglanceApp {
     }
 }
 
+impl crate::features::markdown::update::MarkdownHost for KglanceApp {
+    fn state(&self) -> &KglanceState {
+        &self.state
+    }
+
+    fn state_mut(&mut self) -> &mut KglanceState {
+        &mut self.state
+    }
+
+    fn current_content(&self) -> Option<&PreviewData> {
+        self.current_content.as_ref()
+    }
+
+    fn split_state_and_content(&mut self) -> (&mut KglanceState, Option<&PreviewData>) {
+        (&mut self.state, self.current_content.as_ref())
+    }
+
+    fn ctrl_held(&self) -> bool {
+        self.ctrl_held
+    }
+
+    fn shift_held(&self) -> bool {
+        self.shift_held
+    }
+
+    fn record_read_position(&mut self) {
+        self.record_read_position();
+    }
+
+    fn commit_config_change(&mut self, context: &str) {
+        self.commit_config_change(context);
+    }
+
+    fn show_toast(&mut self, message: String) -> Task<Message> {
+        self.show_toast(message)
+    }
+
+    fn close_file_tree(&mut self) {
+        crate::app::update::file_tree::close_file_tree(self);
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod test_util {
     use super::*;
