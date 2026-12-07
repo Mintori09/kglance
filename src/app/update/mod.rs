@@ -835,7 +835,13 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 generation_id,
                 index,
                 png_bytes,
-            } => handle_mermaid_rendered(app, generation_id, index, png_bytes),
+            } => handle_mermaid_rendered(
+                &mut app.state,
+                app.current_content.as_mut(),
+                generation_id,
+                index,
+                png_bytes,
+            ),
             crate::app::messages::MarkdownMsg::ImageLoaded {
                 generation_id,
                 path,
@@ -846,7 +852,13 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                         .ok()
                         .map(|a| (*a).clone())
                 });
-                handle_markdown_image_loaded(app, generation_id, path, payload)
+                handle_markdown_image_loaded(
+                    &mut app.state,
+                    app.current_content.as_ref(),
+                    generation_id,
+                    path,
+                    payload,
+                )
             }
             crate::app::messages::MarkdownMsg::SelectionChanged(s) => {
                 crate::features::markdown::update::handle_selection_changed(app, s)
@@ -906,8 +918,13 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 }
             }
             crate::app::messages::MarkdownMsg::AnimationTick => {
+                let is_epub = matches!(
+                    app.current_content,
+                    Some(crate::core::PreviewData::Epub { .. })
+                );
                 crate::features::markdown::view::components::image::handle_markdown_animation_tick(
-                    app,
+                    &mut app.state,
+                    is_epub,
                 )
             }
         },

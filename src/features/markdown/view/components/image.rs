@@ -1,5 +1,6 @@
 use super::style::{STYLE, lightbox_button_style};
-use crate::app::{KglanceApp, Message};
+use crate::app::Message;
+use crate::core::KglanceState;
 use crate::core::PreviewData;
 use crate::features::image::png_to_rgba_handle;
 use crate::features::markdown::Block;
@@ -290,14 +291,14 @@ pub(crate) fn render_inline_image<'a>(
 }
 
 pub fn handle_mermaid_rendered(
-    app: &mut KglanceApp,
+    state: &mut KglanceState,
+    current_content: Option<&mut PreviewData>,
     generation_id: usize,
     index: usize,
     png_bytes: Option<Vec<u8>>,
 ) -> Task<Message> {
     if generation_id
-        != app
-            .state
+        != state
             .markdown
             .generation_id
             .load(std::sync::atomic::Ordering::Relaxed)
@@ -306,7 +307,7 @@ pub fn handle_mermaid_rendered(
             "Discarding stale MermaidBlockRendered[{}] (msg gen: {}, current gen: {})",
             index,
             generation_id,
-            app.state
+            state
                 .markdown
                 .generation_id
                 .load(std::sync::atomic::Ordering::Relaxed)
@@ -319,38 +320,26 @@ pub fn handle_mermaid_rendered(
         index,
         if png_bytes.is_some() { "Some" } else { "None" }
     );
-    if let Some(PreviewData::Markdown { blocks, .. }) = app.current_content.as_mut()
+    if let Some(PreviewData::Markdown { blocks, .. }) = current_content
         && let Some(Block::Mermaid { rendered, .. }) = blocks.get_mut(index)
     {
         *rendered = png_bytes.clone();
     }
     if let Some(png) = png_bytes {
         if let Some(handle) = png_to_rgba_handle(png) {
-            if app.state.markdown.cached_mermaid_handles.len()
+            if state.markdown.cached_mermaid_handles.len()
                 >= crate::features::markdown::types::MAX_MERMAID_HANDLES
-                && !app
-                    .state
-                    .markdown
-                    .cached_mermaid_handles
-                    .contains_key(&index)
-                && let Some(evict_idx) = app
-                    .state
-                    .markdown
-                    .cached_mermaid_handles
-                    .keys()
-                    .next()
-                    .copied()
+                && !state.markdown.cached_mermaid_handles.contains_key(&index)
+                && let Some(evict_idx) =
+                    state.markdown.cached_mermaid_handles.keys().next().copied()
             {
-                app.state.markdown.cached_mermaid_handles.remove(&evict_idx);
+                state.markdown.cached_mermaid_handles.remove(&evict_idx);
             }
-            app.state
-                .markdown
-                .cached_mermaid_handles
-                .insert(index, handle);
+            state.markdown.cached_mermaid_handles.insert(index, handle);
             log_debug!(
                 "Inserted handle at index {}, cache size={}",
                 index,
-                app.state.markdown.cached_mermaid_handles.len()
+                state.markdown.cached_mermaid_handles.len()
             );
         } else {
             log_debug!("png_to_rgba_handle returned None for block[{}]", index);
@@ -360,20 +349,21 @@ pub fn handle_mermaid_rendered(
 }
 
 pub fn handle_markdown_image_loaded(
-    app: &mut KglanceApp,
+    state: &mut KglanceState,
+    current_content: Option<&PreviewData>,
     generation_id: usize,
     path: String,
     payload: Option<crate::features::image::DecodedImagePayload>,
 ) -> Task<Message> {
-    let is_epub = matches!(app.current_content, Some(PreviewData::Epub { .. }));
+    let is_epub = matches!(current_content, Some(PreviewData::Epub { .. }));
     let target_gen = if is_epub {
-        app.state
+        state
             .epub
             .markdown_state
             .generation_id
             .load(std::sync::atomic::Ordering::Relaxed)
     } else {
-        app.state
+        state
             .markdown
             .generation_id
             .load(std::sync::atomic::Ordering::Relaxed)
@@ -403,67 +393,60 @@ pub fn handle_markdown_image_loaded(
         );
 
         let size_changed = if is_epub {
-            let old_size = app
-                .state
+            let old_size = state
                 .epub
                 .markdown_state
                 .cached_image_sizes
                 .get(&path)
                 .copied();
-            app.state
+            state
                 .epub
                 .markdown_state
                 .cached_image_handles
                 .insert(path.clone(), handle);
-            app.state
+            state
                 .epub
                 .markdown_state
                 .cached_image_sizes
                 .insert(path.clone(), (w, h));
             if let Some(anim) = anim_opt {
-                app.state
+                state
                     .epub
                     .markdown_state
                     .animated_gifs
                     .insert(path.clone(), anim);
-                if app.state.epub.markdown_state.animation_start_time.is_none() {
-                    app.state.epub.markdown_state.animation_start_time =
+                if state.epub.markdown_state.animation_start_time.is_none() {
+                    state.epub.markdown_state.animation_start_time =
                         Some(std::time::Instant::now());
                 }
             }
             old_size != Some((w, h))
         } else {
-            let old_size = app.state.markdown.cached_image_sizes.get(&path).copied();
+            let old_size = state.markdown.cached_image_sizes.get(&path).copied();
 
             // Bounded eviction: enforce MAX_IMAGE_HANDLES
-            if app.state.markdown.cached_image_handles.len()
+            if state.markdown.cached_image_handles.len()
                 >= crate::features::markdown::types::MAX_IMAGE_HANDLES
-                && !app.state.markdown.cached_image_handles.contains_key(&path)
-                && let Some(evict_key) = app
-                    .state
-                    .markdown
-                    .cached_image_handles
-                    .keys()
-                    .next()
-                    .cloned()
+                && !state.markdown.cached_image_handles.contains_key(&path)
+                && let Some(evict_key) = state.markdown.cached_image_handles.keys().next().cloned()
             {
-                app.state.markdown.cached_image_handles.remove(&evict_key);
-                app.state.markdown.cached_image_sizes.remove(&evict_key);
-                app.state.markdown.animated_gifs.remove(&evict_key);
+                state.markdown.cached_image_handles.remove(&evict_key);
+                state.markdown.cached_image_sizes.remove(&evict_key);
+                state.markdown.animated_gifs.remove(&evict_key);
             }
 
-            app.state
+            state
                 .markdown
                 .cached_image_handles
                 .insert(path.clone(), handle);
-            app.state
+            state
                 .markdown
                 .cached_image_sizes
                 .insert(path.clone(), (w, h));
             if let Some(anim) = anim_opt {
-                app.state.markdown.animated_gifs.insert(path.clone(), anim);
-                if app.state.markdown.animation_start_time.is_none() {
-                    app.state.markdown.animation_start_time = Some(std::time::Instant::now());
+                state.markdown.animated_gifs.insert(path.clone(), anim);
+                if state.markdown.animation_start_time.is_none() {
+                    state.markdown.animation_start_time = Some(std::time::Instant::now());
                 }
             }
             old_size != Some((w, h))
@@ -471,10 +454,10 @@ pub fn handle_markdown_image_loaded(
 
         if size_changed {
             if is_epub {
-                let content_width = app.state.epub_content_width();
-                let font_size = app.state.font_size;
-                let reading_mode = app.state.config.ui.epub_reading_mode;
-                let epub = &mut app.state.epub;
+                let content_width = state.epub_content_width();
+                let font_size = state.font_size;
+                let reading_mode = state.config.ui.epub_reading_mode;
+                let epub = &mut state.epub;
                 let blocks = if reading_mode == crate::core::config::EpubReadingMode::Continuous {
                     epub.continuous_blocks.as_slice()
                 } else {
@@ -488,12 +471,12 @@ pub fn handle_markdown_image_loaded(
                     font_size,
                     content_width,
                 );
-            } else if let Some(PreviewData::Markdown { ref blocks, .. }) = app.current_content {
-                let content_width = app.state.markdown_content_width();
+            } else if let Some(PreviewData::Markdown { blocks, .. }) = current_content {
+                let content_width = state.markdown_content_width();
                 crate::features::markdown::force_recompute_markdown_layout(
-                    &mut app.state.markdown,
+                    &mut state.markdown,
                     blocks,
-                    app.state.font_size,
+                    state.font_size,
                     content_width,
                 );
             }
@@ -504,22 +487,21 @@ pub fn handle_markdown_image_loaded(
             w,
             h,
             if is_epub {
-                app.state.epub.markdown_state.cached_image_handles.len()
+                state.epub.markdown_state.cached_image_handles.len()
             } else {
-                app.state.markdown.cached_image_handles.len()
+                state.markdown.cached_image_handles.len()
             }
         );
     }
     Task::none()
 }
 
-pub fn handle_markdown_animation_tick(app: &mut KglanceApp) -> Task<Message> {
+pub fn handle_markdown_animation_tick(state: &mut KglanceState, is_epub: bool) -> Task<Message> {
     let now = std::time::Instant::now();
-    let is_epub = matches!(app.current_content, Some(PreviewData::Epub { .. }));
     let md = if is_epub {
-        &mut app.state.epub.markdown_state
+        &mut state.epub.markdown_state
     } else {
-        &mut app.state.markdown
+        &mut state.markdown
     };
 
     let Some(start_time) = md.animation_start_time else {
@@ -574,40 +556,38 @@ mod tests {
 
     #[test]
     fn test_handle_markdown_image_loaded_animated_gif() {
-        let mut app = KglanceApp {
-            current_content: Some(PreviewData::Markdown {
-                blocks: vec![],
-                raw_text: String::new(),
-            }),
-            ..Default::default()
+        let mut state = KglanceState::default();
+        let content = PreviewData::Markdown {
+            blocks: vec![],
+            raw_text: String::new(),
         };
         let gif_bytes = create_test_gif();
         let payload = crate::features::image::decode_image_bytes(gif_bytes);
-        let gen_id = app
-            .state
+        let gen_id = state
             .markdown
             .generation_id
             .load(std::sync::atomic::Ordering::Relaxed);
         let path = "test_animation.gif".to_string();
 
-        let _ = handle_markdown_image_loaded(&mut app, gen_id, path.clone(), payload);
+        let _ =
+            handle_markdown_image_loaded(&mut state, Some(&content), gen_id, path.clone(), payload);
 
-        assert!(app.state.markdown.cached_image_handles.contains_key(&path));
+        assert!(state.markdown.cached_image_handles.contains_key(&path));
         assert_eq!(
-            app.state.markdown.cached_image_sizes.get(&path),
+            state.markdown.cached_image_sizes.get(&path),
             Some(&(20, 20))
         );
-        assert!(app.state.markdown.animated_gifs.contains_key(&path));
-        assert!(app.state.markdown.animation_start_time.is_some());
+        assert!(state.markdown.animated_gifs.contains_key(&path));
+        assert!(state.markdown.animation_start_time.is_some());
 
-        let initial_handle_id = app.state.markdown.cached_image_handles[&path].id();
+        let initial_handle_id = state.markdown.cached_image_handles[&path].id();
 
         // Advance animation_start_time so elapsed time points to frame 1 (at 60ms)
-        app.state.markdown.animation_start_time =
+        state.markdown.animation_start_time =
             Some(std::time::Instant::now() - std::time::Duration::from_millis(60));
-        let _ = handle_markdown_animation_tick(&mut app);
+        let _ = handle_markdown_animation_tick(&mut state, false);
 
-        let new_handle_id = app.state.markdown.cached_image_handles[&path].id();
+        let new_handle_id = state.markdown.cached_image_handles[&path].id();
         assert_ne!(
             initial_handle_id, new_handle_id,
             "Handle should advance to next frame on tick"
