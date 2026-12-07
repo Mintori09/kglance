@@ -45,20 +45,20 @@ watch +COMMAND='test':
     cargo watch --clear --exec "{{COMMAND}}"
 
 run +arg=".":
-    cargo run --bin kglance -- --standalone "{{arg}}"
+    cargo run --bin kglance-daemon -- --standalone "{{arg}}"
 
 run-release +arg=".":
-    cargo run --release --bin kglance -- --standalone "{{arg}}"
+    cargo run --release --bin kglance-daemon -- --standalone "{{arg}}"
 
 run-bench +arg=".":
-    cargo run --release --bin kglance -- --daemon --bench "{{arg}}"
+    cargo run --release --bin kglance-daemon -- --daemon --bench "{{arg}}"
 
 dev +arg=".":
     cargo run --bin kglance -- "{{arg}}"
 
 restart-daemon:
-    -pkill -f "kglance daemon" || true
-    cargo run --bin kglance -- daemon
+    -pkill -f "kglance-daemon daemon" || true
+    cargo run --bin kglance-daemon -- daemon
 
 release:
     cargo build --release

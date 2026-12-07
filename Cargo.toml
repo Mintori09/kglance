@@ -122,6 +122,16 @@ license = "AGPL-3.0-only"
 description = "A high-performance file preview system for KDE Plasma 6"
 repository = "https://github.com/Mintori09/kglance"
 authors = ["Mintori"]
+default-run = "kglance"
+autobins = false
+
+[[bin]]
+name = "kglance"
+path = "src/bin/client.rs"
+
+[[bin]]
+name = "kglance-daemon"
+path = "src/main.rs"
 
 [dependencies]
 kglance-core = { workspace = true }
@@ -356,10 +366,6 @@ harness = false
 [[bench]]
 name = "video_ui_bench"
 harness = false
-
-[[bin]]
-name = "kglance"
-path = "src/main.rs"
 
 [profile.dev]
 opt-level = 0

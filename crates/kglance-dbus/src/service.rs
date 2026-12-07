@@ -71,6 +71,48 @@ impl DaemonService {
             is_gui_open,
         }
     }
+
+    pub fn handle_is_gui_open(&self) -> bool {
+        self.is_gui_open.load(std::sync::atomic::Ordering::Acquire)
+    }
+
+    pub async fn handle_show_preview(&mut self, file_path: &str) -> Result<(), String> {
+        self.show_preview(file_path)
+            .await
+            .map_err(|e| e.to_string())
+    }
+
+    pub async fn handle_show_multiple_previews(
+        &mut self,
+        file_paths: Vec<String>,
+    ) -> Result<(), String> {
+        self.show_multiple_previews(file_paths)
+            .await
+            .map_err(|e| e.to_string())
+    }
+
+    pub async fn handle_update_preview(&mut self, file_path: &str) -> Result<(), String> {
+        self.update_preview(file_path)
+            .await
+            .map_err(|e| e.to_string())
+    }
+
+    pub async fn handle_update_multiple_previews(
+        &mut self,
+        file_paths: Vec<String>,
+    ) -> Result<(), String> {
+        self.update_multiple_previews(file_paths)
+            .await
+            .map_err(|e| e.to_string())
+    }
+
+    pub async fn handle_hide_preview(&mut self) -> Result<(), String> {
+        self.hide_preview().await.map_err(|e| e.to_string())
+    }
+
+    pub async fn handle_quit(&mut self) {
+        let _ = self.quit().await;
+    }
 }
 
 #[interface(name = "org.mintori.Kglance")]

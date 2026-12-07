@@ -190,6 +190,7 @@ jobs:
           ARCHIVE_DIR="kglance-${VERSION}-${{ matrix.arch }}-unknown-linux-gnu"
           mkdir -p "${ARCHIVE_DIR}"
           cp "target/release/${BINARY}" "${ARCHIVE_DIR}/"
+          cp "target/release/kglance-daemon" "${ARCHIVE_DIR}/"
           cp "data/${APP_ID}.desktop" "${ARCHIVE_DIR}/"
           cp "data/${APP_ID}-rust.desktop" "${ARCHIVE_DIR}/"
           cp "data/${APP_ID}.svg" "${ARCHIVE_DIR}/"

@@ -149,6 +149,8 @@ fn run_daemon() -> Result<(), Box<dyn std::error::Error>> {
     let is_gui_open = Arc::new(std::sync::atomic::AtomicBool::new(false));
     let daemon_gui_open = is_gui_open.clone();
 
+    kglance::uds::spawn_uds_listener(registry.clone(), tx.clone(), is_gui_open.clone());
+
     let zbus_registry = registry.clone();
     let _zbus_thread = std::thread::spawn(move || {
         log_info!("Starting DBus zbus thread...");
