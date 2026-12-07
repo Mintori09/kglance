@@ -53,6 +53,61 @@ pub fn refresh_all_watched_tree_dirs(app: &KglanceApp) -> Task<Message> {
     }
 }
 
+pub fn load_folder_task(path: PathBuf, depth: usize) -> Task<Message> {
+    let scan_path = path.clone();
+    Task::perform(
+        async move {
+            tokio::task::spawn_blocking(move || {
+                crate::features::file_tree::scanner::scan_directory(&scan_path, depth)
+            })
+            .await
+            .unwrap_or_default()
+        },
+        move |children| {
+            FileTreeMsg::FolderLoaded {
+                path,
+                children: kglance_core::OpaquePayload::new(children),
+            }
+            .into()
+        },
+    )
+}
+
+pub fn load_root_task(root: PathBuf) -> Task<Message> {
+    let scan_path = root.clone();
+    Task::perform(
+        async move {
+            tokio::task::spawn_blocking(move || {
+                crate::features::file_tree::scanner::scan_directory(&scan_path, 0)
+            })
+            .await
+            .unwrap_or_default()
+        },
+        move |nodes| {
+            FileTreeMsg::RootLoaded {
+                root,
+                nodes: kglance_core::OpaquePayload::new(nodes),
+            }
+            .into()
+        },
+    )
+}
+
+pub fn sync_external_path_task(app: &mut KglanceApp, target_path: &Path) -> Task<Message> {
+    let sync = app.state.file_tree.update_external_path(target_path);
+    if let Some(root) = sync.root_to_scan {
+        return load_root_task(root);
+    }
+    if sync.folders_to_scan.is_empty() {
+        return Task::none();
+    }
+    Task::batch(
+        sync.folders_to_scan
+            .into_iter()
+            .map(|(path, depth)| load_folder_task(path, depth)),
+    )
+}
+
 pub fn handle_file_tree_msg(app: &mut KglanceApp, msg: FileTreeMsg) -> Task<Message> {
     match msg {
         FileTreeMsg::Toggle => handle_toggle_file_tree(app),
@@ -60,23 +115,30 @@ pub fn handle_file_tree_msg(app: &mut KglanceApp, msg: FileTreeMsg) -> Task<Mess
             let needs_load = app.state.file_tree.toggle_folder(&path);
             sync_file_tree_watcher(app);
             if let Some(depth) = needs_load {
-                let scan_path = path.clone();
-                return Task::perform(
-                    async move {
-                        tokio::task::spawn_blocking(move || {
-                            crate::features::file_tree::scanner::scan_directory(&scan_path, depth)
-                        })
-                        .await
-                        .unwrap_or_default()
-                    },
-                    move |children| {
-                        FileTreeMsg::FolderLoaded {
-                            path,
-                            children: kglance_core::OpaquePayload::new(children),
-                        }
-                        .into()
-                    },
-                );
+                return load_folder_task(path, depth);
+            }
+            Task::none()
+        }
+        FileTreeMsg::RootLoaded { root, nodes } => {
+            if app.state.file_tree.root_dir.as_ref() == Some(&root)
+                && let Ok(arc) =
+                    nodes.downcast_arc::<Vec<crate::features::file_tree::FileTreeNode>>()
+            {
+                app.state.file_tree.nodes = (*arc).clone();
+                let folders_to_scan =
+                    if let Some(selected) = app.state.file_tree.selected_path.clone() {
+                        app.state.file_tree.select_and_reveal_path(&selected)
+                    } else {
+                        Vec::new()
+                    };
+                sync_file_tree_watcher(app);
+                if !folders_to_scan.is_empty() {
+                    return Task::batch(
+                        folders_to_scan
+                            .into_iter()
+                            .map(|(p, depth)| load_folder_task(p, depth)),
+                    );
+                }
             }
             Task::none()
         }
@@ -87,7 +149,20 @@ pub fn handle_file_tree_msg(app: &mut KglanceApp, msg: FileTreeMsg) -> Task<Mess
                 app.state
                     .file_tree
                     .set_folder_children(&path, (*arc).clone());
+                let folders_to_scan =
+                    if let Some(selected) = app.state.file_tree.selected_path.clone() {
+                        app.state.file_tree.select_and_reveal_path(&selected)
+                    } else {
+                        Vec::new()
+                    };
                 sync_file_tree_watcher(app);
+                if !folders_to_scan.is_empty() {
+                    return Task::batch(
+                        folders_to_scan
+                            .into_iter()
+                            .map(|(p, depth)| load_folder_task(p, depth)),
+                    );
+                }
             }
             Task::none()
         }
@@ -184,11 +259,14 @@ fn handle_toggle_file_tree(app: &mut KglanceApp) -> Task<Message> {
         app.state.epub.sidebar_visible = false;
 
         if !app.state.file_name.is_empty() {
-            let p = Path::new(&app.state.file_name);
+            let p = PathBuf::from(&app.state.file_name);
             if app.state.file_tree.root_dir.is_none() {
-                app.state.file_tree.update_external_path(p);
+                tasks.push(sync_external_path_task(app, &p));
             } else {
-                app.state.file_tree.select_and_reveal_path(p);
+                let folders_to_scan = app.state.file_tree.select_and_reveal_path(&p);
+                for (folder, depth) in folders_to_scan {
+                    tasks.push(load_folder_task(folder, depth));
+                }
             }
         }
         sync_file_tree_watcher(app);

@@ -399,7 +399,7 @@ impl KglanceApp {
         state.read_positions = read_positions;
         state.apply_scroll_config(&scroll_config);
 
-        if !initial_paths.is_empty() {
+        let initial_tree_root = if !initial_paths.is_empty() {
             state.playlist = initial_paths.to_vec();
             state.current_index = 0;
             state.file_name = initial_paths[0].clone();
@@ -407,8 +407,11 @@ impl KglanceApp {
             state.content_ready = false;
             state
                 .file_tree
-                .update_external_path(std::path::Path::new(&initial_paths[0]));
-        }
+                .update_external_path(std::path::Path::new(&initial_paths[0]))
+                .root_to_scan
+        } else {
+            None
+        };
 
         let (action_tx, action_rx) = tokio::sync::mpsc::unbounded_channel::<String>();
         let (global_menu, menu_handle) = match crate::dbus::global_menu::init_global_menu(
@@ -455,14 +458,19 @@ impl KglanceApp {
             last_menu_sync: None,
         };
 
-        let task = if !initial_paths.is_empty() {
+        let mut tasks = Vec::new();
+        if !initial_paths.is_empty() {
             let path_str = initial_paths[0].clone();
-            crate::app::update::navigation::load_file_task(&app, path_str, |_| {
-                crate::app::messages::ActionMsg::CloseRequested.into()
-            })
-        } else {
-            Task::none()
-        };
+            tasks.push(crate::app::update::navigation::load_file_task(
+                &app,
+                path_str,
+                |_| crate::app::messages::ActionMsg::CloseRequested.into(),
+            ));
+        }
+        if let Some(root) = initial_tree_root {
+            tasks.push(crate::app::update::file_tree::load_root_task(root));
+        }
+        let task = Task::batch(tasks);
 
         (app, task)
     }

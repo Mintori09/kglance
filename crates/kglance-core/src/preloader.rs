@@ -37,8 +37,27 @@ pub fn calculate_preload_window(
     indices
 }
 
+const HEAVY_PRELOAD_EXCLUDED_EXTENSIONS: &[&str] = &[
+    "pdf", "epub", "cbz", "cbr", "cb7", "cbt", "glb", "gltf", "obj", "stl", "fbx", "dae", "3ds",
+    "ply",
+];
+
+fn is_heavy_preload_excluded(path: &Path) -> bool {
+    path.extension()
+        .and_then(|ext| ext.to_str())
+        .is_some_and(|ext| {
+            HEAVY_PRELOAD_EXCLUDED_EXTENSIONS
+                .iter()
+                .any(|excluded| ext.eq_ignore_ascii_case(excluded))
+        })
+}
+
 pub fn should_preload_file(path_str: &str) -> bool {
-    if let Ok(meta) = std::fs::metadata(Path::new(path_str)) {
+    let path = Path::new(path_str);
+    if is_heavy_preload_excluded(path) {
+        return false;
+    }
+    if let Ok(meta) = std::fs::metadata(path) {
         meta.len() <= MAX_PRELOAD_FILE_SIZE
     } else {
         false
@@ -65,4 +84,38 @@ pub fn is_rapid_navigating(last_navigated_at: Option<std::time::Instant>) -> boo
     last_navigated_at
         .map(|t| t.elapsed() < std::time::Duration::from_millis(250))
         .unwrap_or(false)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn heavy_formats_are_excluded_from_preload() {
+        for ext in [
+            "pdf", "PDF", "epub", "cbz", "cbr", "cb7", "cbt", "glb", "gltf", "obj", "stl", "fbx",
+            "dae", "3ds", "ply",
+        ] {
+            let path = format!("/tmp/nonexistent_test_file.{ext}");
+            assert!(
+                is_heavy_preload_excluded(Path::new(&path)),
+                "Expected .{ext} to be excluded from preload"
+            );
+            assert!(
+                !should_preload_file(&path),
+                "Expected should_preload_file to return false for .{ext}"
+            );
+        }
+    }
+
+    #[test]
+    fn lightweight_formats_are_not_excluded_by_extension() {
+        for ext in ["txt", "md", "rs", "png", "jpg", "json"] {
+            let path = format!("/tmp/nonexistent_test_file.{ext}");
+            assert!(
+                !is_heavy_preload_excluded(Path::new(&path)),
+                "Expected .{ext} not to be excluded by extension"
+            );
+        }
+    }
 }

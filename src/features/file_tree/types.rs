@@ -50,8 +50,14 @@ impl Default for FileTreeState {
     }
 }
 
+#[derive(Debug, Default)]
+pub struct ExternalPathSync {
+    pub root_to_scan: Option<PathBuf>,
+    pub folders_to_scan: Vec<(PathBuf, usize)>,
+}
+
 impl FileTreeState {
-    pub fn set_root(&mut self, root: PathBuf) {
+    pub fn set_root_async(&mut self, root: PathBuf) -> PathBuf {
         let name = root
             .file_name()
             .map(|n| n.to_string_lossy().into_owned())
@@ -61,14 +67,20 @@ impl FileTreeState {
         } else {
             name
         };
-        self.nodes = super::scanner::scan_directory(&root, 0);
-        self.root_dir = Some(root);
+        self.nodes.clear();
+        self.root_dir = Some(root.clone());
         self.scroll_y = 0.0;
         self.all_loaded = false;
         self.search_scan_in_progress = false;
+        root
     }
 
-    pub fn update_external_path(&mut self, target_path: &Path) {
+    pub fn set_root(&mut self, root: PathBuf) {
+        let root = self.set_root_async(root);
+        self.nodes = super::scanner::scan_directory(&root, 0);
+    }
+
+    pub fn update_external_path(&mut self, target_path: &Path) -> ExternalPathSync {
         let new_root = if target_path.is_dir() {
             target_path.to_path_buf()
         } else {
@@ -84,15 +96,26 @@ impl FileTreeState {
             .is_some_and(|root| target_path.starts_with(root));
 
         if !is_within_current_root {
-            self.set_root(new_root);
+            let root = self.set_root_async(new_root);
+            self.selected_path = Some(target_path.to_path_buf());
+            return ExternalPathSync {
+                root_to_scan: Some(root),
+                folders_to_scan: Vec::new(),
+            };
         }
 
-        self.select_and_reveal_path(target_path);
+        let folders_to_scan = self.select_and_reveal_path(target_path);
+        ExternalPathSync {
+            root_to_scan: None,
+            folders_to_scan,
+        }
     }
 
-    pub fn select_and_reveal_path(&mut self, target_path: &Path) {
+    pub fn select_and_reveal_path(&mut self, target_path: &Path) -> Vec<(PathBuf, usize)> {
         self.selected_path = Some(target_path.to_path_buf());
-        expand_ancestors_of_path(&mut self.nodes, target_path);
+        let mut pending = Vec::new();
+        expand_ancestors_of_path(&mut self.nodes, target_path, &mut pending);
+        pending
     }
 
     /// Toggles a folder's expanded state.
@@ -219,18 +242,18 @@ fn merge_folder_children(
     false
 }
 
-fn expand_ancestors_of_path(nodes: &mut [FileTreeNode], target_path: &Path) {
+fn expand_ancestors_of_path(
+    nodes: &mut [FileTreeNode],
+    target_path: &Path,
+    pending_scans: &mut Vec<(PathBuf, usize)>,
+) {
     for node in nodes.iter_mut() {
         if node.is_dir && target_path.starts_with(&node.path) {
             node.is_expanded = true;
             if node.children.is_none() {
-                // TODO: scan_directory runs on the UI thread. For large directories or
-                // slow file systems (NFS/FUSE) this may block the event loop. Consider
-                // delivering a FileTreeMsg::FolderLoaded(path, children) via Task instead.
-                node.children = Some(super::scanner::scan_directory(&node.path, node.depth + 1));
-            }
-            if let Some(ref mut children) = node.children {
-                expand_ancestors_of_path(children, target_path);
+                pending_scans.push((node.path.clone(), node.depth + 1));
+            } else if let Some(ref mut children) = node.children {
+                expand_ancestors_of_path(children, target_path, pending_scans);
             }
         }
     }
@@ -333,13 +356,18 @@ mod tests {
         let _ = std::fs::write(&file_a, "fn main() {}");
 
         let mut state = FileTreeState::default();
-        state.update_external_path(dir_path);
+        let sync = state.update_external_path(dir_path);
         assert_eq!(state.root_dir.as_deref(), Some(dir_path));
+        assert_eq!(sync.root_to_scan.as_deref(), Some(dir_path));
+        // Simulate async RootLoaded delivery
+        state.nodes = super::super::scanner::scan_directory(dir_path, 0);
 
         // Subfile within root retains the original root!
-        state.update_external_path(&file_a);
+        let sync = state.update_external_path(&file_a);
         assert_eq!(state.root_dir.as_deref(), Some(dir_path));
         assert_eq!(state.selected_path.as_deref(), Some(file_a.as_path()));
+        assert!(sync.root_to_scan.is_none());
+        assert_eq!(sync.folders_to_scan, vec![(sub_dir.clone(), 1)]);
         // src folder was automatically expanded
         assert!(
             state
@@ -352,9 +380,10 @@ mod tests {
         let other_dir = tempfile::tempdir().expect("create other temp dir");
         let other_file = other_dir.path().join("other.txt");
         let _ = std::fs::write(&other_file, "hello");
-        state.update_external_path(&other_file);
+        let sync = state.update_external_path(&other_file);
         assert_eq!(state.root_dir.as_deref(), Some(other_dir.path()));
         assert_eq!(state.selected_path.as_deref(), Some(other_file.as_path()));
+        assert_eq!(sync.root_to_scan.as_deref(), Some(other_dir.path()));
     }
 
     #[test]

@@ -513,6 +513,10 @@ pub enum SelectionMenuMsg {
 pub enum FileTreeMsg {
     Toggle,
     ToggleFolder(std::path::PathBuf),
+    RootLoaded {
+        root: std::path::PathBuf,
+        nodes: OpaquePayload,
+    },
     FolderLoaded {
         path: std::path::PathBuf,
         children: OpaquePayload,

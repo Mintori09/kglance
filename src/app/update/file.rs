@@ -67,7 +67,7 @@ pub fn handle_daemon_open_with_playlist(
     app.bench_start_time = Some(std::time::Instant::now());
     let config = app.load_config();
     app.state.apply_scroll_config(&config.scroll);
-    app.state.file_tree.update_external_path(Path::new(&path));
+    let tree_task = crate::app::update::file_tree::sync_external_path_task(app, Path::new(&path));
     if app.state.file_tree.visible {
         crate::app::update::file_tree::sync_file_tree_watcher(app);
     }
@@ -78,7 +78,7 @@ pub fn handle_daemon_open_with_playlist(
     app.state.set_playlist(playlist, &path);
     let file_task = app.handle_file_loaded(path, content);
     let window_tasks = Task::batch(app.prepare_window_tasks());
-    Task::batch(vec![file_task, window_tasks])
+    Task::batch(vec![tree_task, file_task, window_tasks])
 }
 
 pub fn handle_daemon_update_window(
@@ -89,7 +89,7 @@ pub fn handle_daemon_update_window(
     if !app.is_window_active() {
         return Task::none();
     }
-    app.state.file_tree.update_external_path(Path::new(&path));
+    let tree_task = crate::app::update::file_tree::sync_external_path_task(app, Path::new(&path));
     if app.state.file_tree.visible {
         crate::app::update::file_tree::sync_file_tree_watcher(app);
     }
@@ -101,7 +101,7 @@ pub fn handle_daemon_update_window(
 
     let file_task = handle_file_loaded_msg(app, path, content, current_gen);
     let window_tasks = Task::batch(app.prepare_window_tasks());
-    Task::batch(vec![file_task, window_tasks])
+    Task::batch(vec![tree_task, file_task, window_tasks])
 }
 
 pub fn handle_daemon_update_with_playlist(
@@ -124,7 +124,7 @@ pub fn handle_daemon_open_loading(
     app.bench_start_time = Some(std::time::Instant::now());
     let config = app.load_config();
     app.state.apply_scroll_config(&config.scroll);
-    app.state.file_tree.update_external_path(Path::new(&path));
+    let tree_task = crate::app::update::file_tree::sync_external_path_task(app, Path::new(&path));
     if app.state.file_tree.visible {
         crate::app::update::file_tree::sync_file_tree_watcher(app);
     }
@@ -142,7 +142,7 @@ pub fn handle_daemon_open_loading(
         crate::app::messages::SystemMsg::FilePreviewError(err_path).into()
     });
     let window_tasks = Task::batch(app.prepare_window_tasks());
-    Task::batch(vec![window_tasks, load_task])
+    Task::batch(vec![tree_task, window_tasks, load_task])
 }
 
 pub fn handle_daemon_update_loading(
