@@ -29,7 +29,8 @@ fn get_active_lightbox_image_state(
 
 pub fn update(app: &mut KglanceApp, message: Message) -> Task<Message> {
     let task = update_message(app, message);
-    let measure_task = crate::features::markdown::measure::flush_pending_block_measurements(app);
+    let measure_task =
+        crate::features::markdown::measure::flush_pending_block_measurements(&mut app.state);
     sync_virtual_windows(app);
     app.sync_global_menu();
     Task::batch([task, measure_task])
@@ -871,9 +872,11 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
             crate::app::messages::MarkdownMsg::BlockMeasured {
                 block_index,
                 height,
-            } => {
-                crate::features::markdown::measure::handle_block_measured(app, block_index, height)
-            }
+            } => crate::features::markdown::measure::handle_block_measured(
+                &mut app.state,
+                block_index,
+                height,
+            ),
             crate::app::messages::MarkdownMsg::TableScrolled { block_index, x } => {
                 crate::features::markdown::update::handle_table_scrolled(app, block_index, x)
             }

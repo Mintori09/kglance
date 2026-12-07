@@ -1,27 +1,25 @@
-use crate::app::KglanceApp;
 use crate::app::messages::Message;
+use crate::core::KglanceState;
 use crate::core::scroll::GestureState;
 use iced::Task;
 use iced::widget::operation;
 
-use super::update::active_markdown_state_mut;
-
 /// Queues a block height measurement to be processed in batch.
 pub fn handle_block_measured(
-    app: &mut KglanceApp,
+    kglance_state: &mut KglanceState,
     block_index: usize,
     height: f32,
 ) -> Task<Message> {
-    let state = active_markdown_state_mut(app);
+    let state = &mut kglance_state.markdown;
     state.pending_measurements.push((block_index, height));
     Task::none()
 }
 
 /// Flushes all pending block measurements in a single atomic batch pass,
 /// updating layout offsets and anchoring the scroll position.
-pub fn flush_pending_block_measurements(app: &mut KglanceApp) -> Task<Message> {
-    let font_size = app.state.font_size;
-    let state = active_markdown_state_mut(app);
+pub fn flush_pending_block_measurements(kglance_state: &mut KglanceState) -> Task<Message> {
+    let font_size = kglance_state.font_size;
+    let state = &mut kglance_state.markdown;
 
     if state.pending_measurements.is_empty() {
         return Task::none();

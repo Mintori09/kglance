@@ -1733,6 +1733,9 @@ impl KglanceApp {
         let spinner_sub = if self.state.is_loading && gui_open {
             iced::time::every(std::time::Duration::from_millis(16))
                 .map(|_| crate::app::messages::SystemMsg::SpinnerTick.into())
+        } else if !self.state.toasts.is_empty() && gui_open {
+            iced::time::every(std::time::Duration::from_millis(50))
+                .map(|_| crate::app::messages::SystemMsg::SpinnerTick.into())
         } else {
             Subscription::none()
         };
