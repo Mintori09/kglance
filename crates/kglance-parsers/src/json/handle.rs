@@ -1,8 +1,8 @@
 use serde_json::Value;
 
-use crate::features::json::parser::JsonParser;
+use super::JsonParser;
 
-use crate::features::json::parser::types::JsonNode;
+use super::types::JsonNode;
 
 const MAX_STRING_PREVIEW_LEN: usize = 100;
 const TRUNCATED_STRING_TAKE_LEN: usize = 97;

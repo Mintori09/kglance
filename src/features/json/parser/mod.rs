@@ -1,4 +1,3 @@
-mod handle;
 pub mod types;
 use std::path::Path;
 
@@ -6,6 +5,28 @@ use crate::features::common::parser::traits::{ParseError, PreviewParser};
 use crate::features::common::parser::types::ParsedContent;
 
 pub struct JsonParser;
+
+impl JsonParser {
+    pub fn parse_content(content: &str, ext: &str) -> (Vec<types::JsonNode>, String, bool) {
+        kglance_parsers::json::JsonParser::parse_content(content, ext)
+    }
+
+    pub fn assign_parent_indices(nodes: &mut [types::JsonNode]) {
+        kglance_parsers::json::JsonParser::assign_parent_indices(nodes);
+    }
+
+    pub fn extract_subtree_json(nodes: &[types::JsonNode], index: usize) -> Option<String> {
+        kglance_parsers::json::JsonParser::extract_subtree_json(nodes, index)
+    }
+
+    pub fn flatten_json(
+        value: &serde_json::Value,
+        key: Option<String>,
+        depth: usize,
+    ) -> Vec<types::JsonNode> {
+        kglance_parsers::json::JsonParser::flatten_json(value, key, depth)
+    }
+}
 
 const SUPPORTED_EXTENSIONS: &[&str] = &["json", "jsonc", "jsonl", "ndjson"];
 
@@ -39,8 +60,9 @@ impl PreviewParser for JsonParser {
             .unwrap_or("")
             .to_ascii_lowercase();
 
-        let (mut nodes, pretty, has_parse_error) = Self::parse_content(&content, &ext);
-        Self::assign_parent_indices(&mut nodes);
+        let (mut nodes, pretty, has_parse_error) =
+            kglance_parsers::json::JsonParser::parse_content(&content, &ext);
+        kglance_parsers::json::JsonParser::assign_parent_indices(&mut nodes);
 
         Ok(ParsedContent::Json {
             content,

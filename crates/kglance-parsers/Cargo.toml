@@ -1,0 +1,18 @@
+[package]
+name = "kglance-parsers"
+version = "0.5.4"
+edition = "2024"
+
+[features]
+default = ["7z"]
+7z = []
+
+[dependencies]
+kglance-core = { workspace = true }
+serde_json = { workspace = true }
+zip = { workspace = true }
+tar = { workspace = true }
+flate2 = { workspace = true }
+lzma-rust2 = { workspace = true }
+zstd = { workspace = true }
+sevenz-rust = { workspace = true }

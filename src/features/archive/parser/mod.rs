@@ -1,6 +1,4 @@
-mod seven_zip;
-mod tar;
-mod zip;
+use kglance_parsers::archive::{seven_zip, tar, zip};
 
 #[cfg(test)]
 mod tests;
@@ -31,9 +29,11 @@ impl PreviewParser for ArchiveParser {
         let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
 
         let entries = match extension {
-            "zip" => zip::list_zip_entries(path)?,
-            "7z" => seven_zip::list_7z_entries(path)?,
-            "tar" | "gz" | "tgz" | "xz" | "txz" | "zst" | "tzst" => tar::list_tar_entries(path)?,
+            "zip" => zip::list_zip_entries(path).map_err(ParseError::ParseFailed)?,
+            "7z" => seven_zip::list_7z_entries(path).map_err(ParseError::ParseFailed)?,
+            "tar" | "gz" | "tgz" | "xz" | "txz" | "zst" | "tzst" => {
+                tar::list_tar_entries(path).map_err(ParseError::ParseFailed)?
+            }
             _ => return Err(ParseError::UnsupportedFormat),
         };
 
@@ -79,10 +79,13 @@ pub fn extract_entry(archive_path: &Path, entry_path: &str) -> Result<ExtractedF
     }
 
     match extension {
-        "zip" => zip::extract_from_zip(archive_path, entry_path, &output_path)?,
-        "7z" => seven_zip::extract_from_7z(archive_path, entry_path, &output_path)?,
+        "zip" => zip::extract_from_zip(archive_path, entry_path, &output_path)
+            .map_err(ParseError::ParseFailed)?,
+        "7z" => seven_zip::extract_from_7z(archive_path, entry_path, &output_path)
+            .map_err(ParseError::ParseFailed)?,
         "tar" | "gz" | "tgz" | "xz" | "txz" | "zst" | "tzst" => {
-            tar::extract_from_tar(archive_path, entry_path, &output_path)?
+            tar::extract_from_tar(archive_path, entry_path, &output_path)
+                .map_err(ParseError::ParseFailed)?
         }
         _ => return Err(ParseError::UnsupportedFormat),
     }

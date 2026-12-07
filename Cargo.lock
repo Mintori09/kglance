@@ -3259,6 +3259,7 @@ dependencies = [
  "kamadak-exif",
  "kglance-core",
  "kglance-messages",
+ "kglance-parsers",
  "kglance-theme",
  "libc",
  "lru 0.18.4",
@@ -3331,6 +3332,20 @@ dependencies = [
  "iced",
  "kglance-core",
  "kglance-theme",
+]
+
+[[package]]
+name = "kglance-parsers"
+version = "0.5.4"
+dependencies = [
+ "flate2",
+ "kglance-core",
+ "lzma-rust2 0.22.0",
+ "serde_json",
+ "sevenz-rust",
+ "tar",
+ "zip 9.0.5",
+ "zstd 0.14.3",
 ]
 
 [[package]]

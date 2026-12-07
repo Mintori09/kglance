@@ -1,8 +1,7 @@
 use std::path::Path;
 
 use super::MAX_EXTRACT_BYTES;
-use crate::features::archive::types::ArchiveEntry;
-use crate::features::common::parser::traits::ParseError;
+use super::types::ArchiveEntry;
 
 #[cfg(feature = "7z")]
 const SEVEN_ZIP_TIME_SCALE: u64 = 10_000_000;
@@ -10,11 +9,10 @@ const SEVEN_ZIP_TIME_SCALE: u64 = 10_000_000;
 const FILETIME_TO_UNIX_EPOCH_OFFSET_SECONDS: u64 = 11_644_473_600;
 
 #[cfg(feature = "7z")]
-pub fn list_7z_entries(archive_path: &Path) -> Result<Vec<ArchiveEntry>, ParseError> {
+pub fn list_7z_entries(archive_path: &Path) -> Result<Vec<ArchiveEntry>, String> {
     use sevenz_rust::{Password, SevenZReader};
 
-    let reader = SevenZReader::open(archive_path, Password::empty())
-        .map_err(|e| ParseError::ParseFailed(e.to_string()))?;
+    let reader = SevenZReader::open(archive_path, Password::empty()).map_err(|e| e.to_string())?;
     let archive_path_str = archive_path.to_string_lossy().to_string();
 
     let entries = reader
@@ -22,10 +20,10 @@ pub fn list_7z_entries(archive_path: &Path) -> Result<Vec<ArchiveEntry>, ParseEr
         .files
         .iter()
         .map(|entry| {
-            use crate::features::archive::types::ArchiveEntry;
+            use super::types::ArchiveEntry;
 
             let modified = if entry.has_creation_date {
-                use crate::core::utils::format_timestamp;
+                use kglance_core::utils::format_timestamp;
 
                 let filetime_ticks = entry.creation_date.to_raw();
                 let unix_seconds =
@@ -49,8 +47,8 @@ pub fn list_7z_entries(archive_path: &Path) -> Result<Vec<ArchiveEntry>, ParseEr
 }
 
 #[cfg(not(feature = "7z"))]
-pub fn list_7z_entries(_archive_path: &Path) -> Result<Vec<ArchiveEntry>, ParseError> {
-    Err(ParseError::ParseFailed("7z support not enabled".into()))
+pub fn list_7z_entries(_archive_path: &Path) -> Result<Vec<ArchiveEntry>, String> {
+    Err("7z support not enabled".into())
 }
 
 #[cfg(feature = "7z")]
@@ -58,19 +56,16 @@ pub fn extract_from_7z(
     archive_path: &Path,
     entry_path: &str,
     output_path: &Path,
-) -> Result<(), ParseError> {
+) -> Result<(), String> {
     use sevenz_rust::{Password, SevenZReader};
     use std::fs::File;
     use std::io::Read;
 
-    let file = File::open(archive_path).map_err(|e| ParseError::ParseFailed(e.to_string()))?;
-    let file_len = file
-        .metadata()
-        .map_err(|e| ParseError::ParseFailed(e.to_string()))?
-        .len();
+    let file = File::open(archive_path).map_err(|e| e.to_string())?;
+    let file_len = file.metadata().map_err(|e| e.to_string())?.len();
 
-    let mut reader = SevenZReader::new(file, file_len, Password::empty())
-        .map_err(|e| ParseError::ParseFailed(e.to_string()))?;
+    let mut reader =
+        SevenZReader::new(file, file_len, Password::empty()).map_err(|e| e.to_string())?;
 
     let target_entry_path = entry_path.to_string();
     let target_output_path = output_path.to_owned();
@@ -102,16 +97,16 @@ pub fn extract_from_7z(
             }
             Ok(true)
         })
-        .map_err(|e| ParseError::ParseFailed(e.to_string()))?;
+        .map_err(|e| e.to_string())?;
 
     if too_large {
-        return Err(ParseError::TooLarge);
+        return Err("File too large".to_string());
     }
 
     if is_entry_found {
         Ok(())
     } else {
-        Err(ParseError::ParseFailed("entry not found in 7z".into()))
+        Err("entry not found in 7z".into())
     }
 }
 
@@ -120,6 +115,6 @@ pub fn extract_from_7z(
     _archive_path: &Path,
     _entry_path: &str,
     _output_path: &Path,
-) -> Result<(), ParseError> {
-    Err(ParseError::ParseFailed("7z extraction not enabled".into()))
+) -> Result<(), String> {
+    Err("7z extraction not enabled".into())
 }
