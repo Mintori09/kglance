@@ -1,4 +1,5 @@
 pub mod cache;
+pub mod dnd;
 pub mod preview;
 pub mod selection_action;
 pub mod types;

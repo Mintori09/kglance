@@ -28,6 +28,7 @@ pub use winit;
 
 pub mod clipboard;
 pub mod conversion;
+pub mod dnd;
 
 mod error;
 mod proxy;
@@ -1633,6 +1634,9 @@ fn run_action<'a, P, C>(
             window::Action::Run(id, f) => {
                 if let Some(window) = window_manager.get_mut(id) {
                     f(window);
+                    if let Some(request) = dnd::take_pending_drag(id) {
+                        dnd::dispatch_drag(&window.raw, request);
+                    }
                 }
             }
             window::Action::Screenshot(id, channel) => {

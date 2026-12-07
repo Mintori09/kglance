@@ -397,6 +397,16 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
             crate::app::messages::ImageMsg::CloseInfo => {
                 crate::features::image::update::handle_close_info(app)
             }
+            crate::app::messages::ImageMsg::StartDragOut => {
+                let Some(window_id) = app.window_id else {
+                    return Task::none();
+                };
+                if get_active_lightbox_image_state(app).is_some() {
+                    return Task::none();
+                }
+                let path = std::path::Path::new(&app.state.file_name);
+                crate::core::dnd::start_image_drag(window_id, path, &app.state.image)
+            }
             crate::app::messages::ImageMsg::AnimationTick => {
                 crate::features::image::update::handle_image_animation_tick(app)
             }

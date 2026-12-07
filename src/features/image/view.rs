@@ -148,14 +148,36 @@ pub fn calculate_window_size(
     Size::new(calculated_w, calculated_h)
 }
 
+#[derive(Clone, Copy)]
+enum DragOutSupport {
+    Enabled,
+    Disabled,
+}
+
 pub fn render_image<'a>(state: &'a ImageState) -> Element<'a, Message> {
-    ImageCanvas::new(state, &state.camera)
+    render_image_canvas(state, DragOutSupport::Enabled)
+}
+
+pub fn render_lightbox_image<'a>(state: &'a ImageState) -> Element<'a, Message> {
+    render_image_canvas(state, DragOutSupport::Disabled)
+}
+
+fn render_image_canvas<'a>(
+    state: &'a ImageState,
+    drag_out: DragOutSupport,
+) -> Element<'a, Message> {
+    let mut canvas = ImageCanvas::new(state, &state.camera)
         .width(Length::Fill)
         .height(Length::Fill)
         .on_zoom(|factor, cursor| crate::app::messages::ImageMsg::Zoom { factor, cursor }.into())
         .on_drag(|dx, dy| crate::app::messages::ImageMsg::PanDelta(dx, dy).into())
-        .on_double_click(|| crate::app::messages::ImageMsg::FitToWindow.into())
-        .into()
+        .on_double_click(|| crate::app::messages::ImageMsg::FitToWindow.into());
+
+    if matches!(drag_out, DragOutSupport::Enabled) {
+        canvas = canvas.on_drag_out(|| crate::app::messages::ImageMsg::StartDragOut.into());
+    }
+
+    canvas.into()
 }
 
 pub fn render_placeholder<'a>() -> Element<'a, Message> {

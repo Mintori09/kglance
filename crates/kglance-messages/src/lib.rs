@@ -56,6 +56,7 @@ pub enum ImageMsg {
     FitToWindow,
     ToggleInfo,
     CloseInfo,
+    StartDragOut,
     Decoded {
         load_id: u64,
         handle: iced::widget::image::Handle,

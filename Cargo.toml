@@ -59,6 +59,7 @@ iced = { version = "0.14.0", features = [
   "advanced",
 ] }
 iced_futures = "0.14.0"
+iced_winit = "0.14.1"
 iced_aw = { version = "0.14.1", default-features = false, features = ["wrap"] }
 iced_video_player = "0.6"
 zbus = "5.19.0"
@@ -183,6 +184,7 @@ iced = { version = "0.14.0", features = [
   "advanced",
 ] }
 iced_futures = "0.14.0"
+iced_winit = "0.14.1"
 iced_aw = { version = "0.14.1", default-features = false, features = ["wrap"] }
 iced_video_player = "0.6"
 zbus = "5.19.0"
@@ -404,5 +406,6 @@ incremental = true
 
 [patch.crates-io]
 iced_winit = { path = "vendor/iced_winit" }
+winit = { path = "vendor/winit" }
 # Backports the mixed-font ASCII word fix from upstream cosmic-text (iced 0.14 pins 0.15).
 cosmic-text = { path = "vendor/cosmic-text" }

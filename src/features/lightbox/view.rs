@@ -124,7 +124,7 @@ pub fn render_lightbox<'a>(lightbox: &'a LightboxState) -> Element<'a, Message> 
     });
 
     // Image view canvas
-    let image_canvas = crate::features::image::view::render_image(&lightbox.image_state);
+    let image_canvas = crate::features::image::view::render_lightbox_image(&lightbox.image_state);
 
     // Prev / Next buttons
     let has_multiple = lightbox.items.len() > 1;
