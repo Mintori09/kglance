@@ -158,7 +158,10 @@ async fn test_dbus_show_and_update_multiple_previews() {
         } => {
             assert_eq!(path, files[0]);
             assert_eq!(playlist, files);
-            assert!(matches!(content, PreviewData::Text { .. }));
+            assert!(matches!(
+                content.downcast_ref::<PreviewData>(),
+                Some(PreviewData::Text { .. })
+            ));
         }
         _ => panic!("Expected OpenWindowWithPlaylist"),
     }
@@ -187,7 +190,10 @@ async fn test_dbus_show_and_update_multiple_previews() {
         } => {
             assert_eq!(path, files[0]);
             assert_eq!(playlist, files);
-            assert!(matches!(content, PreviewData::Text { .. }));
+            assert!(matches!(
+                content.downcast_ref::<PreviewData>(),
+                Some(PreviewData::Text { .. })
+            ));
         }
         _ => panic!("Expected UpdateWindowWithPlaylist"),
     }

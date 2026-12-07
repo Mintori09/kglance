@@ -1,0 +1,10 @@
+[package]
+name = "kglance-dbus"
+version = "0.5.4"
+edition = "2024"
+
+[dependencies]
+kglance-core = { workspace = true }
+zbus = { workspace = true }
+tokio = { workspace = true }
+chrono = { workspace = true }

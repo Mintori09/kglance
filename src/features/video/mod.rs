@@ -1,4 +1,4 @@
-pub mod handler;
+pub use kglance_media::video as handler;
 pub mod parser;
 pub mod subtitles;
 pub mod types;

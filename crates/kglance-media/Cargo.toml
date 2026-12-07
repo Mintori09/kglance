@@ -1,0 +1,9 @@
+[package]
+name = "kglance-media"
+version = "0.5.4"
+edition = "2024"
+
+[dependencies]
+iced_video_player = { workspace = true }
+gst = { package = "gstreamer", version = "0.25" }
+url = "2"

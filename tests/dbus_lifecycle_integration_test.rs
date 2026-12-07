@@ -56,8 +56,8 @@ async fn test_dbus_full_lifecycle_ipc() {
         Some(DaemonCommand::OpenWindowWithContent { path, content }) => {
             assert_eq!(path, file1.to_str().unwrap());
             assert!(matches!(
-                content,
-                kglance::core::preview::PreviewData::Text { .. }
+                content.downcast_ref::<kglance::core::preview::PreviewData>(),
+                Some(kglance::core::preview::PreviewData::Text { .. })
             ));
         }
         other => panic!("Expected OpenWindowWithContent, got {:?}", other.is_some()),
@@ -88,8 +88,8 @@ async fn test_dbus_full_lifecycle_ipc() {
             assert_eq!(path, file1.to_str().unwrap());
             assert_eq!(playlist.len(), 2);
             assert!(matches!(
-                content,
-                kglance::core::preview::PreviewData::Text { .. }
+                content.downcast_ref::<kglance::core::preview::PreviewData>(),
+                Some(kglance::core::preview::PreviewData::Text { .. })
             ));
         }
         other => panic!("Expected OpenWindowWithPlaylist, got {:?}", other.is_some()),

@@ -166,11 +166,7 @@ impl AudioPlayer {
                         return true;
                     }
                     gst::MessageView::Error(err) => {
-                        crate::log_error!(
-                            "GStreamer audio error: {} ({:?})",
-                            err.error(),
-                            err.debug()
-                        );
+                        eprintln!("GStreamer audio error: {} ({:?})", err.error(), err.debug());
                         if !self.is_paused {
                             let _ = self.pipeline.set_state(gst::State::Playing);
                         }

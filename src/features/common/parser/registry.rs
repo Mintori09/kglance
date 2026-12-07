@@ -479,6 +479,24 @@ impl crate::core::preview::FilePreviewer for ParserRegistry {
     }
 }
 
+impl kglance_core::DaemonPreviewer for ParserRegistry {
+    fn parse_opaque(&self, path: &Path) -> Result<kglance_core::OpaquePayload, String> {
+        <Self as crate::core::preview::FilePreviewer>::parse(self, path)
+            .map(kglance_core::OpaquePayload::new)
+            .map_err(|e| match e {
+                ParseError::FileNotFound => "File not found".to_string(),
+                ParseError::PermissionDenied => "Permission denied".to_string(),
+                ParseError::UnsupportedFormat => "Unsupported file format".to_string(),
+                ParseError::TooLarge => "File too large".to_string(),
+                ParseError::ParseFailed(msg) => msg,
+            })
+    }
+
+    fn is_slow_to_parse(&self, path: &Path) -> bool {
+        crate::core::is_slow_to_parse(path)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use crate::core::FilePreviewer;

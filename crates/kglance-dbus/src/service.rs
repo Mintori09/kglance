@@ -4,18 +4,10 @@ use tokio::sync::mpsc;
 
 use zbus::interface;
 
-use crate::core::preview::FilePreviewer;
-use crate::features::common::parser::traits::{ParseError, ParserRegistry};
-use crate::{log_debug, log_error, log_info};
+use kglance_core::{DaemonPreviewer, OpaquePayload};
 
-fn to_fdo_error(e: ParseError) -> zbus::fdo::Error {
-    match e {
-        ParseError::FileNotFound => zbus::fdo::Error::Failed("File not found".into()),
-        ParseError::PermissionDenied => zbus::fdo::Error::Failed("Permission denied".into()),
-        ParseError::UnsupportedFormat => zbus::fdo::Error::Failed("Unsupported file format".into()),
-        ParseError::TooLarge => zbus::fdo::Error::Failed("File too large".into()),
-        ParseError::ParseFailed(msg) => zbus::fdo::Error::Failed(msg),
-    }
+fn to_fdo_error(e: String) -> zbus::fdo::Error {
+    zbus::fdo::Error::Failed(e)
 }
 
 /// Commands sent from the DBus service thread to the Iced event loop.
@@ -24,29 +16,29 @@ pub enum DaemonCommand {
     /// Sending a single merged event avoids two separate Iced subscription poll cycles.
     OpenWindowWithContent {
         path: String,
-        content: crate::core::preview::PreviewData,
+        content: OpaquePayload,
     },
     /// Open window with content and a pre-populated playlist for navigation.
     OpenWindowWithPlaylist {
         path: String,
-        content: crate::core::preview::PreviewData,
+        content: OpaquePayload,
         playlist: Vec<String>,
     },
     /// Instructs the UI to update the active window ONLY if it is currently visible.
     UpdateWindowWithContent {
         path: String,
-        content: crate::core::preview::PreviewData,
+        content: OpaquePayload,
     },
     /// Instructs the UI to update content and playlist ONLY if it is currently visible.
     UpdateWindowWithPlaylist {
         path: String,
-        content: crate::core::preview::PreviewData,
+        content: OpaquePayload,
         playlist: Vec<String>,
     },
     /// Re-show an already-open window for the same content path without re-parsing.
     ShowPreviewExisting {
         path: String,
-        content: crate::core::preview::PreviewData,
+        content: OpaquePayload,
     },
     /// Instructs the UI to open window immediately with loading spinner while parsing occurs asynchronously.
     OpenWindowLoading {
@@ -62,14 +54,14 @@ pub enum DaemonCommand {
 }
 
 pub struct DaemonService {
-    parser_registry: Arc<ParserRegistry>,
+    parser_registry: Arc<dyn DaemonPreviewer>,
     tx: mpsc::Sender<DaemonCommand>,
     is_gui_open: Arc<std::sync::atomic::AtomicBool>,
 }
 
 impl DaemonService {
     pub fn new(
-        parser_registry: Arc<ParserRegistry>,
+        parser_registry: Arc<dyn DaemonPreviewer>,
         tx: mpsc::Sender<DaemonCommand>,
         is_gui_open: Arc<std::sync::atomic::AtomicBool>,
     ) -> Self {
@@ -96,7 +88,7 @@ impl DaemonService {
 
     async fn show_preview(&mut self, file_path: &str) -> zbus::fdo::Result<()> {
         let t0 = Instant::now();
-        log_info!(
+        kglance_core::log_info!(
             "DaemonService: show_preview request received for path: {}",
             file_path
         );
@@ -104,8 +96,8 @@ impl DaemonService {
         let path = file_path.to_string();
         let p = std::path::Path::new(file_path);
 
-        if crate::core::is_slow_to_parse(p) {
-            log_info!(
+        if self.parser_registry.is_slow_to_parse(p) {
+            kglance_core::log_info!(
                 "DaemonService: Path is heavy/slow to parse, opening window with spinner immediately: {}",
                 file_path
             );
@@ -116,7 +108,10 @@ impl DaemonService {
                 })
                 .await
                 .map_err(|err| {
-                    log_error!("DaemonService: Failed to send OpenWindowLoading: {:?}", err);
+                    kglance_core::log_error!(
+                        "DaemonService: Failed to send OpenWindowLoading: {:?}",
+                        err
+                    );
                     zbus::fdo::Error::Failed("Internal error".into())
                 })?;
             return Ok(());
@@ -124,12 +119,12 @@ impl DaemonService {
 
         // Parse first for fast files (e.g. text/markdown/image).
         // Then send a single merged event so Iced only needs ONE subscription poll cycle.
-        let content = FilePreviewer::parse(&*self.parser_registry, p).map_err(|e| {
-            log_error!("DaemonService: Failed to parse path {}: {:?}", path, e);
+        let content = DaemonPreviewer::parse_opaque(&*self.parser_registry, p).map_err(|e| {
+            kglance_core::log_error!("DaemonService: Failed to parse path {}: {:?}", path, e);
             to_fdo_error(e)
         })?;
 
-        log_debug!(
+        kglance_core::log_info!(
             "[PERF] parse completed in {:?}, sending OpenWindowWithContent",
             t0.elapsed()
         );
@@ -138,14 +133,14 @@ impl DaemonService {
             .send(DaemonCommand::OpenWindowWithContent { path, content })
             .await
             .map_err(|err| {
-                log_error!(
+                kglance_core::log_error!(
                     "DaemonService: Failed to send OpenWindowWithContent: {:?}",
                     err
                 );
                 zbus::fdo::Error::Failed("Internal error".into())
             })?;
 
-        log_info!(
+        kglance_core::log_info!(
             "[PERF] show_preview total daemon-side latency: {:?}",
             t0.elapsed()
         );
@@ -159,7 +154,7 @@ impl DaemonService {
 
         let primary = &file_paths[0];
         let t0 = Instant::now();
-        log_info!(
+        kglance_core::log_info!(
             "DaemonService: show_multiple_previews for {} files, primary: {}",
             file_paths.len(),
             primary
@@ -167,8 +162,8 @@ impl DaemonService {
 
         let p = std::path::Path::new(primary);
 
-        if crate::core::is_slow_to_parse(p) {
-            log_info!(
+        if self.parser_registry.is_slow_to_parse(p) {
+            kglance_core::log_info!(
                 "DaemonService: Primary path is heavy/slow to parse, opening window with spinner immediately: {}",
                 primary
             );
@@ -178,14 +173,17 @@ impl DaemonService {
                 .send(DaemonCommand::OpenWindowLoading { path, playlist })
                 .await
                 .map_err(|err| {
-                    log_error!("DaemonService: Failed to send OpenWindowLoading: {:?}", err);
+                    kglance_core::log_error!(
+                        "DaemonService: Failed to send OpenWindowLoading: {:?}",
+                        err
+                    );
                     zbus::fdo::Error::Failed("Internal error".into())
                 })?;
             return Ok(());
         }
 
-        let content = FilePreviewer::parse(&*self.parser_registry, p).map_err(|e| {
-            log_error!("DaemonService: Failed to parse path {}: {:?}", primary, e);
+        let content = DaemonPreviewer::parse_opaque(&*self.parser_registry, p).map_err(|e| {
+            kglance_core::log_error!("DaemonService: Failed to parse path {}: {:?}", primary, e);
             to_fdo_error(e)
         })?;
 
@@ -200,14 +198,14 @@ impl DaemonService {
             })
             .await
             .map_err(|err| {
-                log_error!(
+                kglance_core::log_error!(
                     "DaemonService: Failed to send OpenWindowWithPlaylist: {:?}",
                     err
                 );
                 zbus::fdo::Error::Failed("Internal error".into())
             })?;
 
-        log_info!(
+        kglance_core::log_info!(
             "[PERF] show_multiple_previews total daemon-side latency: {:?}",
             t0.elapsed()
         );
@@ -216,7 +214,7 @@ impl DaemonService {
 
     async fn update_preview(&mut self, file_path: &str) -> zbus::fdo::Result<()> {
         if !self.is_gui_open.load(std::sync::atomic::Ordering::Acquire) {
-            log_info!(
+            kglance_core::log_info!(
                 "DaemonService: GUI is not open/initialized, skipping update for {}",
                 file_path
             );
@@ -224,7 +222,7 @@ impl DaemonService {
         }
 
         let t0 = Instant::now();
-        log_info!(
+        kglance_core::log_info!(
             "DaemonService: update_preview request received for path: {}",
             file_path
         );
@@ -232,8 +230,8 @@ impl DaemonService {
         let path = file_path.to_string();
         let p = std::path::Path::new(file_path);
 
-        if crate::core::is_slow_to_parse(p) {
-            log_info!(
+        if self.parser_registry.is_slow_to_parse(p) {
+            kglance_core::log_info!(
                 "DaemonService: Fast path - updating window with spinner immediately for slow file: {}",
                 file_path
             );
@@ -244,7 +242,7 @@ impl DaemonService {
                 })
                 .await
                 .map_err(|err| {
-                    log_error!(
+                    kglance_core::log_error!(
                         "DaemonService: Failed to send UpdateWindowLoading: {:?}",
                         err
                     );
@@ -253,8 +251,8 @@ impl DaemonService {
             return Ok(());
         }
 
-        let content = FilePreviewer::parse(&*self.parser_registry, p).map_err(|e| {
-            log_error!("DaemonService: Failed to parse path {}: {:?}", path, e);
+        let content = DaemonPreviewer::parse_opaque(&*self.parser_registry, p).map_err(|e| {
+            kglance_core::log_error!("DaemonService: Failed to parse path {}: {:?}", path, e);
             to_fdo_error(e)
         })?;
 
@@ -262,14 +260,14 @@ impl DaemonService {
             .send(DaemonCommand::UpdateWindowWithContent { path, content })
             .await
             .map_err(|err| {
-                log_error!(
+                kglance_core::log_error!(
                     "DaemonService: Failed to send UpdateWindowWithContent: {:?}",
                     err
                 );
                 zbus::fdo::Error::Failed("Internal error".into())
             })?;
 
-        log_info!(
+        kglance_core::log_info!(
             "[PERF] update_preview total daemon-side latency: {:?}",
             t0.elapsed()
         );
@@ -282,7 +280,7 @@ impl DaemonService {
         }
 
         if !self.is_gui_open.load(std::sync::atomic::Ordering::Acquire) {
-            log_info!(
+            kglance_core::log_info!(
                 "DaemonService: GUI is not open/initialized, skipping update for {} files",
                 file_paths.len()
             );
@@ -291,7 +289,7 @@ impl DaemonService {
 
         let primary = &file_paths[0];
         let t0 = Instant::now();
-        log_info!(
+        kglance_core::log_info!(
             "DaemonService: update_multiple_previews for {} files, primary: {}",
             file_paths.len(),
             primary
@@ -299,8 +297,8 @@ impl DaemonService {
 
         let p = std::path::Path::new(primary);
 
-        if crate::core::is_slow_to_parse(p) {
-            log_info!(
+        if self.parser_registry.is_slow_to_parse(p) {
+            kglance_core::log_info!(
                 "DaemonService: Fast path - updating window with spinner immediately for primary slow file: {}",
                 primary
             );
@@ -310,7 +308,7 @@ impl DaemonService {
                 .send(DaemonCommand::UpdateWindowLoading { path, playlist })
                 .await
                 .map_err(|err| {
-                    log_error!(
+                    kglance_core::log_error!(
                         "DaemonService: Failed to send UpdateWindowLoading: {:?}",
                         err
                     );
@@ -319,8 +317,8 @@ impl DaemonService {
             return Ok(());
         }
 
-        let content = FilePreviewer::parse(&*self.parser_registry, p).map_err(|e| {
-            log_error!("DaemonService: Failed to parse path {}: {:?}", primary, e);
+        let content = DaemonPreviewer::parse_opaque(&*self.parser_registry, p).map_err(|e| {
+            kglance_core::log_error!("DaemonService: Failed to parse path {}: {:?}", primary, e);
             to_fdo_error(e)
         })?;
 
@@ -335,14 +333,14 @@ impl DaemonService {
             })
             .await
             .map_err(|err| {
-                log_error!(
+                kglance_core::log_error!(
                     "DaemonService: Failed to send UpdateWindowWithPlaylist: {:?}",
                     err
                 );
                 zbus::fdo::Error::Failed("Internal error".into())
             })?;
 
-        log_info!(
+        kglance_core::log_info!(
             "[PERF] update_multiple_previews total daemon-side latency: {:?}",
             t0.elapsed()
         );
@@ -350,12 +348,12 @@ impl DaemonService {
     }
 
     async fn hide_preview(&mut self) -> zbus::fdo::Result<()> {
-        log_info!("DaemonService: hide_preview request received");
+        kglance_core::log_info!("DaemonService: hide_preview request received");
         self.tx
             .send(DaemonCommand::HidePreview)
             .await
             .map_err(|err| {
-                log_error!(
+                kglance_core::log_error!(
                     "DaemonService: Failed to send HidePreview to channels: {:?}",
                     err
                 );
@@ -365,7 +363,7 @@ impl DaemonService {
     }
 
     async fn quit(&mut self) -> zbus::fdo::Result<()> {
-        log_info!("DaemonService: quit request received");
+        kglance_core::log_info!("DaemonService: quit request received");
         std::process::exit(0);
     }
 }

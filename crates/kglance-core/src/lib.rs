@@ -52,3 +52,8 @@ impl std::fmt::Debug for OpaquePayload {
         f.debug_tuple("OpaquePayload").finish()
     }
 }
+
+pub trait DaemonPreviewer: Send + Sync {
+    fn parse_opaque(&self, path: &std::path::Path) -> Result<OpaquePayload, String>;
+    fn is_slow_to_parse(&self, path: &std::path::Path) -> bool;
+}
