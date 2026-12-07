@@ -891,10 +891,18 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                     crate::features::notebook::lightbox::handle_open_notebook_image_lightbox(
                         app, &id,
                     )
+                } else if let Some(crate::core::PreviewData::Markdown { blocks, .. }) =
+                    &app.current_content
+                    && let Some((items, initial_index)) =
+                        crate::features::markdown::lightbox::prepare_markdown_image_lightbox(
+                            blocks,
+                            &app.state.markdown.cached_image_handles,
+                            &id,
+                        )
+                {
+                    crate::features::lightbox::ops::handle_open_lightbox(app, items, initial_index)
                 } else {
-                    crate::features::markdown::lightbox::handle_open_markdown_image_lightbox(
-                        app, &id,
-                    )
+                    Task::none()
                 }
             }
             crate::app::messages::MarkdownMsg::AnimationTick => {

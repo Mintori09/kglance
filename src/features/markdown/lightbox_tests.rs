@@ -172,7 +172,13 @@ fn test_handle_open_markdown_image_lightbox() {
     assert!(app.state.lightbox.is_none());
 
     // Open first image
-    let _ = handle_open_markdown_image_lightbox(&mut app, b64_data);
+    let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content else {
+        panic!("expected markdown");
+    };
+    let (items, idx) =
+        prepare_markdown_image_lightbox(blocks, &app.state.markdown.cached_image_handles, b64_data)
+            .unwrap();
+    let _ = crate::features::lightbox::ops::handle_open_lightbox(&mut app, items, idx);
     assert!(app.state.lightbox.is_some());
     let lb = app.state.lightbox.as_ref().unwrap();
     assert_eq!(lb.current_index, 0);
@@ -180,7 +186,16 @@ fn test_handle_open_markdown_image_lightbox() {
     assert_eq!(lb.items[0].subtitle, "Embedded image");
 
     // Open mermaid diagram directly
-    let _ = handle_open_markdown_image_lightbox(&mut app, "mermaid:1");
+    let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content else {
+        panic!("expected markdown");
+    };
+    let (items, idx) = prepare_markdown_image_lightbox(
+        blocks,
+        &app.state.markdown.cached_image_handles,
+        "mermaid:1",
+    )
+    .unwrap();
+    let _ = crate::features::lightbox::ops::handle_open_lightbox(&mut app, items, idx);
     let lb = app.state.lightbox.as_ref().unwrap();
     assert_eq!(lb.current_index, 1);
     assert_eq!(lb.items[1].subtitle, "Mermaid diagram #1");

@@ -1,6 +1,3 @@
-use iced::Task;
-
-use crate::app::{KglanceApp, Message};
 use crate::features::lightbox::types::LightboxItem;
 use crate::features::markdown::{Block, Inline};
 
@@ -216,20 +213,17 @@ pub fn collect_markdown_lightbox_items(
     items
 }
 
-pub fn handle_open_markdown_image_lightbox(app: &mut KglanceApp, target_id: &str) -> Task<Message> {
-    let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content else {
-        return Task::none();
-    };
-
-    let items = collect_markdown_lightbox_items(blocks, &app.state.markdown.cached_image_handles);
-
+pub fn prepare_markdown_image_lightbox(
+    blocks: &[Block],
+    cached_image_handles: &std::collections::HashMap<String, iced::widget::image::Handle>,
+    target_id: &str,
+) -> Option<(Vec<LightboxItem>, usize)> {
+    let items = collect_markdown_lightbox_items(blocks, cached_image_handles);
     if items.is_empty() {
-        return Task::none();
+        return None;
     }
-
     let initial_index = items.iter().position(|it| it.id == target_id).unwrap_or(0);
-
-    crate::features::lightbox::ops::handle_open_lightbox(app, items, initial_index)
+    Some((items, initial_index))
 }
 
 #[cfg(test)]
