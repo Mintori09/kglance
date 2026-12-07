@@ -99,32 +99,77 @@ fn toasts<'a>(state: &'a KglanceState) -> Element<'a, Message> {
                         ..Default::default()
                     }
                 })
-                .padding([2, 6]);
+                .padding([1, 4]);
             row_items.push(close_btn.into());
 
             let top_row = container(
                 row(row_items)
-                    .spacing(spacing::S)
+                    .spacing(spacing::XS)
                     .align_y(Alignment::Center),
             )
             .padding(Padding {
-                top: 9.0,
-                right: 10.0,
-                bottom: 9.0,
-                left: 14.0,
+                top: 4.0,
+                right: 6.0,
+                bottom: 3.0,
+                left: 10.0,
             });
 
-            let progress_bar = container(Space::new().width(Length::Fill).height(2.5)).style(
-                |theme: &iced::Theme| {
-                    let accent = theme.palette().primary;
-                    iced::widget::container::Style {
-                        background: Some(accent.into()),
-                        ..Default::default()
-                    }
-                },
-            );
+            let total_secs = t.duration.as_secs_f32();
+            let remaining = if total_secs > 0.0 {
+                (1.0 - t.created_at.elapsed().as_secs_f32() / total_secs).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            let fill_portion = (remaining * 1000.0).round() as u16;
+            let empty_portion = 1000u16.saturating_sub(fill_portion);
 
-            container(column![top_row, progress_bar].width(Length::Shrink))
+            let progress_bar: Element<'a, Message> = if fill_portion == 0 {
+                Space::new().width(Length::Fill).height(2.5).into()
+            } else if empty_portion == 0 {
+                container(Space::new().width(Length::Fill).height(2.5))
+                    .style(|theme: &iced::Theme| {
+                        let accent = theme.palette().primary;
+                        iced::widget::container::Style {
+                            background: Some(accent.into()),
+                            border: iced::Border {
+                                radius: 2.0.into(),
+                                ..Default::default()
+                            },
+                            ..Default::default()
+                        }
+                    })
+                    .into()
+            } else {
+                row![
+                    container(Space::new().width(Length::Fill).height(2.5))
+                        .width(Length::FillPortion(fill_portion))
+                        .style(|theme: &iced::Theme| {
+                            let accent = theme.palette().primary;
+                            iced::widget::container::Style {
+                                background: Some(accent.into()),
+                                border: iced::Border {
+                                    radius: 2.0.into(),
+                                    ..Default::default()
+                                },
+                                ..Default::default()
+                            }
+                        }),
+                    Space::new()
+                        .width(Length::FillPortion(empty_portion))
+                        .height(2.5),
+                ]
+                .width(Length::Fill)
+                .into()
+            };
+
+            let progress_wrap = container(progress_bar).padding(Padding {
+                top: 0.0,
+                right: 10.0,
+                bottom: 3.0,
+                left: 10.0,
+            });
+
+            container(column![top_row, progress_wrap].width(Length::Shrink))
                 .style(|theme: &iced::Theme| {
                     use iced::widget::container;
                     let p = AppTheme::from(theme).palette().base;
@@ -132,7 +177,7 @@ fn toasts<'a>(state: &'a KglanceState) -> Element<'a, Message> {
                         background: Some(p.surface_raised.into()),
                         text_color: Some(p.text),
                         border: iced::Border {
-                            radius: 12.0.into(),
+                            radius: 10.0.into(),
                             width: 1.0,
                             color: p.border,
                         },
