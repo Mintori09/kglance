@@ -346,6 +346,41 @@ fn test_trash_last_file_clears_grid_thumbnails() {
 }
 
 #[test]
+fn test_trash_popup_renders_after_delete() {
+    let dir = tempdir().expect("create temp dir");
+    let file1 = dir.path().join("note.md");
+    File::create(&file1).expect("create note.md");
+    let f1_str = file1.to_string_lossy().into_owned();
+
+    let mut app = test_app(None);
+    app.state.config.trash.enabled = true;
+    app.state.config.trash.confirm_on_delete = false;
+    app.state.active_dir = Some(dir.path().to_path_buf());
+    app.state.playlist = vec![f1_str.clone()];
+    app.state.current_index = 0;
+    app.state.file_name = f1_str.clone();
+
+    let _ = handle_trash_msg(&mut app, TrashMsg::RequestTrashCurrent);
+    let _ = handle_trash_msg(
+        &mut app,
+        TrashMsg::TrashCompleted {
+            file_to_trash: f1_str,
+            result: Ok(crate::core::trash::TrashedItem {
+                original_path: file1,
+                original_index: 0,
+            }),
+        },
+    );
+
+    assert_eq!(app.state.toasts.len(), 1);
+    assert_eq!(app.state.toasts[0].message, "Moved \"note.md\" to Trash");
+    assert_eq!(app.state.toasts[0].action, Some(ToastAction::UndoTrash));
+
+    // Verify the window view renders the toast layer without panicking
+    let _view = crate::ui::window::view_window(&app.state);
+}
+
+#[test]
 fn test_restore_trashed_file_syncs_grid_thumbnails() {
     let mut app = test_app(None);
     app.state.active_dir = Some(PathBuf::from("/tmp"));
@@ -382,4 +417,39 @@ fn test_restore_trashed_file_syncs_grid_thumbnails() {
         }
         other => panic!("Expected Grid view mode, got {other:?}"),
     }
+}
+
+#[test]
+fn test_trash_popup_renders_after_delete() {
+    let dir = tempdir().expect("create temp dir");
+    let file1 = dir.path().join("note.md");
+    File::create(&file1).expect("create note.md");
+    let f1_str = file1.to_string_lossy().into_owned();
+
+    let mut app = test_app(None);
+    app.state.config.trash.enabled = true;
+    app.state.config.trash.confirm_on_delete = false;
+    app.state.active_dir = Some(dir.path().to_path_buf());
+    app.state.playlist = vec![f1_str.clone()];
+    app.state.current_index = 0;
+    app.state.file_name = f1_str.clone();
+
+    let _ = handle_trash_msg(&mut app, TrashMsg::RequestTrashCurrent);
+    let _ = handle_trash_msg(
+        &mut app,
+        TrashMsg::TrashCompleted {
+            file_to_trash: f1_str,
+            result: Ok(crate::core::trash::TrashedItem {
+                original_path: file1,
+                original_index: 0,
+            }),
+        },
+    );
+
+    assert_eq!(app.state.toasts.len(), 1);
+    assert_eq!(app.state.toasts[0].message, "Moved \"note.md\" to Trash");
+    assert_eq!(app.state.toasts[0].action, Some(ToastAction::UndoTrash));
+
+    // Verify the window view renders the toast layer without panicking
+    let _view = crate::ui::window::view_window(&app.state);
 }

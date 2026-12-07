@@ -1,9 +1,16 @@
 [workspace]
-members = [".", "crates/dbus-global-menu", "crates/kglance-core", "crates/kglance-theme"]
+members = [
+  ".",
+  "crates/dbus-global-menu",
+  "crates/kglance-core",
+  "crates/kglance-theme",
+  "crates/kglance-messages",
+]
 
 [workspace.dependencies]
 kglance-core = { path = "crates/kglance-core" }
 kglance-theme = { path = "crates/kglance-theme" }
+kglance-messages = { path = "crates/kglance-messages" }
 dbus-global-menu = { path = "crates/dbus-global-menu" }
 syntect = { version = "5.3.0", default-features = false, features = [
   "default-onig",
@@ -113,6 +120,7 @@ authors = ["Mintori"]
 [dependencies]
 kglance-core = { workspace = true }
 kglance-theme = { workspace = true }
+kglance-messages = { workspace = true }
 dbus-global-menu = { workspace = true }
 syntect = { version = "5.3.0", default-features = false, features = [
   "default-onig",

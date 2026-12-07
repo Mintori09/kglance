@@ -1,6 +1,6 @@
 mod keyboard;
-pub mod messages;
-pub use messages::*;
+pub use kglance_messages as messages;
+pub use kglance_messages::*;
 mod media;
 
 pub mod update;

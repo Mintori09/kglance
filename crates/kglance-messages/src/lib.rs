@@ -68,8 +68,8 @@ pub enum ImageMsg {
 
 #[derive(Debug, Clone)]
 pub enum TextMsg {
-    SelectionChanged(Option<crate::ui::components::code_viewer::SelectionRange>),
-    SelectionDragStarted(crate::ui::components::code_viewer::TextPosition),
+    SelectionChanged(Option<kglance_core::code_selection::SelectionRange>),
+    SelectionDragStarted(kglance_core::code_selection::TextPosition),
     SelectionDragEnded,
     AutoScroll(Option<f32>, iced::Point),
     AutoScrollTick,
@@ -118,7 +118,7 @@ pub enum MediaMsg {
     ToggleSubtitles,
     CycleSubtitleTrack,
     SubtitlesLoaded {
-        tracks: Vec<crate::features::video::SubtitleTrack>,
+        tracks: Vec<kglance_core::shared_types::SubtitleTrack>,
     },
 }
 
@@ -130,14 +130,14 @@ pub enum PdfMsg {
     Scrolled(iced::widget::scrollable::Viewport),
     SidebarScrolled(iced::widget::scrollable::Viewport),
     SidebarToggled,
-    SetSidebarMode(crate::core::PdfSidebarMode),
+    SetSidebarMode(kglance_core::shared_types::PdfSidebarMode),
     ThumbnailClicked(usize),
     TocItemClicked(usize),
     ToggleOutlineNode { page: usize, title: String },
     SidebarResized(f32),
     WheelScrolled(iced::mouse::ScrollDelta),
-    SelectionDragStart(crate::features::pdf::PdfPosition),
-    SelectionDragUpdate(crate::features::pdf::PdfPosition),
+    SelectionDragStart(kglance_core::shared_types::PdfPosition),
+    SelectionDragUpdate(kglance_core::shared_types::PdfPosition),
     SelectionDragEnd,
     SelectionClear,
     AutoScrollTick,
@@ -159,7 +159,7 @@ pub enum TypstMsg {
     Scrolled(iced::widget::scrollable::Viewport),
     CompileError,
     ToggleSource,
-    SelectionChanged(Option<crate::ui::components::code_viewer::SelectionRange>),
+    SelectionChanged(Option<kglance_core::code_selection::SelectionRange>),
     SourceScrolled(iced::widget::scrollable::Viewport),
     SourceWheelScrolled(iced::mouse::ScrollDelta),
 }
@@ -213,7 +213,7 @@ pub enum MarkdownMsg {
     SearchPrev,
     SearchClosed,
     SearchResultClicked(usize),
-    SidebarTabChanged(crate::features::markdown::types::MarkdownSidebarTab),
+    SidebarTabChanged(kglance_core::shared_types::MarkdownSidebarTab),
     MermaidBlockRendered {
         generation_id: usize,
         index: usize,
@@ -254,7 +254,7 @@ pub enum MarkdownMsg {
 #[derive(Debug, Clone)]
 pub enum LightboxMsg {
     Open {
-        items: Vec<crate::features::lightbox::types::LightboxItem>,
+        items: Vec<kglance_core::shared_types::LightboxItem>,
         initial_index: usize,
     },
     Close,
@@ -277,7 +277,7 @@ pub enum EpubMsg {
     CloseImageLightbox,
     NextLightboxImage,
     PrevLightboxImage,
-    SidebarTabChanged(crate::features::epub::types::EpubSidebarTab),
+    SidebarTabChanged(kglance_core::shared_types::EpubSidebarTab),
 }
 
 #[derive(Debug, Clone)]
@@ -288,7 +288,7 @@ pub enum JsonMsg {
     WheelScrolled(iced::mouse::ScrollDelta),
     RawScrolled(iced::widget::scrollable::Viewport),
     RawWheelScrolled(iced::mouse::ScrollDelta),
-    RawSelectionChanged(Option<crate::ui::components::code_viewer::SelectionRange>),
+    RawSelectionChanged(Option<kglance_core::code_selection::SelectionRange>),
     SearchToggle,
     SearchQueryChanged(String),
     SearchNext,
@@ -392,10 +392,10 @@ pub enum SystemMsg {
 
 #[derive(Debug, Clone)]
 pub enum SettingsMsg {
-    TabChanged(crate::core::SettingTab),
+    TabChanged(kglance_core::shared_types::SettingTab),
     ThemeChanged(String),
-    AutoLightThemeChanged(crate::ui::theme::AppTheme),
-    AutoDarkThemeChanged(crate::ui::theme::AppTheme),
+    AutoLightThemeChanged(kglance_theme::AppTheme),
+    AutoDarkThemeChanged(kglance_theme::AppTheme),
     FontSizeChanged(f32),
     FontFamilySelected(String),
     FontFamilyMonoSelected(String),
@@ -412,10 +412,10 @@ pub enum SettingsMsg {
     WordWrapChanged(bool),
     JsonTreeViewChanged(bool),
     RememberWindowSizeChanged(bool),
-    EpubReadingModeChanged(crate::core::config::EpubReadingMode),
-    ComicReadingModeChanged(crate::core::config::ComicReadingMode),
-    RubyDisplayModeChanged(crate::core::config::RubyDisplayMode),
-    MermaidRendererChanged(crate::core::config::MermaidRenderer),
+    EpubReadingModeChanged(kglance_core::config::EpubReadingMode),
+    ComicReadingModeChanged(kglance_core::config::ComicReadingMode),
+    RubyDisplayModeChanged(kglance_core::config::RubyDisplayMode),
+    MermaidRendererChanged(kglance_core::config::MermaidRenderer),
     PreferMermaidCliChanged(bool),
     MaxMemoryMbChanged(usize),
     MaxDiskCacheMbChanged(usize),
@@ -439,14 +439,14 @@ pub enum TrashMsg {
     CancelTrashDialog,
     TrashCompleted {
         file_to_trash: String,
-        result: Result<crate::core::trash::TrashedItem, String>,
+        result: Result<kglance_core::trash::TrashedItem, String>,
     },
     UndoTrash,
     RestoreCompleted {
-        restored_item: crate::core::trash::TrashedItem,
+        restored_item: kglance_core::trash::TrashedItem,
         result: Result<(), String>,
     },
-    ToastActionClicked(crate::core::types::ToastAction),
+    ToastActionClicked(kglance_core::shared_types::ToastAction),
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -473,7 +473,7 @@ pub enum SelectionMenuMsg {
     Dismiss,
     CopyClicked(String),
     CustomActionClicked {
-        action: crate::core::selection_action::CustomAction,
+        action: kglance_core::config::CustomAction,
         text: String,
     },
     ActionResult {
@@ -588,7 +588,7 @@ pub enum Message {
     CtrlHeldChanged(bool),
     ShiftHeldChanged(bool),
     ModifiersUpdated(iced::keyboard::Modifiers),
-    SortByFieldClicked(crate::core::SortField),
+    SortByFieldClicked(kglance_core::shared_types::SortField),
 
     // Sidebar resize / Mouse drag (shared by Markdown & Epub)
     SidebarDragStarted,

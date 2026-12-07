@@ -1,0 +1,9 @@
+[package]
+name = "kglance-messages"
+version = "0.5.4"
+edition = "2024"
+
+[dependencies]
+kglance-core = { workspace = true }
+kglance-theme = { workspace = true }
+iced = { workspace = true }

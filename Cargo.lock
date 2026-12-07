@@ -3258,6 +3258,7 @@ dependencies = [
  "image",
  "kamadak-exif",
  "kglance-core",
+ "kglance-messages",
  "kglance-theme",
  "libc",
  "lru 0.18.4",
@@ -3321,6 +3322,15 @@ dependencies = [
  "url",
  "wl-clipboard-rs",
  "zbus",
+]
+
+[[package]]
+name = "kglance-messages"
+version = "0.5.4"
+dependencies = [
+ "iced",
+ "kglance-core",
+ "kglance-theme",
 ]
 
 [[package]]
