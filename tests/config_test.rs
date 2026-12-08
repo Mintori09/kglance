@@ -47,6 +47,7 @@ fn test_config_serialization_round_trip() {
             epub_reading_mode: kglance::core::config::EpubReadingMode::Continuous,
             comic_reading_mode: kglance::core::config::ComicReadingMode::Continuous,
             ruby_display_mode: kglance::core::config::RubyDisplayMode::Tooltip,
+            markdown_line_break_mode: kglance::core::config::MarkdownLineBreakMode::Space,
             max_text_width: Some(720.0),
             default_width: 1024,
             default_height: 768,

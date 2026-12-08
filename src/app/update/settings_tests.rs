@@ -604,3 +604,41 @@ fn test_reset_to_defaults_clears_fonts_and_preserves_combo_options() {
     assert_eq!(app.state.font_combos.mono.options(), fonts.as_slice());
     assert_eq!(app.state.font_combos.epub.options(), fonts.as_slice());
 }
+
+#[test]
+fn markdown_line_break_mode_changed_updates_config_and_recomputes_layout() {
+    use crate::core::config::MarkdownLineBreakMode;
+
+    let mut app = test_app(Some(crate::app::test_util::markdown_content(
+        "line1\nline2",
+    )));
+    assert_eq!(
+        app.state.config.ui.markdown_line_break_mode,
+        MarkdownLineBreakMode::Newline
+    );
+
+    let _ = handle_settings_message(
+        &mut app,
+        SettingsMsg::MarkdownLineBreakModeChanged(MarkdownLineBreakMode::Space),
+    );
+
+    assert_eq!(
+        app.state.config.ui.markdown_line_break_mode,
+        MarkdownLineBreakMode::Space
+    );
+    assert_eq!(
+        app.state.markdown.layout_line_break_mode,
+        MarkdownLineBreakMode::Space
+    );
+
+    let _ = handle_settings_message(&mut app, SettingsMsg::ResetToDefaults);
+
+    assert_eq!(
+        app.state.config.ui.markdown_line_break_mode,
+        MarkdownLineBreakMode::Newline
+    );
+    assert_eq!(
+        app.state.markdown.layout_line_break_mode,
+        MarkdownLineBreakMode::Newline
+    );
+}

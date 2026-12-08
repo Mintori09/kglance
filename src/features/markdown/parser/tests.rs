@@ -1571,6 +1571,7 @@ fn test_fast_rescale_and_update_markdown_layout_anchoring() {
         &blocks,
         14.0,
         content_width,
+        crate::core::config::MarkdownLineBreakMode::default(),
     );
     assert_eq!(state.block_y_offsets.len(), blocks.len());
     let initial_ch2_y = state.block_y_offsets[3];
@@ -1612,8 +1613,13 @@ fn test_virtual_scroll_top_and_bottom_invariants() {
     let blocks = parse_to_blocks(&content);
     let image_sizes = HashMap::new();
     let font_size = 14.0;
-    let (offsets, total_content_height) =
-        crate::features::markdown::compute_block_y_offsets(&blocks, font_size, &image_sizes, 800.0);
+    let (offsets, total_content_height) = crate::features::markdown::compute_block_y_offsets(
+        &blocks,
+        font_size,
+        &image_sizes,
+        800.0,
+        crate::core::config::MarkdownLineBreakMode::default(),
+    );
 
     let content_padding = crate::ui::theme::scale_size(
         crate::features::markdown::view::components::STYLE
@@ -2055,10 +2061,10 @@ fn parses_table_with_multiline_fenced_code_block_in_cell() {
         && table.rows[0][2]
             .content
             .iter()
-            .any(|i| matches!(i, Inline::SoftBreak));
+            .any(|i| matches!(i, Inline::HardBreak));
     assert!(
         has_code_and_break,
-        "expected inline code spans separated by SoftBreak in cell: {:?}",
+        "expected inline code spans separated by HardBreak in cell: {:?}",
         table.rows[0][2].content
     );
 }
@@ -2234,5 +2240,59 @@ fn styled_html_preserves_line_breaks_between_inner_tags() {
             assert_eq!(text, "Alpha\nBeta\nGamma");
         }
         other => panic!("expected Block::StyledHtml, got {other:?}"),
+    }
+}
+
+#[test]
+fn parses_soft_break_distinct_from_hard_break() {
+    let soft_blocks = parse_to_blocks("line1\nline2");
+    assert_eq!(soft_blocks.len(), 1);
+    match &soft_blocks[0] {
+        Block::Paragraph(inlines) => {
+            assert_eq!(
+                inlines,
+                &vec![
+                    Inline::Text("line1".to_string()),
+                    Inline::SoftBreak,
+                    Inline::Text("line2".to_string()),
+                ]
+            );
+        }
+        other => panic!("expected Paragraph, got {other:?}"),
+    }
+
+    let hard_blocks = parse_to_blocks("line1  \nline2");
+    assert_eq!(hard_blocks.len(), 1);
+    match &hard_blocks[0] {
+        Block::Paragraph(inlines) => {
+            assert_eq!(
+                inlines,
+                &vec![
+                    Inline::Text("line1".to_string()),
+                    Inline::HardBreak,
+                    Inline::Text("line2".to_string()),
+                ]
+            );
+        }
+        other => panic!("expected Paragraph, got {other:?}"),
+    }
+}
+
+#[test]
+fn parses_alert_without_leading_soft_break() {
+    let blocks = parse_to_blocks("> [!NOTE]\n> body");
+    assert_eq!(blocks.len(), 1);
+    match &blocks[0] {
+        Block::Alert { kind, content } => {
+            assert_eq!(*kind, AlertKind::Note);
+            assert_eq!(content.len(), 1);
+            match &content[0] {
+                Block::Paragraph(inlines) => {
+                    assert_eq!(*inlines, vec![Inline::Text("body".to_string())]);
+                }
+                other => panic!("expected Paragraph inside Alert, got {other:?}"),
+            }
+        }
+        other => panic!("expected Alert, got {other:?}"),
     }
 }

@@ -129,6 +129,7 @@ pub fn view_markdown<'a>(
     font_family_mono: Option<&'a str>,
     max_text_width: Option<f32>,
     ruby_display_mode: crate::core::config::RubyDisplayMode,
+    line_break_mode: crate::core::config::MarkdownLineBreakMode,
     window_width: f32,
 ) -> Element<'a, Message> {
     let search_counter = Cell::new(0);
@@ -174,6 +175,7 @@ pub fn view_markdown<'a>(
         font_family,
         font_family_mono,
         ruby_display_mode,
+        line_break_mode,
         footnotes: Some(&footnotes),
         result_popup: false,
         show_heading_divider: false,

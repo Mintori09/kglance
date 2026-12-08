@@ -42,7 +42,7 @@ pub(crate) fn detect_and_convert_alert(mut blocks: Vec<Block>) -> Option<(AlertK
                 inlines.remove(0);
                 if inlines
                     .first()
-                    .is_some_and(|i| matches!(i, Inline::SoftBreak))
+                    .is_some_and(|i| matches!(i, Inline::SoftBreak | Inline::HardBreak))
                 {
                     inlines.remove(0);
                 }

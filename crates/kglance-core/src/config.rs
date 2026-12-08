@@ -56,6 +56,23 @@ pub enum RubyDisplayMode {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum MarkdownLineBreakMode {
+    #[default]
+    Newline,
+    Space,
+}
+
+impl std::fmt::Display for MarkdownLineBreakMode {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            Self::Newline => write!(f, "Newline"),
+            Self::Space => write!(f, "Space"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum MermaidRenderer {
     #[default]
     Mmdr,
@@ -95,6 +112,8 @@ pub struct UiConfig {
     pub comic_reading_mode: ComicReadingMode,
     #[serde(default)]
     pub ruby_display_mode: RubyDisplayMode,
+    #[serde(default)]
+    pub markdown_line_break_mode: MarkdownLineBreakMode,
     pub max_text_width: Option<f32>,
     pub default_width: u32,
     pub default_height: u32,
@@ -150,6 +169,7 @@ impl Default for UiConfig {
             epub_reading_mode: EpubReadingMode::default(),
             comic_reading_mode: ComicReadingMode::default(),
             ruby_display_mode: RubyDisplayMode::default(),
+            markdown_line_break_mode: MarkdownLineBreakMode::default(),
             max_text_width: Some(820.0),
             default_width: 1024,
             default_height: 768,

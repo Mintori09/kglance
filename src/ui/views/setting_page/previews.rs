@@ -4,7 +4,8 @@ use iced::{Alignment, Element, Font, Theme};
 use super::{build_setting_row, toggler_row};
 use crate::app::messages::{CustomActionEditorMsg, Message, SettingsMsg};
 use crate::core::config::{
-    ComicReadingMode, EpubReadingMode, MermaidRenderer, RubyDisplayMode, UiConfig,
+    ComicReadingMode, EpubReadingMode, MarkdownLineBreakMode, MermaidRenderer, RubyDisplayMode,
+    UiConfig,
 };
 use crate::core::selection_action::{CustomActionEditorState, SelectionMenuConfig};
 use crate::ui::theme::color::BaseColors;
@@ -61,6 +62,21 @@ impl std::fmt::Display for MermaidRendererDisplay {
             MermaidRendererDisplay::Mmdr => write!(f, "mmdr (Internal)"),
             MermaidRendererDisplay::MermaidCli => write!(f, "mermaid-cli (mmdc)"),
             MermaidRendererDisplay::Pele => write!(f, "pele (Obsidian)"),
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MarkdownLineBreakModeDisplay {
+    Newline,
+    Space,
+}
+
+impl std::fmt::Display for MarkdownLineBreakModeDisplay {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            MarkdownLineBreakModeDisplay::Newline => write!(f, "Newline (Preserve)"),
+            MarkdownLineBreakModeDisplay::Space => write!(f, "Space (CommonMark)"),
         }
     }
 }
@@ -199,6 +215,41 @@ pub fn previews_tab<'a>(
         base_colors.text_dim,
     );
 
+    let selected_line_break_mode = match config.markdown_line_break_mode {
+        MarkdownLineBreakMode::Newline => MarkdownLineBreakModeDisplay::Newline,
+        MarkdownLineBreakMode::Space => MarkdownLineBreakModeDisplay::Space,
+    };
+
+    let line_break_options = [
+        MarkdownLineBreakModeDisplay::Newline,
+        MarkdownLineBreakModeDisplay::Space,
+    ];
+
+    let line_break_picker = pick_list(
+        line_break_options,
+        Some(selected_line_break_mode),
+        |display_mode| {
+            let mode = match display_mode {
+                MarkdownLineBreakModeDisplay::Newline => MarkdownLineBreakMode::Newline,
+                MarkdownLineBreakModeDisplay::Space => MarkdownLineBreakMode::Space,
+            };
+            Message::Settings(SettingsMsg::MarkdownLineBreakModeChanged(mode))
+        },
+    )
+    .font(main_font)
+    .width(240)
+    .style(default_pick_list)
+    .menu_style(default_menu);
+
+    let line_break_row = build_setting_row(
+        "Markdown line breaks",
+        "Treat single newlines as line breaks (Newline) or join with a space (CommonMark)",
+        line_break_picker,
+        main_font,
+        base_colors.text,
+        base_colors.text_dim,
+    );
+
     let doc_card = container(
         column![
             text("Documents & e-books")
@@ -211,6 +262,7 @@ pub fn previews_tab<'a>(
             comic_row,
             ruby_row,
             mermaid_row,
+            line_break_row,
         ]
         .spacing(spacing::M),
     )

@@ -150,7 +150,13 @@ fn test_block_offsets_padding_consistency() {
     use std::collections::HashMap;
 
     let blocks = vec![Block::Paragraph(vec![]), Block::Paragraph(vec![])];
-    let (offsets, total_h) = compute_block_y_offsets(&blocks, 14.0, &HashMap::new(), 800.0);
+    let (offsets, total_h) = compute_block_y_offsets(
+        &blocks,
+        14.0,
+        &HashMap::new(),
+        800.0,
+        kglance::core::config::MarkdownLineBreakMode::default(),
+    );
     assert_eq!(
         offsets[0], 0.0,
         "First block should start at 0.0 within the padded column"

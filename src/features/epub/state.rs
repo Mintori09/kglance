@@ -429,6 +429,7 @@ pub fn populate_state(
                 &all_blocks,
                 state.font_size,
                 content_width,
+                crate::core::config::MarkdownLineBreakMode::Space,
             );
             (chs, offsets, all_blocks)
         }
@@ -468,6 +469,7 @@ pub fn populate_state(
                 active_blocks,
                 state.font_size,
                 content_width,
+                crate::core::config::MarkdownLineBreakMode::Space,
             );
             (chapters.to_vec(), Vec::new(), Vec::new())
         }

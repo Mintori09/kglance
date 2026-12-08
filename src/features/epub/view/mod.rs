@@ -75,6 +75,7 @@ pub fn view_epub<'a>(
         font_family,
         font_family_mono,
         ruby_display_mode,
+        line_break_mode: crate::core::config::MarkdownLineBreakMode::Space,
         footnotes: Some(&footnotes),
         result_popup: false,
         show_heading_divider: false,

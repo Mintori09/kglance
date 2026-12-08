@@ -319,7 +319,8 @@ fn inline_has_ruby(inline: &Inline) -> bool {
         | Inline::InlineMath(_)
         | Inline::DisplayMath(_)
         | Inline::FootnoteReference(_)
-        | Inline::SoftBreak => false,
+        | Inline::SoftBreak
+        | Inline::HardBreak => false,
     }
 }
 

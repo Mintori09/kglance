@@ -69,10 +69,10 @@ impl<'a> EventStream<'a> {
                 }
                 Event::Code(t) => result.push(Inline::Code(t.to_string())),
                 Event::SoftBreak => {
-                    result.push(Inline::Text(" ".to_string()));
+                    result.push(Inline::SoftBreak);
                 }
                 Event::HardBreak => {
-                    result.push(Inline::SoftBreak);
+                    result.push(Inline::HardBreak);
                 }
                 Event::Start(Tag::Strong) => {
                     let content = self.parse_inlines();
@@ -496,7 +496,7 @@ impl<'a> EventStream<'a> {
                 let is_empty = content.is_empty()
                     || content.iter().all(|inline| match inline {
                         Inline::Text(t) => t.trim().is_empty(),
-                        Inline::SoftBreak => true,
+                        Inline::SoftBreak | Inline::HardBreak => true,
                         _ => false,
                     });
 
@@ -691,7 +691,7 @@ impl<'a> EventStream<'a> {
                     let inlines = self.parse_inlines();
                     let _ = self.iter.next();
                     let has_non_image = inlines.iter().any(|i| match i {
-                        Inline::Image { .. } => false,
+                        Inline::Image { .. } | Inline::SoftBreak | Inline::HardBreak => false,
                         Inline::Text(t) => !t.trim().is_empty(),
                         Inline::Link { text, .. } if super::split::is_single_linked_image(text) => {
                             false
@@ -733,10 +733,10 @@ impl<'a> EventStream<'a> {
                 }
                 Some(Event::Code(t)) => content.push(Inline::Code(t.to_string())),
                 Some(Event::SoftBreak) => {
-                    content.push(Inline::Text(" ".to_string()));
+                    content.push(Inline::SoftBreak);
                 }
                 Some(Event::HardBreak) => {
-                    content.push(Inline::SoftBreak);
+                    content.push(Inline::HardBreak);
                 }
                 Some(Event::Start(Tag::Strong)) => {
                     let c = self.parse_inlines();

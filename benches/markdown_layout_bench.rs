@@ -56,7 +56,15 @@ fn bench_markdown_layout(c: &mut Criterion) {
             BenchmarkId::new("compute_layouts", format!("{}_blocks", blocks.len())),
             &blocks,
             |b, blks| {
-                b.iter(|| compute_block_layouts(blks, font_size, &image_sizes, content_width))
+                b.iter(|| {
+                    compute_block_layouts(
+                        blks,
+                        font_size,
+                        &image_sizes,
+                        content_width,
+                        kglance::core::config::MarkdownLineBreakMode::default(),
+                    )
+                })
             },
         );
 
@@ -120,6 +128,7 @@ fn bench_markdown_view_generation(c: &mut Criterion) {
                         None,
                         Some(800.0),
                         kglance::core::config::RubyDisplayMode::default(),
+                        kglance::core::config::MarkdownLineBreakMode::default(),
                         1200.0,
                     );
                 })
@@ -144,6 +153,7 @@ fn bench_markdown_view_generation(c: &mut Criterion) {
                         None,
                         Some(800.0),
                         kglance::core::config::RubyDisplayMode::default(),
+                        kglance::core::config::MarkdownLineBreakMode::default(),
                         1200.0,
                     );
                 })
@@ -184,6 +194,7 @@ fn bench_markdown_scroll_simulation(c: &mut Criterion) {
                     None,
                     Some(800.0),
                     kglance::core::config::RubyDisplayMode::default(),
+                    kglance::core::config::MarkdownLineBreakMode::default(),
                     1200.0,
                 );
             }
@@ -207,6 +218,7 @@ fn bench_markdown_scroll_simulation(c: &mut Criterion) {
                     None,
                     Some(800.0),
                     kglance::core::config::RubyDisplayMode::default(),
+                    kglance::core::config::MarkdownLineBreakMode::default(),
                     1200.0,
                 );
             }
@@ -277,7 +289,15 @@ fn bench_heavy_glyphs_layout(c: &mut Criterion) {
             BenchmarkId::new("compute_layouts", format!("{}_blocks", blocks.len())),
             &blocks,
             |b, blks| {
-                b.iter(|| compute_block_layouts(blks, font_size, &image_sizes, content_width))
+                b.iter(|| {
+                    compute_block_layouts(
+                        blks,
+                        font_size,
+                        &image_sizes,
+                        content_width,
+                        kglance::core::config::MarkdownLineBreakMode::default(),
+                    )
+                })
             },
         );
 
@@ -319,6 +339,7 @@ fn bench_heavy_glyphs_view_generation(c: &mut Criterion) {
                         None,
                         Some(800.0),
                         kglance::core::config::RubyDisplayMode::default(),
+                        kglance::core::config::MarkdownLineBreakMode::default(),
                         1200.0,
                     );
                 })
@@ -343,6 +364,7 @@ fn bench_heavy_glyphs_view_generation(c: &mut Criterion) {
                         None,
                         Some(800.0),
                         kglance::core::config::RubyDisplayMode::default(),
+                        kglance::core::config::MarkdownLineBreakMode::default(),
                         1200.0,
                     );
                 })
@@ -382,6 +404,7 @@ fn bench_heavy_glyphs_scroll_simulation(c: &mut Criterion) {
                     None,
                     Some(800.0),
                     kglance::core::config::RubyDisplayMode::default(),
+                    kglance::core::config::MarkdownLineBreakMode::default(),
                     1200.0,
                 );
             }
@@ -405,6 +428,7 @@ fn bench_heavy_glyphs_scroll_simulation(c: &mut Criterion) {
                     None,
                     Some(800.0),
                     kglance::core::config::RubyDisplayMode::default(),
+                    kglance::core::config::MarkdownLineBreakMode::default(),
                     1200.0,
                 );
             }

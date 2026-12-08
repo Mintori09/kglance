@@ -244,6 +244,7 @@ pub fn handle_markdown_sidebar_resized(app: &mut KglanceApp, width: f32) -> Task
                 blocks,
                 app.state.font_size,
                 content_width,
+                app.state.config.ui.markdown_line_break_mode,
             );
         }
     }
@@ -277,6 +278,7 @@ pub fn handle_epub_sidebar_resized(app: &mut KglanceApp, width: f32) -> Task<Mes
                 &app.state.epub.continuous_blocks,
                 app.state.font_size,
                 content_width,
+                crate::core::config::MarkdownLineBreakMode::Space,
             );
         } else {
             let active_chapter = app.state.epub.active_chapter;
@@ -286,6 +288,7 @@ pub fn handle_epub_sidebar_resized(app: &mut KglanceApp, width: f32) -> Task<Mes
                     &chapter.blocks,
                     app.state.font_size,
                     content_width,
+                    crate::core::config::MarkdownLineBreakMode::Space,
                 );
             }
         }
@@ -819,6 +822,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
                     blocks,
                     app.state.font_size,
                     content_width,
+                    app.state.config.ui.markdown_line_break_mode,
                 );
             } else if matches!(
                 app.current_content,
@@ -834,6 +838,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
                         &app.state.epub.continuous_blocks,
                         app.state.font_size,
                         content_width,
+                        crate::core::config::MarkdownLineBreakMode::Space,
                     );
                 } else {
                     let active_chapter = app.state.epub.active_chapter;
@@ -843,6 +848,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
                             &chapter.blocks,
                             app.state.font_size,
                             content_width,
+                            crate::core::config::MarkdownLineBreakMode::Space,
                         );
                     }
                 }

@@ -39,6 +39,7 @@ pub fn handle_sidebar_toggled(host: &mut impl EpubHost) -> Task<Message> {
             &state.epub.continuous_blocks,
             font_size,
             content_width,
+            crate::core::config::MarkdownLineBreakMode::Space,
         );
     } else {
         let idx = state.epub.active_chapter;
@@ -48,6 +49,7 @@ pub fn handle_sidebar_toggled(host: &mut impl EpubHost) -> Task<Message> {
                 &active_ch.blocks,
                 font_size,
                 content_width,
+                crate::core::config::MarkdownLineBreakMode::Space,
             );
         }
     }
@@ -184,6 +186,7 @@ pub fn ensure_chapter_loaded(host: &mut impl EpubHost, idx: usize) {
                 &active_ch.blocks,
                 font_size,
                 content_width,
+                crate::core::config::MarkdownLineBreakMode::Space,
             );
         }
     }

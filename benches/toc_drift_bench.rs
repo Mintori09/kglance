@@ -43,6 +43,7 @@ fn measure_intrinsic_block_height(
         base_strikethrough: false,
         font_size,
         ruby_display_mode: kglance::core::config::RubyDisplayMode::default(),
+        line_break_mode: kglance::core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     };
 

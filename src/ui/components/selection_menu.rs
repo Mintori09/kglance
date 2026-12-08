@@ -237,6 +237,7 @@ pub fn render_selection_menu_layer<'a>(state: &'a KglanceState) -> Option<Elemen
                             font_family: state.config.ui.font_family.as_deref(),
                             font_family_mono: state.config.ui.font_family_mono.as_deref(),
                             ruby_display_mode: state.config.ui.ruby_display_mode,
+                            line_break_mode: state.config.ui.markdown_line_break_mode,
                             footnotes: None,
                             result_popup: true,
                             show_heading_divider: true,

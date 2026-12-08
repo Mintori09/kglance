@@ -91,6 +91,7 @@ fn mock_render_context<'a>(
         font_family: None,
         font_family_mono: None,
         ruby_display_mode: RubyDisplayMode::Hidden,
+        line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
         result_popup: false,
         show_heading_divider: true,

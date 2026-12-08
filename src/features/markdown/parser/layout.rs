@@ -4,16 +4,25 @@ use super::Block;
 use super::flatten::flatten_inlines_toc;
 use super::layout_constants::{self as lc, heading_layout, scale_size};
 use crate::core::TocEntry;
+use crate::core::config::MarkdownLineBreakMode;
 
 pub fn inlines_metrics(inlines: &[super::Inline]) -> (usize, usize) {
+    inlines_metrics_with_mode(inlines, MarkdownLineBreakMode::default())
+}
+
+pub fn inlines_metrics_with_mode(
+    inlines: &[super::Inline],
+    mode: MarkdownLineBreakMode,
+) -> (usize, usize) {
     let mut visual_units = 0;
     let mut explicit_newlines = 0;
-    count_inlines_metrics(inlines, &mut visual_units, &mut explicit_newlines);
+    count_inlines_metrics(inlines, mode, &mut visual_units, &mut explicit_newlines);
     (visual_units, explicit_newlines + 1)
 }
 
 fn count_inlines_metrics(
     inlines: &[super::Inline],
+    mode: MarkdownLineBreakMode,
     visual_units: &mut usize,
     explicit_newlines: &mut usize,
 ) {
@@ -28,14 +37,14 @@ fn count_inlines_metrics(
             | Inline::Strikethrough(c)
             | Inline::Underline(c)
             | Inline::Styled { content: c, .. } => {
-                count_inlines_metrics(c, visual_units, explicit_newlines);
+                count_inlines_metrics(c, mode, visual_units, explicit_newlines);
             }
             Inline::Code(t) => {
                 *visual_units += 2;
                 count_str_metrics(t, visual_units, explicit_newlines, false);
             }
             Inline::Link { text, .. } => {
-                count_inlines_metrics(text, visual_units, explicit_newlines);
+                count_inlines_metrics(text, mode, visual_units, explicit_newlines);
             }
             Inline::Image { alt, .. } => {
                 count_str_metrics(alt, visual_units, explicit_newlines, false);
@@ -47,6 +56,15 @@ fn count_inlines_metrics(
                 *visual_units += 3 + label.len();
             }
             Inline::SoftBreak => {
+                *visual_units += 1;
+                match mode {
+                    MarkdownLineBreakMode::Newline => {
+                        *explicit_newlines += 1;
+                    }
+                    MarkdownLineBreakMode::Space => {}
+                }
+            }
+            Inline::HardBreak => {
                 *visual_units += 1;
                 *explicit_newlines += 1;
             }
@@ -88,9 +106,27 @@ fn count_str_metrics(
 pub fn intrinsic_block_height(
     block: &Block,
     font_size: f32,
+    block_index: usize,
+    image_sizes: &HashMap<String, (u32, u32)>,
+    content_width: f32,
+) -> f32 {
+    intrinsic_block_height_with_mode(
+        block,
+        font_size,
+        block_index,
+        image_sizes,
+        content_width,
+        MarkdownLineBreakMode::default(),
+    )
+}
+
+pub fn intrinsic_block_height_with_mode(
+    block: &Block,
+    font_size: f32,
     _block_index: usize,
     image_sizes: &HashMap<String, (u32, u32)>,
     content_width: f32,
+    line_break_mode: MarkdownLineBreakMode,
 ) -> f32 {
     let scale = |s: f32| scale_size(s, font_size);
     let line = font_size * 1.55;
@@ -108,7 +144,8 @@ pub fn intrinsic_block_height(
             } else {
                 0.0
             };
-            let (visual_units, explicit_lines) = inlines_metrics(content);
+            let (visual_units, explicit_lines) =
+                inlines_metrics_with_mode(content, line_break_mode);
             let available_w = effective_width.max(100.0);
             let chars_per_line = (available_w / (layout.font_size * 0.50)).max(10.0) as usize;
             let wrapped_lines = (visual_units as f32 / chars_per_line as f32)
@@ -119,7 +156,8 @@ pub fn intrinsic_block_height(
             layout.padding_top + text_h + layout.padding_bottom + div
         }
         Block::Paragraph(inlines) => {
-            let (visual_units, explicit_lines) = inlines_metrics(inlines);
+            let (visual_units, explicit_lines) =
+                inlines_metrics_with_mode(inlines, line_break_mode);
             let available_w = effective_width.max(100.0);
             let chars_per_line = (available_w / (font_size * 0.50)).max(15.0) as usize;
             let wrapped_lines = (visual_units as f32 / chars_per_line as f32)
@@ -221,7 +259,8 @@ pub fn intrinsic_block_height(
                     || item.is_task.is_some()
                     || item.sub_blocks.is_empty();
                 let mut item_h = if has_direct_content {
-                    let (visual_units, explicit_lines) = inlines_metrics(&item.content);
+                    let (visual_units, explicit_lines) =
+                        inlines_metrics_with_mode(&item.content, line_break_mode);
                     let wrapped_lines = (visual_units as f32 / chars_per_line as f32)
                         .ceil()
                         .max(1.0) as usize;
@@ -232,12 +271,13 @@ pub fn intrinsic_block_height(
                     0.0
                 };
                 for sb in &item.sub_blocks {
-                    item_h += intrinsic_block_height(
+                    item_h += intrinsic_block_height_with_mode(
                         sb,
                         font_size,
                         _block_index,
                         image_sizes,
                         available_w,
+                        line_break_mode,
                     ) + lc::LIST_ITEM_PADDING * 2.0;
                 }
                 total_h += item_h;
@@ -251,7 +291,16 @@ pub fn intrinsic_block_height(
             let inner_w = (effective_width - 24.0).max(100.0);
             let h: f32 = b
                 .iter()
-                .map(|b| intrinsic_block_height(b, font_size, _block_index, image_sizes, inner_w))
+                .map(|b| {
+                    intrinsic_block_height_with_mode(
+                        b,
+                        font_size,
+                        _block_index,
+                        image_sizes,
+                        inner_w,
+                        line_break_mode,
+                    )
+                })
                 .sum();
             let spacing = if b.len() > 1 {
                 (b.len() - 1) as f32 * lc::SECTION_SPACING
@@ -265,7 +314,16 @@ pub fn intrinsic_block_height(
             let inner_w = (effective_width - 32.0).max(100.0);
             let h: f32 = content
                 .iter()
-                .map(|b| intrinsic_block_height(b, font_size, _block_index, image_sizes, inner_w))
+                .map(|b| {
+                    intrinsic_block_height_with_mode(
+                        b,
+                        font_size,
+                        _block_index,
+                        image_sizes,
+                        inner_w,
+                        line_break_mode,
+                    )
+                })
                 .sum();
             let spacing = if content.len() > 1 {
                 (content.len() - 1) as f32 * lc::SECTION_SPACING
@@ -279,7 +337,14 @@ pub fn intrinsic_block_height(
             let h: f32 = content
                 .iter()
                 .map(|b| {
-                    intrinsic_block_height(b, font_size, _block_index, image_sizes, effective_width)
+                    intrinsic_block_height_with_mode(
+                        b,
+                        font_size,
+                        _block_index,
+                        image_sizes,
+                        effective_width,
+                        line_break_mode,
+                    )
                 })
                 .sum();
             h + 8.0
@@ -448,8 +513,35 @@ pub fn estimated_block_height_with_next(
     image_sizes: &HashMap<String, (u32, u32)>,
     content_width: f32,
 ) -> f32 {
+    estimated_block_height_with_next_and_mode(
+        block,
+        next_block,
+        font_size,
+        block_index,
+        image_sizes,
+        content_width,
+        MarkdownLineBreakMode::default(),
+    )
+}
+
+pub fn estimated_block_height_with_next_and_mode(
+    block: &Block,
+    next_block: Option<&Block>,
+    font_size: f32,
+    block_index: usize,
+    image_sizes: &HashMap<String, (u32, u32)>,
+    content_width: f32,
+    line_break_mode: MarkdownLineBreakMode,
+) -> f32 {
     let margin = block_margin_with_next(block, next_block, font_size);
-    intrinsic_block_height(block, font_size, block_index, image_sizes, content_width) + margin
+    intrinsic_block_height_with_mode(
+        block,
+        font_size,
+        block_index,
+        image_sizes,
+        content_width,
+        line_break_mode,
+    ) + margin
 }
 
 /// Checks whether a block is a caption paragraph.
@@ -581,6 +673,22 @@ pub fn extract_toc(
     image_sizes: &HashMap<String, (u32, u32)>,
     content_width: f32,
 ) -> Vec<TocEntry> {
+    extract_toc_with_mode(
+        blocks,
+        font_size,
+        image_sizes,
+        content_width,
+        MarkdownLineBreakMode::default(),
+    )
+}
+
+pub fn extract_toc_with_mode(
+    blocks: &[Block],
+    font_size: f32,
+    image_sizes: &HashMap<String, (u32, u32)>,
+    content_width: f32,
+    line_break_mode: MarkdownLineBreakMode,
+) -> Vec<TocEntry> {
     let mut toc = Vec::new();
     let mut y: f32 = lc::CONTENT_PADDING;
     for (i, block) in blocks.iter().enumerate() {
@@ -593,13 +701,14 @@ pub fn extract_toc(
                 y_offset: y,
             });
         }
-        y += estimated_block_height_with_next(
+        y += estimated_block_height_with_next_and_mode(
             block,
             blocks.get(i + 1),
             font_size,
             i,
             image_sizes,
             content_width,
+            line_break_mode,
         );
     }
     toc
@@ -613,6 +722,26 @@ pub fn rescale_markdown_scroll_y(
     image_sizes: &HashMap<String, (u32, u32)>,
     content_width: f32,
 ) -> f32 {
+    rescale_markdown_scroll_y_with_mode(
+        blocks,
+        old_scroll_y,
+        old_font_size,
+        new_font_size,
+        image_sizes,
+        content_width,
+        MarkdownLineBreakMode::default(),
+    )
+}
+
+pub fn rescale_markdown_scroll_y_with_mode(
+    blocks: &[Block],
+    old_scroll_y: f32,
+    old_font_size: f32,
+    new_font_size: f32,
+    image_sizes: &HashMap<String, (u32, u32)>,
+    content_width: f32,
+    line_break_mode: MarkdownLineBreakMode,
+) -> f32 {
     if blocks.is_empty() || old_scroll_y <= 0.0 {
         return 0.0;
     }
@@ -622,13 +751,14 @@ pub fn rescale_markdown_scroll_y(
     let mut progress = 0.0;
 
     for (i, block) in blocks.iter().enumerate() {
-        let h = estimated_block_height_with_next(
+        let h = estimated_block_height_with_next_and_mode(
             block,
             blocks.get(i + 1),
             old_font_size,
             i,
             image_sizes,
             content_width,
+            line_break_mode,
         );
         if old_scroll_y < current_y + h || i == blocks.len() - 1 {
             target_block_idx = i;
@@ -645,13 +775,14 @@ pub fn rescale_markdown_scroll_y(
 
     let mut new_y = 0.0;
     for (i, block) in blocks.iter().enumerate() {
-        let new_h = estimated_block_height_with_next(
+        let new_h = estimated_block_height_with_next_and_mode(
             block,
             blocks.get(i + 1),
             new_font_size,
             i,
             image_sizes,
             content_width,
+            line_break_mode,
         );
         if i == target_block_idx {
             return (new_y + progress * new_h).max(0.0);
@@ -699,6 +830,23 @@ pub fn calculate_column_weights(
 mod tests {
     use super::*;
     use crate::features::markdown::parser::Inline;
+
+    #[test]
+    fn test_inlines_metrics_with_mode_soft_break() {
+        let inlines = vec![
+            Inline::Text("a".to_string()),
+            Inline::SoftBreak,
+            Inline::Text("b".to_string()),
+        ];
+        assert_eq!(
+            inlines_metrics_with_mode(&inlines, MarkdownLineBreakMode::Newline),
+            (3, 2)
+        );
+        assert_eq!(
+            inlines_metrics_with_mode(&inlines, MarkdownLineBreakMode::Space),
+            (3, 1)
+        );
+    }
 
     #[test]
     fn test_paragraph_height_scales_with_content_width() {

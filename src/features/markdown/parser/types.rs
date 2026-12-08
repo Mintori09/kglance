@@ -41,6 +41,7 @@ pub enum Inline {
     DisplayMath(String),
     FootnoteReference(String),
     SoftBreak,
+    HardBreak,
     Ruby {
         text: String,
         ruby: String,

@@ -50,7 +50,7 @@ fn append_inlines_visual_into(inlines: &[Inline], out: &mut String) {
             | Inline::Link { text: c, .. }
             | Inline::Styled { content: c, .. } => append_inlines_visual_into(c, out),
             Inline::Code(t) | Inline::Ruby { text: t, .. } => out.push_str(t),
-            Inline::SoftBreak => out.push(' '),
+            Inline::SoftBreak | Inline::HardBreak => out.push(' '),
             Inline::Image { alt, .. } => {
                 out.push('[');
                 out.push_str(alt);

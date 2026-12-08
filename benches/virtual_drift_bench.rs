@@ -40,6 +40,7 @@ fn measure_intrinsic_block_height(
         base_strikethrough: false,
         font_size,
         ruby_display_mode: kglance::core::config::RubyDisplayMode::default(),
+        line_break_mode: kglance::core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     };
 
@@ -185,7 +186,13 @@ pub fn run_multi_size_matrix_analysis() {
 
     for &fs in &font_sizes {
         for &w in &widths {
-            let (_, est_offsets, est_h) = compute_block_layouts(&blocks, fs, &image_sizes, w);
+            let (_, est_offsets, est_h) = compute_block_layouts(
+                &blocks,
+                fs,
+                &image_sizes,
+                w,
+                kglance::core::config::MarkdownLineBreakMode::default(),
+            );
             let mut real_offsets = Vec::with_capacity(total_blocks);
             let mut real_h = 0.0;
             for (i, b) in blocks.iter().enumerate() {
@@ -341,7 +348,13 @@ fn bench_virtual_drift(c: &mut Criterion) {
         for &w in &[600.0, 760.0, 1200.0] {
             group.bench_function(format!("layout_fs{fs:.0}_w{w:.0}"), |b| {
                 b.iter(|| {
-                    compute_block_layouts(&blocks, fs, &image_sizes, w);
+                    compute_block_layouts(
+                        &blocks,
+                        fs,
+                        &image_sizes,
+                        w,
+                        kglance::core::config::MarkdownLineBreakMode::default(),
+                    );
                 });
             });
         }

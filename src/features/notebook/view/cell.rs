@@ -47,6 +47,7 @@ pub fn render_cell<'a>(
                 font_family,
                 font_family_mono,
                 ruby_display_mode: crate::core::config::RubyDisplayMode::default(),
+                line_break_mode: crate::core::config::MarkdownLineBreakMode::Newline,
                 footnotes: None,
                 result_popup: false,
                 show_heading_divider: false,

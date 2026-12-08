@@ -307,6 +307,7 @@ pub fn view_window_with_options<'a>(
             epub_reading_mode: state.config.ui.epub_reading_mode,
             comic_reading_mode: state.config.ui.comic_reading_mode,
             ruby_display_mode: state.config.ui.ruby_display_mode,
+            markdown_line_break_mode: state.config.ui.markdown_line_break_mode,
             max_text_width: state.config.ui.max_text_width,
             default_width: state.window_default_size.width as u32,
             default_height: state.window_default_size.height as u32,

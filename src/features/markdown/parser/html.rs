@@ -241,7 +241,7 @@ pub(super) fn handle_inline_html<F>(
     let lower = trimmed.to_ascii_lowercase();
 
     if lower == "<br>" || lower == "<br/>" || lower == "<br />" {
-        result.push(Inline::SoftBreak);
+        result.push(Inline::HardBreak);
         return;
     }
 

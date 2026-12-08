@@ -79,6 +79,8 @@ pub struct MarkdownState {
     pub layout_content_width: f32,
     /// Font size used when current block layouts were computed.
     pub layout_font_size: f32,
+    /// Line break mode used when current block layouts were computed.
+    pub layout_line_break_mode: crate::core::config::MarkdownLineBreakMode,
     /// Atomic generation ID specifically for background markdown tasks (mermaid, images).
     pub generation_id: Arc<AtomicUsize>,
     pub smooth_scroll: SmoothScrollState,
@@ -135,6 +137,7 @@ impl Default for MarkdownState {
             viewport_height: 800.0,
             layout_content_width: 0.0,
             layout_font_size: 0.0,
+            layout_line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
             generation_id: Arc::new(AtomicUsize::new(0)),
             smooth_scroll: SmoothScrollState::default(),
             touchpad_tracker: TouchpadGestureTracker::default(),

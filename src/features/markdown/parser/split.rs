@@ -8,7 +8,7 @@ pub(crate) fn split_inlines_by_display_math(inlines: Vec<Inline>) -> Vec<Block> 
         if !current.is_empty() {
             let has_text = current.iter().any(|i| match i {
                 Inline::Text(t) => !t.trim().is_empty(),
-                Inline::SoftBreak => false,
+                Inline::SoftBreak | Inline::HardBreak => false,
                 _ => true,
             });
             if has_text {
@@ -41,7 +41,7 @@ pub(crate) fn is_single_linked_image(inlines: &[Inline]) -> bool {
         match item {
             Inline::Image { .. } => img_count += 1,
             Inline::Text(t) if t.trim().is_empty() => {}
-            Inline::SoftBreak => {}
+            Inline::SoftBreak | Inline::HardBreak => {}
             _ => return false,
         }
     }
@@ -51,7 +51,7 @@ pub(crate) fn is_single_linked_image(inlines: &[Inline]) -> bool {
 fn has_non_ws(inlines: &[Inline]) -> bool {
     inlines.iter().any(|i| match i {
         Inline::Text(t) => !t.trim().is_empty(),
-        Inline::SoftBreak => false,
+        Inline::SoftBreak | Inline::HardBreak => false,
         _ => true,
     })
 }

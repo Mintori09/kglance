@@ -30,6 +30,7 @@ pub struct SpanCtx<'a> {
     pub base_strikethrough: bool,
     pub font_size: f32,
     pub ruby_display_mode: crate::core::config::RubyDisplayMode,
+    pub line_break_mode: crate::core::config::MarkdownLineBreakMode,
     pub footnotes: Option<&'a std::collections::HashMap<String, String>>,
 }
 
@@ -84,6 +85,7 @@ type SpanCacheKey = (
     u32,
     u8,
     u8,
+    u8,
 );
 
 fn span_cache() -> &'static Mutex<LruCache<SpanCacheKey, Vec<CachedSpan>>> {
@@ -135,6 +137,9 @@ fn hash_inlines_recursive(inlines: &[Inline], hasher: &mut FxHasher) {
             }
             Inline::SoftBreak => {
                 hasher.write_u8(7);
+            }
+            Inline::HardBreak => {
+                hasher.write_u8(15);
             }
             Inline::Image {
                 alt,
@@ -413,6 +418,25 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
                 }
             }
             Inline::SoftBreak => {
+                let text = match span_ctx.line_break_mode {
+                    crate::core::config::MarkdownLineBreakMode::Newline => "\n",
+                    crate::core::config::MarkdownLineBreakMode::Space => " ",
+                };
+                spans.push(CachedSpan {
+                    text: text.to_string(),
+                    font: main_font,
+                    color: span_ctx.base_color,
+                    background: None,
+                    border: None,
+                    size: None,
+                    strikethrough: span_ctx.base_strikethrough,
+                    underline: span_ctx.base_underline,
+                    link_url: None,
+                    ruby: None,
+                    tooltip: None,
+                });
+            }
+            Inline::HardBreak => {
                 spans.push(CachedSpan {
                     text: "\n".to_string(),
                     font: main_font,
@@ -767,6 +791,7 @@ pub fn inlines_to_spans_with_links(
             base_color_val,
             font_size_bits,
             span_ctx.ruby_display_mode as u8,
+            span_ctx.line_break_mode as u8,
             base_flags,
         );
 

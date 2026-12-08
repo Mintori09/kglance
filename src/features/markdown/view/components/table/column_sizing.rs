@@ -60,7 +60,7 @@ fn count_inlines_unbreakable_runs(
             Inline::FootnoteReference(label) => {
                 *current_run += 3 + label.len();
             }
-            Inline::SoftBreak => {
+            Inline::SoftBreak | Inline::HardBreak => {
                 *max_run = (*max_run).max(*current_run);
                 *current_run = 0;
             }

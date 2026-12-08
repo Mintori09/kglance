@@ -201,11 +201,13 @@ pub fn handle_toc_toggled(app: &mut impl MarkdownHost) -> Task<Message> {
     if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = content {
         let content_width = state.markdown_content_width();
         let font_size = state.font_size;
+        let line_break_mode = state.config.ui.markdown_line_break_mode;
         crate::features::markdown::recompute_markdown_layout(
             &mut state.markdown,
             blocks,
             font_size,
             content_width,
+            line_break_mode,
         );
     }
     let y = app.state().markdown.scroll_y;

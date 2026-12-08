@@ -18,6 +18,7 @@ pub(crate) struct RenderContext<'a> {
     pub(crate) font_family: Option<&'a str>,
     pub(crate) font_family_mono: Option<&'a str>,
     pub(crate) ruby_display_mode: crate::core::config::RubyDisplayMode,
+    pub(crate) line_break_mode: crate::core::config::MarkdownLineBreakMode,
     pub(crate) footnotes: Option<&'a std::collections::HashMap<String, String>>,
     pub(crate) result_popup: bool,
     pub(crate) show_heading_divider: bool,

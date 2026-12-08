@@ -102,6 +102,7 @@ pub fn render_inlines_with_options<'a>(
         base_strikethrough: opts.base_strikethrough,
         font_size,
         ruby_display_mode: ctx.ruby_display_mode,
+        line_break_mode: ctx.line_break_mode,
         footnotes: ctx.footnotes,
     };
     let default_text_color = opts.base_color.unwrap_or(ctx.palette.base.text);

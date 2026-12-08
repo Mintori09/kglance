@@ -284,6 +284,7 @@ fn test_ruby_center_alignment() {
         base_strikethrough: false,
         font_size: 24.0,
         ruby_display_mode: crate::core::config::RubyDisplayMode::Stacked,
+        line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     };
     let (spans, _links, rubies, _tooltips) =

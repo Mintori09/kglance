@@ -421,6 +421,22 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             app.commit_config_change("ruby display mode changed");
             Task::none()
         }
+        SettingsMsg::MarkdownLineBreakModeChanged(mode) => {
+            app.state.config.ui.markdown_line_break_mode = mode;
+            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content {
+                let content_width = app.state.markdown_content_width();
+                crate::features::markdown::recompute_markdown_layout(
+                    &mut app.state.markdown,
+                    blocks,
+                    app.state.font_size,
+                    content_width,
+                    mode,
+                );
+                crate::features::markdown::invalidate_markdown_geometry(&mut app.state.markdown);
+            }
+            app.commit_config_change("markdown line break mode changed");
+            Task::none()
+        }
         SettingsMsg::MermaidRendererChanged(renderer) => {
             app.state.config.ui.mermaid_renderer = renderer;
             app.state.prefer_mermaid_cli =
@@ -643,6 +659,8 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 Task::none()
             };
             app.state.config.ui.ruby_display_mode = default_config.ui.ruby_display_mode;
+            app.state.config.ui.markdown_line_break_mode =
+                default_config.ui.markdown_line_break_mode;
             let comic_task = if matches!(
                 app.current_content,
                 Some(crate::core::PreviewData::Comic { .. })
@@ -709,6 +727,17 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 old_size,
                 default_config.ui.font_size,
             );
+            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content {
+                let content_width = app.state.markdown_content_width();
+                crate::features::markdown::recompute_markdown_layout(
+                    &mut app.state.markdown,
+                    blocks,
+                    app.state.font_size,
+                    content_width,
+                    default_config.ui.markdown_line_break_mode,
+                );
+                crate::features::markdown::invalidate_markdown_geometry(&mut app.state.markdown);
+            }
 
             let _ = app.save_config(&default_config);
             app.sync_global_menu_context();

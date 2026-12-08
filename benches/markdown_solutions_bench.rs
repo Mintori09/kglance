@@ -207,6 +207,7 @@ fn bench_solution_japanese_lesson_retained_spans(c: &mut Criterion) {
         base_strikethrough: false,
         font_size: 14.0,
         ruby_display_mode: kglance::core::config::RubyDisplayMode::default(),
+        line_break_mode: kglance::core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     };
     for inlines in &inlines_list {
@@ -229,6 +230,7 @@ fn bench_solution_japanese_lesson_retained_spans(c: &mut Criterion) {
             base_strikethrough: false,
             font_size: 14.0,
             ruby_display_mode: kglance::core::config::RubyDisplayMode::default(),
+            line_break_mode: kglance::core::config::MarkdownLineBreakMode::default(),
             footnotes: None,
         };
         b.iter(|| {
@@ -256,6 +258,7 @@ fn bench_solution_japanese_lesson_retained_spans(c: &mut Criterion) {
             base_strikethrough: false,
             font_size: 14.0,
             ruby_display_mode: kglance::core::config::RubyDisplayMode::default(),
+            line_break_mode: kglance::core::config::MarkdownLineBreakMode::default(),
             footnotes: None,
         };
         b.iter(|| {
@@ -316,6 +319,7 @@ fn bench_solution_chunk_coalescing_japanese_lesson(c: &mut Criterion) {
         base_strikethrough: false,
         font_size: 14.0,
         ruby_display_mode: kglance::core::config::RubyDisplayMode::default(),
+        line_break_mode: kglance::core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     };
 
@@ -509,7 +513,13 @@ fn bench_solution_incremental_measured_layout(c: &mut Criterion) {
     group.bench_function("full_recompute_all_5000_blocks", |b| {
         b.iter(|| {
             let mut s = state.clone();
-            recompute_markdown_layout(&mut s, &dummy_blocks, 14.0, 800.0);
+            recompute_markdown_layout(
+                &mut s,
+                &dummy_blocks,
+                14.0,
+                800.0,
+                kglance::core::config::MarkdownLineBreakMode::default(),
+            );
             s
         })
     });

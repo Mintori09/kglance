@@ -1468,6 +1468,7 @@ impl KglanceApp {
                     self.state.config.ui.font_family_mono.as_deref(),
                     self.state.markdown_max_text_width(),
                     self.state.config.ui.ruby_display_mode,
+                    self.state.config.ui.markdown_line_break_mode,
                     self.state.window_width,
                 ),
                 PreviewData::Image { .. } => crate::ui::views::view_image(

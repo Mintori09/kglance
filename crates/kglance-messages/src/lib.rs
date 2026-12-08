@@ -416,6 +416,7 @@ pub enum SettingsMsg {
     EpubReadingModeChanged(kglance_core::config::EpubReadingMode),
     ComicReadingModeChanged(kglance_core::config::ComicReadingMode),
     RubyDisplayModeChanged(kglance_core::config::RubyDisplayMode),
+    MarkdownLineBreakModeChanged(kglance_core::config::MarkdownLineBreakMode),
     MermaidRendererChanged(kglance_core::config::MermaidRenderer),
     PreferMermaidCliChanged(bool),
     MaxMemoryMbChanged(usize),

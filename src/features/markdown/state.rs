@@ -1,7 +1,9 @@
+use crate::core::config::MarkdownLineBreakMode;
 use crate::core::types::{KglanceState, MarkdownState};
 use crate::parsers::markdown::layout_constants as lc;
 use crate::parsers::markdown::{
-    Block, BlockLayout, estimated_block_height_with_next, extract_toc, flatten_inlines,
+    Block, BlockLayout, estimated_block_height_with_next_and_mode, extract_toc_with_mode,
+    flatten_inlines,
 };
 use std::collections::HashMap;
 use std::sync::Arc;
@@ -35,6 +37,7 @@ pub fn compute_block_layouts(
     font_size: f32,
     image_sizes: &HashMap<String, (u32, u32)>,
     content_width: f32,
+    line_break_mode: MarkdownLineBreakMode,
 ) -> (Vec<BlockLayout>, Vec<f32>, f32) {
     let padding_v = lc::CONTENT_PADDING * 2.0;
     let num_blocks = blocks.len();
@@ -48,13 +51,14 @@ pub fn compute_block_layouts(
             .map(|i| {
                 let block = &blocks[i];
                 let next_block = blocks.get(i + 1);
-                estimated_block_height_with_next(
+                estimated_block_height_with_next_and_mode(
                     block,
                     next_block,
                     font_size,
                     i,
                     image_sizes,
                     content_width,
+                    line_break_mode,
                 )
             })
             .collect();
@@ -70,13 +74,14 @@ pub fn compute_block_layouts(
         let mut y: f32 = 0.0;
         for (i, block) in blocks.iter().enumerate() {
             offsets.push(y);
-            let est_h = estimated_block_height_with_next(
+            let est_h = estimated_block_height_with_next_and_mode(
                 block,
                 blocks.get(i + 1),
                 font_size,
                 i,
                 image_sizes,
                 content_width,
+                line_break_mode,
             );
             layouts.push(BlockLayout::new(est_h));
             y += est_h;
@@ -236,8 +241,16 @@ pub fn recompute_markdown_layout(
     blocks: &[Block],
     font_size: f32,
     content_width: f32,
+    line_break_mode: MarkdownLineBreakMode,
 ) {
-    recompute_markdown_layout_internal(state, blocks, font_size, content_width, false);
+    recompute_markdown_layout_internal(
+        state,
+        blocks,
+        font_size,
+        content_width,
+        line_break_mode,
+        false,
+    );
 }
 
 pub fn force_recompute_markdown_layout(
@@ -246,7 +259,8 @@ pub fn force_recompute_markdown_layout(
     font_size: f32,
     content_width: f32,
 ) {
-    recompute_markdown_layout_internal(state, blocks, font_size, content_width, true);
+    let mode = state.layout_line_break_mode;
+    recompute_markdown_layout_internal(state, blocks, font_size, content_width, mode, true);
 }
 
 fn recompute_markdown_layout_internal(
@@ -254,6 +268,7 @@ fn recompute_markdown_layout_internal(
     blocks: &[Block],
     font_size: f32,
     content_width: f32,
+    line_break_mode: MarkdownLineBreakMode,
     force: bool,
 ) {
     const WIDTH_EPSILON: f32 = 1.0;
@@ -263,12 +278,18 @@ fn recompute_markdown_layout_internal(
         && state.block_layouts.len() == blocks.len()
         && (state.layout_content_width - content_width).abs() < WIDTH_EPSILON
         && (state.layout_font_size - font_size).abs() < FONT_EPSILON
+        && state.layout_line_break_mode == line_break_mode
     {
         return;
     }
 
-    let (mut layouts, offsets, total_h) =
-        compute_block_layouts(blocks, font_size, &state.cached_image_sizes, content_width);
+    let (mut layouts, offsets, total_h) = compute_block_layouts(
+        blocks,
+        font_size,
+        &state.cached_image_sizes,
+        content_width,
+        line_break_mode,
+    );
 
     // When forced (e.g. image size updated in cache), preserve accurate measured_height
     // for non-image blocks that haven't changed size.
@@ -307,6 +328,7 @@ fn recompute_markdown_layout_internal(
     state.total_content_height = total_h;
     state.layout_content_width = content_width;
     state.layout_font_size = font_size;
+    state.layout_line_break_mode = line_break_mode;
 }
 
 /// Block index at the top of the viewport and how far into it the viewport is.
@@ -366,21 +388,23 @@ pub fn rescale_and_update_markdown_layout(
     }
 
     let anchor = scroll_anchor(state, blocks);
+    let line_break_mode = state.layout_line_break_mode;
 
-    recompute_markdown_layout(state, blocks, new_size, content_width);
+    recompute_markdown_layout(state, blocks, new_size, content_width, line_break_mode);
 
     let new_scroll_y = if let Some((idx, progress)) = anchor {
         anchored_scroll_y(state, idx, progress)
     } else if state.scroll_y <= 0.0 {
         0.0
     } else {
-        crate::parsers::markdown::rescale_markdown_scroll_y(
+        crate::parsers::markdown::rescale_markdown_scroll_y_with_mode(
             blocks,
             state.scroll_y,
             old_size,
             new_size,
             &state.cached_image_sizes,
             content_width,
+            line_break_mode,
         )
     };
 
@@ -392,9 +416,15 @@ pub fn compute_block_y_offsets(
     font_size: f32,
     image_sizes: &HashMap<String, (u32, u32)>,
     content_width: f32,
+    line_break_mode: MarkdownLineBreakMode,
 ) -> (Vec<f32>, f32) {
-    let (_, offsets, total_h) =
-        compute_block_layouts(blocks, font_size, image_sizes, content_width);
+    let (_, offsets, total_h) = compute_block_layouts(
+        blocks,
+        font_size,
+        image_sizes,
+        content_width,
+        line_break_mode,
+    );
     (offsets, total_h)
 }
 
@@ -459,12 +489,13 @@ pub fn populate_state(state: &mut KglanceState, blocks: &[Block]) {
         sidebar_w,
     );
 
+    let line_break_mode = state.config.ui.markdown_line_break_mode;
     // Compute cumulative Y offsets and block layouts for virtual rendering (one pass over blocks).
     let (block_layouts, block_y_offsets, total_content_height) =
-        compute_block_layouts(blocks, fs, &old_image_s, content_width);
+        compute_block_layouts(blocks, fs, &old_image_s, content_width, line_break_mode);
 
     state.markdown = MarkdownState {
-        toc: extract_toc(blocks, fs, &old_image_s, content_width),
+        toc: extract_toc_with_mode(blocks, fs, &old_image_s, content_width, line_break_mode),
         toc_visible: old_toc_visible,
         sidebar_tab: crate::features::markdown::types::MarkdownSidebarTab::default(),
         sidebar_width: sidebar_w,
@@ -494,6 +525,7 @@ pub fn populate_state(state: &mut KglanceState, blocks: &[Block]) {
         },
         layout_content_width: content_width,
         layout_font_size: fs,
+        layout_line_break_mode: line_break_mode,
         generation_id: old_gen,
         search_visible: false,
         search_query: String::new(),
@@ -694,7 +726,13 @@ mod tests {
         let mut state = MarkdownState::default();
 
         // Lần 1: tính toán bình thường
-        recompute_markdown_layout(&mut state, &blocks, 14.0, 800.0);
+        recompute_markdown_layout(
+            &mut state,
+            &blocks,
+            14.0,
+            800.0,
+            MarkdownLineBreakMode::default(),
+        );
         assert_eq!(state.block_layouts.len(), 1);
         assert_eq!(state.layout_content_width, 800.0);
         assert_eq!(state.layout_font_size, 14.0);
@@ -703,13 +741,37 @@ mod tests {
         state.block_layouts[0].measured_height = Some(99.0);
 
         // Lần 2: gọi lại với cùng kích thước -> fast-path guard return ngay, giữ nguyên measured_height
-        recompute_markdown_layout(&mut state, &blocks, 14.0, 800.4);
+        recompute_markdown_layout(
+            &mut state,
+            &blocks,
+            14.0,
+            800.4,
+            MarkdownLineBreakMode::default(),
+        );
         assert_eq!(state.block_layouts[0].measured_height, Some(99.0));
 
         // Lần 3: gọi với content_width thay đổi đáng kể (> 1.0) -> recompute làm mất measured_height cũ
-        recompute_markdown_layout(&mut state, &blocks, 14.0, 810.0);
+        recompute_markdown_layout(
+            &mut state,
+            &blocks,
+            14.0,
+            810.0,
+            MarkdownLineBreakMode::default(),
+        );
         assert_eq!(state.block_layouts[0].measured_height, None);
         assert_eq!(state.layout_content_width, 810.0);
+
+        // Lần 4: đổi line_break_mode -> recompute vượt qua fast-path guard
+        state.block_layouts[0].measured_height = Some(99.0);
+        recompute_markdown_layout(
+            &mut state,
+            &blocks,
+            14.0,
+            810.0,
+            MarkdownLineBreakMode::Space,
+        );
+        assert_eq!(state.block_layouts[0].measured_height, None);
+        assert_eq!(state.layout_line_break_mode, MarkdownLineBreakMode::Space);
     }
 
     #[test]
@@ -732,7 +794,13 @@ mod tests {
         ];
 
         let mut state = MarkdownState::default();
-        recompute_markdown_layout(&mut state, &blocks, 14.0, 800.0);
+        recompute_markdown_layout(
+            &mut state,
+            &blocks,
+            14.0,
+            800.0,
+            MarkdownLineBreakMode::default(),
+        );
         let initial_total_h = state.total_content_height;
         let initial_p2_offset = state.block_y_offsets[2];
 
@@ -743,7 +811,13 @@ mod tests {
         state.cached_image_sizes.insert(img_path, (800, 600));
 
         // recompute thường bị fast-path chặn vì width/font_size không đổi
-        recompute_markdown_layout(&mut state, &blocks, 14.0, 800.0);
+        recompute_markdown_layout(
+            &mut state,
+            &blocks,
+            14.0,
+            800.0,
+            MarkdownLineBreakMode::default(),
+        );
         assert_eq!(state.total_content_height, initial_total_h);
 
         // force_recompute_markdown_layout vượt qua guard và cập nhật đúng kích thước

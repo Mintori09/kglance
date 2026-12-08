@@ -2155,8 +2155,8 @@ fn test_heading_with_br_keeps_multiline_softbreak() {
     if let Block::Heading { level, content, .. } = &blocks[0] {
         assert_eq!(*level, 1);
         assert!(
-            content.iter().any(|i| matches!(i, Inline::SoftBreak)),
-            "Heading must contain Inline::SoftBreak for <br>"
+            content.iter().any(|i| matches!(i, Inline::HardBreak)),
+            "Heading must contain Inline::HardBreak for <br>"
         );
     } else {
         panic!("Block must be a Heading");
@@ -2181,8 +2181,8 @@ fn test_epub_chapter_1_opening_paragraph_not_polluted_by_drop_cap() {
             && *level == 1
         {
             assert!(
-                content.iter().any(|i| matches!(i, Inline::SoftBreak)),
-                "Chapter 1 heading should contain SoftBreak for <br>"
+                content.iter().any(|i| matches!(i, Inline::HardBreak)),
+                "Chapter 1 heading should contain HardBreak for <br>"
             );
             found_h1 = true;
             break;
@@ -3391,6 +3391,7 @@ fn test_packt_bullet_and_paragraph_typography_uniformity() {
         font_family: None,
         font_family_mono: None,
         ruby_display_mode: crate::core::config::RubyDisplayMode::Hidden,
+        line_break_mode: crate::core::config::MarkdownLineBreakMode::Space,
         footnotes: None,
         result_popup: false,
         show_heading_divider: true,

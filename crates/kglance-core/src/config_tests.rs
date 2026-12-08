@@ -24,6 +24,10 @@ fn test_default_config_values() {
     assert!(cfg.ui.json_tree_view);
     assert!(!cfg.ui.remember_window_size);
     assert_eq!(cfg.ui.ruby_display_mode, RubyDisplayMode::Stacked);
+    assert_eq!(
+        cfg.ui.markdown_line_break_mode,
+        MarkdownLineBreakMode::Newline
+    );
     assert_eq!(cfg.ui.comic_reading_mode, ComicReadingMode::Continuous);
 
     // Cache defaults
@@ -125,6 +129,7 @@ fn test_load_existing_custom_config() {
             json_tree_view: false,
             remember_window_size: false,
             ruby_display_mode: RubyDisplayMode::default(),
+            markdown_line_break_mode: MarkdownLineBreakMode::default(),
             theme_light: "light".into(),
             theme_dark: "dark".into(),
         },
@@ -433,4 +438,42 @@ fn test_legacy_ui_style_field_is_ignored_on_deserialize() {
 
     let serialized = serde_json::to_string(&UiConfig::default()).expect("serialize default ui");
     assert!(!serialized.contains("\"style\""));
+}
+
+#[test]
+fn test_markdown_line_break_mode_config_serde() {
+    assert_eq!(
+        UiConfig::default().markdown_line_break_mode,
+        MarkdownLineBreakMode::Newline
+    );
+
+    let legacy_ui: UiConfig = serde_json::from_str("{}").expect("parse minimal legacy UiConfig");
+    assert_eq!(
+        legacy_ui.markdown_line_break_mode,
+        MarkdownLineBreakMode::Newline
+    );
+
+    let parsed_space: MarkdownLineBreakMode =
+        serde_json::from_str("\"space\"").expect("parse space mode");
+    assert_eq!(parsed_space, MarkdownLineBreakMode::Space);
+
+    let parsed_newline: MarkdownLineBreakMode =
+        serde_json::from_str("\"newline\"").expect("parse newline mode");
+    assert_eq!(parsed_newline, MarkdownLineBreakMode::Newline);
+
+    let ui_space: UiConfig = serde_json::from_str(r#"{"markdown_line_break_mode":"space"}"#)
+        .expect("parse UiConfig with space mode");
+    assert_eq!(
+        ui_space.markdown_line_break_mode,
+        MarkdownLineBreakMode::Space
+    );
+
+    let mut cfg = AppConfig::default();
+    cfg.ui.markdown_line_break_mode = MarkdownLineBreakMode::Space;
+    let json = serde_json::to_string(&cfg).expect("serialize config");
+    let roundtrip: AppConfig = serde_json::from_str(&json).expect("deserialize config");
+    assert_eq!(
+        roundtrip.ui.markdown_line_break_mode,
+        MarkdownLineBreakMode::Space
+    );
 }
