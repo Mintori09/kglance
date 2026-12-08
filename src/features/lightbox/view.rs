@@ -158,17 +158,35 @@ pub fn render_lightbox<'a>(lightbox: &'a LightboxState) -> Element<'a, Message> 
         iced::widget::Space::new().width(0).height(0).into()
     };
 
+    let canvas_container = container(image_canvas)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .center_x(Length::Fill)
+        .center_y(Length::Fill);
+    let canvas_container = if item.id.starts_with("mermaid:") {
+        canvas_container.style(|theme: &iced::Theme| {
+            let palette = AppTheme::from(theme).palette();
+            container::Style {
+                background: Some(palette.base.surface.into()),
+                border: Border {
+                    radius: radius::MD.into(),
+                    width: border::THIN,
+                    color: palette.base.border,
+                },
+                ..Default::default()
+            }
+        })
+    } else {
+        canvas_container
+    };
+
     let main_view = row![
         container(prev_btn)
             .width(Length::Shrink)
             .height(Length::Fill)
             .align_y(Alignment::Center)
             .padding([spacing::NONE, spacing::M]),
-        container(image_canvas)
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .center_x(Length::Fill)
-            .center_y(Length::Fill),
+        canvas_container,
         container(next_btn)
             .width(Length::Shrink)
             .height(Length::Fill)

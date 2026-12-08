@@ -27,9 +27,9 @@ pub(crate) const STYLE: MarkdownStyle = MarkdownStyle {
     },
     table: TableStyle {
         border_radius: radius::MEDIUM,
-        header_padding: [8, 12],
-        cell_padding: [8, 12],
-        header_font_size: tables::FONT_SIZE_HEADER,
+        header_padding: [10, 16],
+        cell_padding: [10, 16],
+        header_font_size: tables::FONT_SIZE_BODY,
         cell_font_size: tables::FONT_SIZE_BODY,
     },
     list: ListStyle {
@@ -259,7 +259,7 @@ pub(super) fn table_header_style(
     has_rows: bool,
 ) -> container::Style {
     let mp = palette.markdown;
-    let r = STYLE.table.border_radius;
+    let r = (STYLE.table.border_radius - 1.0).max(0.0);
     let radius = if has_rows {
         iced::border::Radius {
             top_left: r,
@@ -289,31 +289,17 @@ pub(super) fn table_separator_style(palette: &'static ColorPalette) -> container
     }
 }
 
-pub(super) fn table_row_background_style(
-    palette: &'static ColorPalette,
-    is_alternate: bool,
-    is_last: bool,
-) -> container::Style {
-    let bg = if is_alternate {
-        Some(palette.base.surface_raised.into())
-    } else {
-        None
-    };
-    let r = STYLE.table.border_radius;
-    let radius = if is_last {
-        iced::border::Radius {
-            top_left: 0.0,
-            top_right: 0.0,
-            bottom_right: r,
-            bottom_left: r,
-        }
-    } else {
-        0.0.into()
-    };
+pub(super) fn table_footer_style(palette: &'static ColorPalette) -> container::Style {
+    let r = (STYLE.table.border_radius - 1.0).max(0.0);
     container::Style {
-        background: bg,
+        background: Some(palette.base.surface_raised.into()),
         border: Border {
-            radius,
+            radius: iced::border::Radius {
+                top_left: 0.0,
+                top_right: 0.0,
+                bottom_right: r,
+                bottom_left: r,
+            },
             ..Default::default()
         },
         ..Default::default()

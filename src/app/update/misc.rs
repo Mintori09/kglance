@@ -161,10 +161,13 @@ fn is_allowed_link(link: &str) -> bool {
 }
 
 /// Re-resolves the active theme from the theme setting and system colour
-/// scheme, then refreshes cached syntax colours and the global menu.
-pub fn apply_resolved_theme(app: &mut KglanceApp) {
+/// scheme, then refreshes cached syntax colours, Mermaid diagrams, and the global menu.
+pub fn apply_resolved_theme(app: &mut KglanceApp) -> Task<Message> {
     let theme = app.state.resolve_app_theme();
-    if theme != app.state.app_theme {
+    let old_theme = app.state.app_theme;
+    let mut mermaid_tasks = Vec::new();
+
+    if theme != old_theme {
         app.state.app_theme = theme;
         app.state.for_each_text_state_mut(|st| {
             let scroll = st.scroll_y;
@@ -172,20 +175,37 @@ pub fn apply_resolved_theme(app: &mut KglanceApp) {
             st.cached_tokens.clear();
             crate::features::text::update_tokens_for_viewport(st, scroll, theme);
         });
+
+        if theme.is_dark() != old_theme.is_dark() {
+            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) =
+                &mut app.current_content
+            {
+                for block in blocks.iter_mut() {
+                    if let crate::parsers::markdown::Block::Mermaid { rendered, .. } = block {
+                        *rendered = None;
+                    }
+                }
+            }
+            app.state.markdown.cached_mermaid_handles.clear();
+            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content {
+                mermaid_tasks = app.spawn_mermaid_render_tasks(blocks);
+            }
+        }
     }
 
     app.sync_global_menu();
+    Task::batch(mermaid_tasks)
 }
 
 /// Sets the theme setting and applies it. Switching into `"auto"` reads the
 /// system scheme right away so the window does not wait for the portal.
-pub fn set_theme_setting(app: &mut KglanceApp, setting: String) {
+pub fn set_theme_setting(app: &mut KglanceApp, setting: String) -> Task<Message> {
     if crate::core::config::is_auto_theme(&setting) && !app.state.is_auto_theme() {
         app.state.system_dark =
             crate::core::system_theme::detect_dark().unwrap_or(app.state.app_theme.is_dark());
     }
     app.state.config.ui.theme = Some(setting);
-    apply_resolved_theme(app);
+    apply_resolved_theme(app)
 }
 
 pub fn handle_theme_toggled(app: &mut KglanceApp) -> Task<Message> {
@@ -194,10 +214,13 @@ pub fn handle_theme_toggled(app: &mut KglanceApp) -> Task<Message> {
     } else {
         crate::ui::theme::color::AppTheme::Dark
     };
-    set_theme_setting(app, new_theme.name().to_string());
+    let theme_task = set_theme_setting(app, new_theme.name().to_string());
     app.commit_config_change("theme toggled");
 
-    app.show_toast(format!("Theme: {}", new_theme.display_name()))
+    Task::batch([
+        theme_task,
+        app.show_toast(format!("Theme: {}", new_theme.display_name())),
+    ])
 }
 
 pub fn handle_toast_dismissed(app: &mut KglanceApp, id: u64) -> Task<Message> {

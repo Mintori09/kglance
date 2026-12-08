@@ -36,6 +36,7 @@ fn create_synthetic_chapters() -> Vec<LoadedChapter> {
         content: vec![kglance::parsers::markdown::Inline::Text(
             "Chapter 1: Foundations".to_string(),
         )],
+        align_center: false,
     });
 
     for sec in 1..=20 {
@@ -45,6 +46,7 @@ fn create_synthetic_chapters() -> Vec<LoadedChapter> {
             content: vec![kglance::parsers::markdown::Inline::Text(format!(
                 "Section 1.{sec}: Core Concept"
             ))],
+            align_center: false,
         });
         for p in 0..5 {
             blocks.push(Block::Paragraph(vec![

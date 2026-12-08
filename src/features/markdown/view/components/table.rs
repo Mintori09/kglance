@@ -1,7 +1,7 @@
 mod column_sizing;
 
 use super::style::{
-    STYLE, copy_button, table_border_style, table_header_style, table_row_background_style,
+    STYLE, copy_button, table_border_style, table_footer_style, table_header_style,
     table_separator_style, table_toolbar_badge_style,
 };
 use crate::app::Message;
@@ -63,8 +63,13 @@ pub(crate) fn table_scroll_id(block_index: usize) -> iced::widget::Id {
 }
 
 pub fn estimate_table_total_width(table: &TableBlock, font_size: f32, content_width: f32) -> f32 {
-    let plan = column_sizing::resolve_column_plan(table, font_size, content_width);
-    plan.total_width
+    let inner_width = (content_width - 2.0).max(0.0);
+    let plan = column_sizing::resolve_column_plan(table, font_size, inner_width);
+    if plan.total_width > 0.0 {
+        plan.total_width + 2.0
+    } else {
+        0.0
+    }
 }
 
 pub(crate) fn render_table<'a>(
@@ -82,7 +87,8 @@ pub(crate) fn render_table<'a>(
     };
     let num_cols = if col_count == 0 { 1 } else { col_count };
 
-    let plan = column_sizing::resolve_column_plan(table, ctx.font_size, ctx.content_width);
+    let inner_width = (ctx.content_width - 2.0).max(0.0);
+    let plan = column_sizing::resolve_column_plan(table, ctx.font_size, inner_width);
     let total_table_w = plan.total_width;
     let overflows = plan.overflows;
 
@@ -116,19 +122,14 @@ pub(crate) fn render_table<'a>(
         .collect();
 
     let has_rows = !table.rows.is_empty();
-    let header_row_container = if overflows {
-        container(row(header_cells).spacing(0))
-            .width(Length::Fixed(total_table_w))
-            .style(move |_: &iced::Theme| table_header_style(palette, has_rows))
+    let row_width = if overflows {
+        Length::Fixed(total_table_w)
     } else {
-        container(
-            row(header_cells)
-                .spacing(0)
-                .width(Length::Fixed(total_table_w)),
-        )
-        .width(Length::Fixed(total_table_w))
-        .style(move |_: &iced::Theme| table_header_style(palette, has_rows))
+        Length::Fill
     };
+    let header_row_container = container(row(header_cells).spacing(0).width(row_width))
+        .width(row_width)
+        .style(move |_: &iced::Theme| table_header_style(palette, has_rows));
 
     let mut children: Vec<Element<'a, Message>> = vec![header_row_container.into()];
 
@@ -136,7 +137,7 @@ pub(crate) fn render_table<'a>(
         let separator = container(text(""))
             .style(move |_: &iced::Theme| table_separator_style(palette))
             .height(STYLE.general.divider_height)
-            .width(Length::Fixed(total_table_w));
+            .width(row_width);
         children.push(separator.into());
     }
 
@@ -148,7 +149,7 @@ pub(crate) fn render_table<'a>(
             let separator = container(text(""))
                 .style(move |_: &iced::Theme| table_separator_style(palette))
                 .height(STYLE.general.divider_height)
-                .width(Length::Fixed(total_table_w));
+                .width(row_width);
             children.push(separator.into());
         }
 
@@ -170,15 +171,7 @@ pub(crate) fn render_table<'a>(
             })
             .collect();
 
-        let is_alternate = row_index % 2 == 1;
-        let is_last = row_index == visible_rows - 1 && total_rows <= MAX_VISIBLE_ROWS;
-        let row_container = container(
-            row(row_cells)
-                .spacing(0)
-                .width(Length::Fixed(total_table_w)),
-        )
-        .width(Length::Fixed(total_table_w))
-        .style(move |_: &iced::Theme| table_row_background_style(palette, is_alternate, is_last));
+        let row_container = container(row(row_cells).spacing(0).width(row_width)).width(row_width);
 
         children.push(row_container.into());
     }
@@ -196,9 +189,9 @@ pub(crate) fn render_table<'a>(
             });
         let footer = container(footer_label)
             .padding(STYLE.table.cell_padding)
-            .width(Length::Fixed(total_table_w))
+            .width(row_width)
             .align_x(Horizontal::Center)
-            .style(move |_: &iced::Theme| table_row_background_style(palette, true, true));
+            .style(move |_: &iced::Theme| table_footer_style(palette));
         children.push(footer.into());
     }
 
@@ -206,10 +199,12 @@ pub(crate) fn render_table<'a>(
 
     let table_border_box = if overflows {
         container(table_content)
-            .width(Length::Fixed(total_table_w))
+            .padding(1)
+            .width(Length::Fixed(total_table_w + 2.0))
             .style(move |_: &iced::Theme| table_border_style(palette))
     } else {
         container(table_content)
+            .padding(1)
             .width(Length::Fill)
             .style(move |_: &iced::Theme| table_border_style(palette))
     };

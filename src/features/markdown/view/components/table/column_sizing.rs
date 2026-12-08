@@ -108,7 +108,7 @@ pub fn resolve_column_plan(
     let cell_size = crate::ui::theme::scale_size(style.table.cell_font_size, font_size);
     let header_char_w = header_size * 0.55;
     let cell_char_w = cell_size * 0.52;
-    let pad_h = (style.table.cell_padding[1] * 2) as f32; // 24px padding per cell
+    let pad_h = (style.table.cell_padding[1] * 2) as f32; // horizontal padding per cell
     let min_col_w = crate::ui::theme::scale_size(64.0, font_size).max(64.0);
     let max_col_w = (font_size * 22.0).max(300.0);
     let prose_cap = (font_size * 16.0).clamp(180.0, 260.0);

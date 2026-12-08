@@ -286,6 +286,7 @@ fn bench_epub_continuous_blocks_clone(c: &mut Criterion) {
         blocks.push(Block::Heading {
             level: 1,
             content: vec![Inline::Text(format!("Chapter {ch} Title"))],
+            align_center: false,
         });
         for p in 0..29 {
             blocks.push(Block::Paragraph(vec![

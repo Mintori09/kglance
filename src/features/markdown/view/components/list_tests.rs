@@ -62,6 +62,7 @@ fn test_block_starts_with_stacked_ruby() {
             text: "言葉".to_string(),
             ruby: "ことば".to_string(),
         }],
+        align_center: false,
     };
     assert!(block_starts_with_stacked_ruby(
         &heading_with_ruby,

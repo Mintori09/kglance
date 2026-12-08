@@ -44,7 +44,7 @@ pub fn extract_notebook_toc(cells: &[NotebookCell]) -> Vec<TocEntry> {
         if let NotebookCell::Markdown { blocks, .. } = cell {
             let mut inner_y = 0.0f32;
             for block in blocks {
-                if let Block::Heading { level, content } = block {
+                if let Block::Heading { level, content, .. } = block {
                     let text = flatten_inlines_toc(content);
                     toc.push(TocEntry {
                         level: *level,

@@ -934,6 +934,7 @@ fn test_notebook_toggle_sidebar_via_shortcut() {
                 blocks: vec![crate::parsers::markdown::Block::Heading {
                     level: 1,
                     content: vec![crate::parsers::markdown::Inline::Text("Section A".into())],
+                    align_center: false,
                 }],
             },
             crate::features::notebook::types::NotebookCell::Code {

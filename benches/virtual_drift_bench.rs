@@ -44,7 +44,7 @@ fn measure_intrinsic_block_height(
     };
 
     match block {
-        Block::Heading { level, content } => {
+        Block::Heading { level, content, .. } => {
             let layout = heading_layout(*level, font_size);
             let spans = inlines_to_spans(content, &span_ctx);
             let text_input = Text {

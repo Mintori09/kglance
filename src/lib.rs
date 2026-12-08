@@ -10,6 +10,22 @@ pub mod ui;
 
 use std::sync::LazyLock;
 
+pub const APP_ID: &str = "kglance";
+
+pub fn platform_window_settings() -> iced::window::settings::PlatformSpecific {
+    #[cfg(target_os = "linux")]
+    {
+        iced::window::settings::PlatformSpecific {
+            application_id: APP_ID.to_string(),
+            ..Default::default()
+        }
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        iced::window::settings::PlatformSpecific::default()
+    }
+}
+
 pub fn load_app_icon() -> Option<iced::window::Icon> {
     static ICON: LazyLock<Option<iced::window::Icon>> = LazyLock::new(|| {
         let render_svg_to_icon = |svg_bytes: &[u8]| -> Option<iced::window::Icon> {

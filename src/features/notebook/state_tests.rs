@@ -17,6 +17,7 @@ fn test_extract_notebook_toc_with_markdown_headings() {
                 Block::Heading {
                     level: 1,
                     content: vec![Inline::Text("Introduction".to_string())],
+                    align_center: false,
                 },
                 Block::Paragraph(vec![Inline::Text("Some text".to_string())]),
             ],
@@ -33,11 +34,13 @@ fn test_extract_notebook_toc_with_markdown_headings() {
                 Block::Heading {
                     level: 2,
                     content: vec![Inline::Text("Section 1".to_string())],
+                    align_center: false,
                 },
                 Block::Paragraph(vec![Inline::Text("Details".to_string())]),
                 Block::Heading {
                     level: 3,
                     content: vec![Inline::Text("Subsection 1.1".to_string())],
+                    align_center: false,
                 },
             ],
         },
@@ -72,6 +75,7 @@ fn test_populate_state_sets_toc_for_notebook() {
                 blocks: vec![Block::Heading {
                     level: 1,
                     content: vec![Inline::Text("Overview".to_string())],
+                    align_center: false,
                 }],
             },
             NotebookCell::Code {

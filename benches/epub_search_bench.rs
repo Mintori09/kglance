@@ -37,6 +37,7 @@ fn create_synthetic_chapters(
             content: vec![Inline::Text(format!(
                 "Chapter {ch}: Deep Architecture and Design"
             ))],
+            align_center: false,
         });
 
         for b in 1..blocks_per_chapter {
@@ -47,6 +48,7 @@ fn create_synthetic_chapters(
                         content: vec![Inline::Text(format!(
                             "Section {ch}.{b}: Type Inference and Generic Parameters"
                         ))],
+                        align_center: false,
                     });
                 }
                 1 => {

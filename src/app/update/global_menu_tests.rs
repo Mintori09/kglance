@@ -965,3 +965,22 @@ fn test_settings_reset_to_defaults_syncs_global_menu() {
         dbus_global_menu::ToggleState::Off
     );
 }
+
+#[test]
+fn test_global_menu_sync_deferred_until_first_frame_rendered() {
+    let mut app = test_app(None);
+    let _handle = attach_test_menu_handle(&mut app);
+    app.first_frame_rendered = false;
+    app.last_menu_sync = None;
+
+    let _ = crate::app::update::update(&mut app, crate::app::messages::Message::None);
+    assert!(!app.first_frame_rendered);
+    assert!(app.last_menu_sync.is_none());
+
+    let _ = crate::app::update::update(
+        &mut app,
+        crate::app::messages::SystemMsg::FrameRendered(std::time::Instant::now()).into(),
+    );
+    assert!(app.first_frame_rendered);
+    assert!(app.last_menu_sync.is_some());
+}

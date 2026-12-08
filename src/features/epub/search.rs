@@ -344,6 +344,7 @@ mod tests {
         let heading = Block::Heading {
             level: 2,
             content: vec![Inline::Text("Introduction".into())],
+            align_center: false,
         };
         assert_eq!(block_to_searchable_text(&heading), "Introduction");
     }

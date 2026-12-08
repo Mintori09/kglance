@@ -1030,6 +1030,7 @@ fn render_mermaid_to_png_returns_valid_png() {
         "sequenceDiagram\nAlice->>Bob: Hello",
         None,
         crate::core::config::MermaidRenderer::Mmdr,
+        crate::parsers::markdown::MermaidTheme::Light,
     );
     assert!(result.is_some(), "should render successfully in-process");
 
@@ -1038,6 +1039,7 @@ fn render_mermaid_to_png_returns_valid_png() {
         "graph TD\nA-->B",
         Some(bg),
         crate::core::config::MermaidRenderer::Mmdr,
+        crate::parsers::markdown::MermaidTheme::Dark,
     );
     assert!(
         result_bg.is_some(),
@@ -1082,6 +1084,7 @@ fn markdown_state_caches_mermaid_handles_correctly() {
         Block::Heading {
             level: 1,
             content: vec![text("Title")],
+            align_center: false,
         },
         Block::Mermaid {
             lines: vec!["graph TD".into(), "A-->B".into()],
@@ -2140,6 +2143,17 @@ fn readme_centered_div_preserves_all_four_shield_badges_as_images() {
 </div>"#;
 
     let blocks = parse_to_blocks(md);
+    assert!(
+        blocks.iter().any(|b| matches!(
+            b,
+            Block::Heading {
+                level: 1,
+                align_center: true,
+                ..
+            }
+        )),
+        "heading inside <div align=\"center\"> should be centered"
+    );
     let badge_flow = blocks.iter().find_map(|b| match b {
         Block::InlineFlow {
             items,

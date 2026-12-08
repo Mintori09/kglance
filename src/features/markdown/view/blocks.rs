@@ -19,7 +19,11 @@ pub(crate) fn render_block<'a>(
 
     match block {
         Block::Frontmatter(entries) => render_frontmatter(entries, ctx),
-        Block::Heading { level, content } => render_heading(*level, content, block_style, ctx),
+        Block::Heading {
+            level,
+            content,
+            align_center,
+        } => render_heading(*level, content, *align_center, block_style, ctx),
         Block::Paragraph(content) => {
             if crate::parsers::markdown::is_standalone_anchor_block(block) {
                 iced::widget::Space::new().into()

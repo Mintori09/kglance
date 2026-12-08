@@ -1295,7 +1295,7 @@ fn collect_indexed_plain_texts(
                 );
             }
         }
-        crate::parsers::markdown::Block::Heading { level, content } => {
+        crate::parsers::markdown::Block::Heading { level, content, .. } => {
             let blk = alloc_index(next_idx);
             let hashes = "#".repeat((*level as usize).min(6));
             let text = crate::parsers::markdown::flatten_inlines_visual(content);

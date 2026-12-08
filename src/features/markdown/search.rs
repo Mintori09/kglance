@@ -171,6 +171,7 @@ mod tests {
             Block::Heading {
                 level: 1,
                 content: vec![Inline::Text("Introduction to Rust".into())],
+                align_center: false,
             },
             Block::Paragraph(vec![Inline::Text(
                 "Rust is a systems programming language focused on safety.".into(),

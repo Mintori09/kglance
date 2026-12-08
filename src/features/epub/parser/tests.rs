@@ -2152,7 +2152,7 @@ fn test_heading_with_br_keeps_multiline_softbreak() {
     let blocks = parse_to_blocks(&md);
 
     assert_eq!(blocks.len(), 1, "Must produce exactly one block");
-    if let Block::Heading { level, content } = &blocks[0] {
+    if let Block::Heading { level, content, .. } = &blocks[0] {
         assert_eq!(*level, 1);
         assert!(
             content.iter().any(|i| matches!(i, Inline::SoftBreak)),
@@ -2177,7 +2177,7 @@ fn test_epub_chapter_1_opening_paragraph_not_polluted_by_drop_cap() {
     // Check heading has softbreak
     let mut found_h1 = false;
     for b in &blocks {
-        if let Block::Heading { level, content } = b
+        if let Block::Heading { level, content, .. } = b
             && *level == 1
         {
             assert!(
@@ -2260,7 +2260,9 @@ fn test_epub_chapter1_heading_center_and_tag_selector() {
 
         for (i, b) in blocks.iter().enumerate().take(10) {
             match b {
-                Block::Heading { level: 1, content } => {
+                Block::Heading {
+                    level: 1, content, ..
+                } => {
                     let text = flatten_inlines(content);
                     if text.contains("1. GẦN THẾ VÀ VẪN RẤT KHÁC NHAU") {
                         let s = styles.get(&i).expect("H1 block must have style");
@@ -2854,6 +2856,7 @@ fn test_epub_meaningful_text_detection() {
         Block::Heading {
             level: 1,
             content: vec![Inline::Text("Efficient Node.js".to_string())],
+            align_center: false,
         },
         Block::Paragraph(vec![Inline::Text(
             "A Beyond-the-Basics Guide to Node programming".to_string(),
@@ -3445,11 +3448,13 @@ fn test_find_block_index_exact_vs_substring_priority() {
             content: vec![Inline::Text(
                 "Chapter 1: Overview and Introduction".to_string(),
             )],
+            align_center: false,
         },
         Block::Paragraph(vec![Inline::Text("Body paragraph here".to_string())]),
         Block::Heading {
             level: 1,
             content: vec![Inline::Text("Chapter 1".to_string())],
+            align_center: false,
         },
     ];
 

@@ -51,6 +51,7 @@ pub struct KglanceApp {
     pub menu_action_rx:
         std::sync::Arc<tokio::sync::Mutex<Option<tokio::sync::mpsc::UnboundedReceiver<String>>>>,
     pub last_menu_sync: Option<crate::dbus::global_menu::GlobalMenuSyncSnapshot>,
+    pub first_frame_rendered: bool,
 }
 
 impl Default for KglanceApp {
@@ -82,6 +83,7 @@ impl Default for KglanceApp {
             menu_handle: None,
             menu_action_rx: Arc::new(tokio::sync::Mutex::new(None)),
             last_menu_sync: None,
+            first_frame_rendered: false,
         }
     }
 }
@@ -456,6 +458,7 @@ impl KglanceApp {
             menu_handle,
             menu_action_rx: Arc::new(tokio::sync::Mutex::new(Some(action_rx))),
             last_menu_sync: None,
+            first_frame_rendered: false,
         };
 
         let mut tasks = Vec::new();
@@ -610,7 +613,7 @@ impl KglanceApp {
             return Task::none();
         }
 
-        let is_rapid = self.state.is_rapid_navigating;
+        let should_delay = self.state.is_rapid_navigating || !self.first_frame_rendered;
 
         let lookahead = crate::core::preloader::calculate_dynamic_lookahead(
             self.state.cache.current_bytes(),
@@ -656,7 +659,7 @@ impl KglanceApp {
             move |mut output: iced::futures::channel::mpsc::Sender<Message>| async move {
                 use iced::futures::SinkExt;
 
-                if is_rapid {
+                if should_delay {
                     tokio::time::sleep(std::time::Duration::from_millis(150)).await;
                     if generation_id.load(Ordering::Relaxed) != current_gen {
                         return;
@@ -923,7 +926,6 @@ impl KglanceApp {
         }
         tasks.push(self.restore_read_position_for(&path));
         tasks.push(self.trigger_preload());
-        self.sync_global_menu();
 
         Task::batch(tasks)
     }
@@ -951,55 +953,66 @@ impl KglanceApp {
         self.current_content = Some(content.clone());
     }
 
+    pub(crate) fn spawn_mermaid_render_tasks(&self, blocks: &[Block]) -> Vec<Task<Message>> {
+        let mut tasks = Vec::new();
+        let current_gen = self.state.markdown.generation_id.load(Ordering::Relaxed);
+        let mermaid_renderer = self.state.config.ui.mermaid_renderer;
+        let mermaid_theme =
+            crate::parsers::markdown::MermaidTheme::from_is_dark(self.state.app_theme.is_dark());
+
+        for (i, block) in blocks.iter().enumerate() {
+            if let Block::Mermaid {
+                lines,
+                rendered: None,
+            } = block
+            {
+                log_debug!("Spawning async render for Mermaid block[{}]", i);
+                let code = lines.join("\n");
+                let gen_arc = Arc::clone(&self.state.markdown.generation_id);
+                tasks.push(Task::perform(
+                    async move {
+                        if gen_arc.load(Ordering::Relaxed) != current_gen {
+                            return crate::app::messages::MarkdownMsg::MermaidBlockRendered {
+                                generation_id: current_gen,
+                                index: i,
+                                png_bytes: None,
+                            }
+                            .into();
+                        }
+
+                        let png = tokio::task::spawn_blocking(move || {
+                            if gen_arc.load(Ordering::Relaxed) != current_gen {
+                                return None;
+                            }
+                            crate::parsers::markdown::render_mermaid_to_png(
+                                &code,
+                                None,
+                                mermaid_renderer,
+                                mermaid_theme,
+                            )
+                        })
+                        .await
+                        .ok()
+                        .flatten();
+                        crate::app::messages::MarkdownMsg::MermaidBlockRendered {
+                            generation_id: current_gen,
+                            index: i,
+                            png_bytes: png,
+                        }
+                        .into()
+                    },
+                    |msg| msg,
+                ));
+            }
+        }
+        tasks
+    }
+
     fn prepare_markdown_tasks(&self, content: &PreviewData, file_path: &str) -> Vec<Task<Message>> {
         let mut tasks = Vec::new();
         let current_gen = self.state.markdown.generation_id.load(Ordering::Relaxed);
         if let PreviewData::Markdown { blocks, .. } = content {
-            for (i, block) in blocks.iter().enumerate() {
-                if let Block::Mermaid {
-                    lines,
-                    rendered: None,
-                } = block
-                {
-                    log_debug!("Spawning async render for Mermaid block[{}]", i);
-                    let code = lines.join("\n");
-                    let mermaid_renderer = self.state.config.ui.mermaid_renderer;
-                    let gen_arc = Arc::clone(&self.state.markdown.generation_id);
-                    tasks.push(Task::perform(
-                        async move {
-                            if gen_arc.load(Ordering::Relaxed) != current_gen {
-                                return crate::app::messages::MarkdownMsg::MermaidBlockRendered {
-                                    generation_id: current_gen,
-                                    index: i,
-                                    png_bytes: None,
-                                }
-                                .into();
-                            }
-
-                            let png = tokio::task::spawn_blocking(move || {
-                                if gen_arc.load(Ordering::Relaxed) != current_gen {
-                                    return None;
-                                }
-                                crate::parsers::markdown::render_mermaid_to_png(
-                                    &code,
-                                    None,
-                                    mermaid_renderer,
-                                )
-                            })
-                            .await
-                            .ok()
-                            .flatten();
-                            crate::app::messages::MarkdownMsg::MermaidBlockRendered {
-                                generation_id: current_gen,
-                                index: i,
-                                png_bytes: png,
-                            }
-                            .into()
-                        },
-                        |msg| msg,
-                    ));
-                }
-            }
+            tasks.extend(self.spawn_mermaid_render_tasks(blocks));
 
             let image_paths = crate::features::markdown::parser::collect_all_image_paths(blocks);
             let gen_arc = self.state.markdown.generation_id.clone();
@@ -1397,8 +1410,20 @@ impl KglanceApp {
     fn prepare_sibling_scan_task(&mut self, path: &str) -> Option<Task<Message>> {
         if self.state.playlist.len() <= 1 {
             let scan_path = path.to_string();
+            let defer = !self.first_frame_rendered;
+            let current_gen = self.state.generation_id.load(Ordering::Relaxed);
+            let generation_id = self.state.generation_id.clone();
             Some(Task::perform(
                 async move {
+                    if defer {
+                        tokio::time::sleep(std::time::Duration::from_millis(150)).await;
+                        if generation_id.load(Ordering::Relaxed) != current_gen {
+                            return crate::app::messages::NavigationMsg::SiblingFilesLoaded(
+                                Vec::new(),
+                            )
+                            .into();
+                        }
+                    }
                     let files = tokio::task::spawn_blocking(move || {
                         crate::core::navigation::scan_sibling_files(&scan_path)
                     })
@@ -1779,12 +1804,13 @@ impl KglanceApp {
             Subscription::none()
         };
 
-        let bench_frame_sub = if self.bench_start_time.is_some() {
-            iced::window::frames()
-                .map(|now| crate::app::messages::SystemMsg::FrameRendered(now).into())
-        } else {
-            Subscription::none()
-        };
+        let frame_sub =
+            if self.bench_start_time.is_some() || (!self.first_frame_rendered && gui_open) {
+                iced::window::frames()
+                    .map(|now| crate::app::messages::SystemMsg::FrameRendered(now).into())
+            } else {
+                Subscription::none()
+            };
 
         let menu_sub = subscription::from_recipe(
             crate::dbus::recipe_global_menu::GlobalMenuRecipe::new(self.menu_action_rx.clone()),
@@ -1816,7 +1842,7 @@ impl KglanceApp {
             markdown_anim_sub,
             image_anim_sub,
             model3d_anim_sub,
-            bench_frame_sub,
+            frame_sub,
             menu_sub,
         ])
     }
@@ -1939,6 +1965,7 @@ pub(crate) mod test_util {
             menu_handle: None,
             menu_action_rx: Arc::new(tokio::sync::Mutex::new(None)),
             last_menu_sync: None,
+            first_frame_rendered: true,
         }
     }
 

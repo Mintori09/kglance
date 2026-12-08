@@ -193,6 +193,7 @@ fn test_handle_open_link_epub_toc_chapter_jump() {
             content: vec![crate::parsers::markdown::Inline::Text(
                 "Chapter 1 Heading".to_string(),
             )],
+            align_center: false,
         }],
     };
 

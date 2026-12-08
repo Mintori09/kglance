@@ -11,21 +11,21 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             Task::none()
         }
         SettingsMsg::ThemeChanged(t) => {
-            crate::app::update::misc::set_theme_setting(app, t);
+            let task = crate::app::update::misc::set_theme_setting(app, t);
             app.commit_config_change("theme changed");
-            Task::none()
+            task
         }
         SettingsMsg::AutoLightThemeChanged(theme) => {
             app.state.theme_light = theme;
-            crate::app::update::misc::apply_resolved_theme(app);
+            let task = crate::app::update::misc::apply_resolved_theme(app);
             app.commit_config_change("auto light theme changed");
-            Task::none()
+            task
         }
         SettingsMsg::AutoDarkThemeChanged(theme) => {
             app.state.theme_dark = theme;
-            crate::app::update::misc::apply_resolved_theme(app);
+            let task = crate::app::update::misc::apply_resolved_theme(app);
             app.commit_config_change("auto dark theme changed");
-            Task::none()
+            task
         }
         SettingsMsg::FontSizeChanged(s) => {
             let old_size = app.state.font_size;

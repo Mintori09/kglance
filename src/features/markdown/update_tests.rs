@@ -554,6 +554,7 @@ fn test_ctrl_shift_resize_page_width_markdown_and_epub() {
         Block::Heading {
             level: 1,
             content: vec![],
+            align_center: false,
         },
         Block::Paragraph(vec![]),
     ];
@@ -602,6 +603,7 @@ fn test_epub_page_width_resize_anchoring() {
         Block::Heading {
             level: 1,
             content: vec![],
+            align_center: false,
         },
         Block::Paragraph(vec![]),
     ];
@@ -1162,6 +1164,7 @@ fn test_sync_epub_active_chapter_continuous_subheadings_and_auto_expand() {
                 Block::Heading {
                     level: 1,
                     content: vec![],
+                    align_center: false,
                 }, // block 0
                 Block::Paragraph(vec![]), // block 1
             ],
@@ -1189,6 +1192,7 @@ fn test_sync_epub_active_chapter_continuous_subheadings_and_auto_expand() {
                 Block::Heading {
                     level: 1,
                     content: vec![],
+                    align_center: false,
                 }, // block 6
             ],
         },

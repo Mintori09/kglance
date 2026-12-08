@@ -73,6 +73,7 @@ impl KglanceApp {
         self.state.reset_content_state();
         self.invalidate_global_menu_sync_cache();
         self.invalidate_render_generations();
+        self.first_frame_rendered = false;
         self.is_window_opening = false;
         self.is_gui_open
             .store(false, std::sync::atomic::Ordering::Release);
@@ -188,6 +189,7 @@ impl KglanceApp {
             icon: crate::load_app_icon(),
             exit_on_close_request: false,
             decorations: true,
+            platform_specific: crate::platform_window_settings(),
             ..Default::default()
         };
 
@@ -269,18 +271,6 @@ impl KglanceApp {
         self.update_grid_cols(width, height);
 
         let mut tasks = Vec::new();
-
-        if let Some(ref menu_arc) = self.global_menu {
-            let menu_arc_clone = menu_arc.clone();
-            tasks.push(iced::window::run(window_id, move |window| {
-                if let Ok(mut menu) = menu_arc_clone.lock()
-                    && let Err(e) = menu.attach_window(window)
-                {
-                    crate::log_error!("Failed to attach window to global menu: {e}");
-                }
-                crate::app::messages::GlobalMenuMsg::WindowAttached.into()
-            }));
-        }
 
         if let Some(content) = self
             .current_content

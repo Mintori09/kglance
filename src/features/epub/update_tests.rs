@@ -580,6 +580,7 @@ fn test_single_chapter_mode_ctrl_scroll_zoom_anchoring_on_lazy_chapter() {
             content: vec![crate::parsers::markdown::Inline::Text(
                 "Chapter 1".to_string(),
             )],
+            align_center: false,
         },
         crate::parsers::markdown::Block::Paragraph(vec![crate::parsers::markdown::Inline::Text(
             "Paragraph 1".to_string(),
@@ -591,6 +592,7 @@ fn test_single_chapter_mode_ctrl_scroll_zoom_anchoring_on_lazy_chapter() {
             content: vec![crate::parsers::markdown::Inline::Text(
                 "Chapter 2".to_string(),
             )],
+            align_center: false,
         },
         crate::parsers::markdown::Block::Paragraph(vec![crate::parsers::markdown::Inline::Text(
             "Paragraph A".to_string(),

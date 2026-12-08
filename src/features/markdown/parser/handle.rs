@@ -506,6 +506,7 @@ impl<'a> EventStream<'a> {
                     vec![Block::Heading {
                         level: lvl,
                         content,
+                        align_center: false,
                     }]
                 }
             }
@@ -898,6 +899,11 @@ fn center_blocks(blocks: Vec<Block>) -> Vec<Block> {
     blocks
         .into_iter()
         .map(|b| match b {
+            Block::Heading { level, content, .. } => Block::Heading {
+                level,
+                content,
+                align_center: true,
+            },
             Block::Paragraph(inlines) => Block::InlineFlow {
                 items: vec![super::types::FlowItem::Text(inlines)],
                 align_center: true,

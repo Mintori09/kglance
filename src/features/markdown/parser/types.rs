@@ -87,6 +87,7 @@ pub enum Block {
     Heading {
         level: u8,
         content: Vec<Inline>,
+        align_center: bool,
     },
     Paragraph(Vec<Inline>),
     CodeBlock {

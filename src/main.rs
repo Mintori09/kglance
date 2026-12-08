@@ -317,6 +317,7 @@ fn run_standalone_internal(
         icon: window_icon,
         exit_on_close_request: false,
         decorations: true,
+        platform_specific: kglance::platform_window_settings(),
         ..Default::default()
     })
     .default_font(default_font)

@@ -759,11 +759,13 @@ mod tests {
             Block::Heading {
                 level: 1,
                 content: vec![crate::parsers::markdown::Inline::Text("Chapter 1".into())],
+                align_center: false,
             }, // block 0
             Block::Paragraph(vec![crate::parsers::markdown::Inline::Text("Intro".into())]), // block 1
             Block::Heading {
                 level: 2,
                 content: vec![crate::parsers::markdown::Inline::Text("Section 1".into())],
+                align_center: false,
             }, // block 2
             Block::Paragraph(vec![crate::parsers::markdown::Inline::Text(
                 "Body 1".into(),
@@ -771,6 +773,7 @@ mod tests {
             Block::Heading {
                 level: 2,
                 content: vec![crate::parsers::markdown::Inline::Text("Section 2".into())],
+                align_center: false,
             }, // block 4
             Block::Paragraph(vec![crate::parsers::markdown::Inline::Text(
                 "Body 2".into(),
@@ -807,6 +810,7 @@ mod tests {
                 blocks: vec![Block::Heading {
                     level: 1,
                     content: vec![crate::parsers::markdown::Inline::Text("Chapter 2".into())],
+                    align_center: false,
                 }],
             },
         ];

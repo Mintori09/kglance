@@ -36,6 +36,26 @@ static PELE_AVAILABLE: LazyLock<bool> = LazyLock::new(|| {
         .unwrap_or(false)
 });
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MermaidTheme {
+    Light,
+    Dark,
+}
+
+impl MermaidTheme {
+    #[must_use]
+    pub const fn from_is_dark(is_dark: bool) -> Self {
+        if is_dark { Self::Dark } else { Self::Light }
+    }
+
+    const fn cache_tag(self) -> &'static [u8] {
+        match self {
+            Self::Light => b"theme:light",
+            Self::Dark => b"theme:dark",
+        }
+    }
+}
+
 #[must_use]
 pub fn is_mmdc_available() -> bool {
     *MMDC_AVAILABLE
@@ -49,9 +69,11 @@ pub fn is_pele_available() -> bool {
 fn mermaid_cache_path(
     diagram_code: &str,
     background_color: Option<resvg::tiny_skia::Color>,
+    mermaid_theme: MermaidTheme,
 ) -> Option<PathBuf> {
     let mut hasher = md5::Context::new();
     hasher.consume(diagram_code.as_bytes());
+    hasher.consume(mermaid_theme.cache_tag());
     if let Some(c) = background_color {
         hasher.consume([
             (c.red() * 255.0) as u8,
@@ -71,13 +93,17 @@ fn mermaid_cache_path(
 }
 
 impl MarkdownParser {
-    pub fn render_mermaid_blocks(blocks: &mut [Block], renderer: MermaidRenderer) {
+    pub fn render_mermaid_blocks(
+        blocks: &mut [Block],
+        renderer: MermaidRenderer,
+        mermaid_theme: MermaidTheme,
+    ) {
         for block in blocks {
             if let Block::Mermaid { lines, rendered } = block
                 && rendered.is_none()
             {
                 let diagram_code = lines.join("\n");
-                *rendered = render_mermaid_to_png(&diagram_code, None, renderer);
+                *rendered = render_mermaid_to_png(&diagram_code, None, renderer, mermaid_theme);
             }
         }
     }
@@ -87,8 +113,9 @@ pub fn render_mermaid_to_png(
     diagram_code: &str,
     background_color: Option<resvg::tiny_skia::Color>,
     renderer: MermaidRenderer,
+    mermaid_theme: MermaidTheme,
 ) -> Option<Vec<u8>> {
-    let cache_file = mermaid_cache_path(diagram_code, background_color);
+    let cache_file = mermaid_cache_path(diagram_code, background_color, mermaid_theme);
     if let Some(ref path) = cache_file
         && let Ok(cached_bytes) = fs::read(path)
         && !cached_bytes.is_empty()
@@ -99,22 +126,25 @@ pub fn render_mermaid_to_png(
 
     let rendered_png = match renderer {
         MermaidRenderer::MermaidCli if *MMDC_AVAILABLE => {
-            if let Some(png) = render_mermaid_by_mermaid_cli(diagram_code, background_color) {
+            if let Some(png) =
+                render_mermaid_by_mermaid_cli(diagram_code, background_color, mermaid_theme)
+            {
                 Some(png)
             } else {
                 log_error!("mmdc rendering failed, falling back to mmdr");
-                render_mermaid_via_rust(diagram_code, background_color)
+                render_mermaid_via_rust(diagram_code, background_color, mermaid_theme)
             }
         }
         MermaidRenderer::Pele if *PELE_AVAILABLE => {
-            if let Some(png) = render_mermaid_by_pele(diagram_code, background_color) {
+            if let Some(png) = render_mermaid_by_pele(diagram_code, background_color, mermaid_theme)
+            {
                 Some(png)
             } else {
                 log_error!("pele rendering failed, falling back to mmdr");
-                render_mermaid_via_rust(diagram_code, background_color)
+                render_mermaid_via_rust(diagram_code, background_color, mermaid_theme)
             }
         }
-        _ => render_mermaid_via_rust(diagram_code, background_color),
+        _ => render_mermaid_via_rust(diagram_code, background_color, mermaid_theme),
     };
 
     if let (Some(bytes), Some(path)) = (&rendered_png, &cache_file) {
@@ -127,13 +157,21 @@ pub fn render_mermaid_to_png(
 fn render_mermaid_via_rust(
     diagram_code: &str,
     background_color: Option<resvg::tiny_skia::Color>,
+    mermaid_theme: MermaidTheme,
 ) -> Option<Vec<u8>> {
     log_debug!(
-        "Rendering Mermaid diagram via Rust engine ({} bytes)",
-        diagram_code.len()
+        "Rendering Mermaid diagram via Rust engine ({} bytes, {:?})",
+        diagram_code.len(),
+        mermaid_theme
     );
 
-    let render_options = mermaid_rs_renderer::RenderOptions::modern();
+    let render_options = match mermaid_theme {
+        MermaidTheme::Light => mermaid_rs_renderer::RenderOptions::modern(),
+        MermaidTheme::Dark => mermaid_rs_renderer::RenderOptions {
+            theme: mermaid_rs_renderer::Theme::dark(),
+            layout: mermaid_rs_renderer::LayoutConfig::default(),
+        },
+    };
     let mut svg_content =
         mermaid_rs_renderer::render_with_options(diagram_code, render_options).ok()?;
 
@@ -171,6 +209,7 @@ fn build_mermaid_cli_command(
     input_path: &std::path::Path,
     output_path: &std::path::Path,
     background_color: Option<resvg::tiny_skia::Color>,
+    mermaid_theme: MermaidTheme,
 ) -> Command {
     const MERMAID_CLI_BINARY: &str = "mmdc";
     const TRANSPARENT_COLOR: &str = "transparent";
@@ -181,13 +220,19 @@ fn build_mermaid_cli_command(
         .map(color_to_hex)
         .unwrap_or_else(|| TRANSPARENT_COLOR.to_string());
 
-    command.arg("-b").arg(background);
+    let cli_theme = match mermaid_theme {
+        MermaidTheme::Light => "default",
+        MermaidTheme::Dark => "dark",
+    };
+
+    command.arg("-b").arg(background).arg("-t").arg(cli_theme);
     command
 }
 
 fn render_mermaid_by_mermaid_cli(
     diagram_code: &str,
     background_color: Option<resvg::tiny_skia::Color>,
+    mermaid_theme: MermaidTheme,
 ) -> Option<Vec<u8>> {
     const INPUT_EXTENSION: &str = ".mmd";
     const OUTPUT_EXTENSION: &str = ".png";
@@ -203,7 +248,12 @@ fn render_mermaid_by_mermaid_cli(
     let output_file = NamedTempFile::with_suffix(OUTPUT_EXTENSION).ok()?;
     let output_path = output_file.path().to_path_buf();
 
-    let mut command = build_mermaid_cli_command(input_file.path(), &output_path, background_color);
+    let mut command = build_mermaid_cli_command(
+        input_file.path(),
+        &output_path,
+        background_color,
+        mermaid_theme,
+    );
     command.stdout(std::process::Stdio::piped());
     command.stderr(std::process::Stdio::piped());
 
@@ -265,6 +315,7 @@ fn render_mermaid_by_mermaid_cli(
 fn render_mermaid_by_pele(
     diagram_code: &str,
     background_color: Option<resvg::tiny_skia::Color>,
+    mermaid_theme: MermaidTheme,
 ) -> Option<Vec<u8>> {
     const TIMEOUT: Duration = Duration::from_millis(15000);
 
@@ -272,9 +323,9 @@ fn render_mermaid_by_pele(
 
     log_info!("Attempting to render Mermaid diagram via pele");
 
-    let theme = match background_color {
-        Some(c) if (c.red() + c.green() + c.blue()) / 3.0 > 0.5 => "light",
-        _ => "dark",
+    let theme = match mermaid_theme {
+        MermaidTheme::Light => "light",
+        MermaidTheme::Dark => "dark",
     };
 
     let mut command = Command::new("pele");
@@ -470,7 +521,8 @@ mod tests {
         let output_path = Path::new("/tmp/output.png");
         let bg_color = Color::from_rgba8(255, 255, 255, 255);
 
-        let command = build_mermaid_cli_command(input_path, output_path, Some(bg_color));
+        let command =
+            build_mermaid_cli_command(input_path, output_path, Some(bg_color), MermaidTheme::Light);
         let program = command.get_program().to_string_lossy();
         let args: Vec<String> = command
             .get_args()
@@ -486,7 +538,9 @@ mod tests {
                 "-o",
                 "/tmp/output.png",
                 "-b",
-                "#ffffff"
+                "#ffffff",
+                "-t",
+                "default"
             ]
         );
     }
@@ -496,7 +550,7 @@ mod tests {
         let input_path = Path::new("/tmp/input.mmd");
         let output_path = Path::new("/tmp/output.png");
 
-        let command = build_mermaid_cli_command(input_path, output_path, None);
+        let command = build_mermaid_cli_command(input_path, output_path, None, MermaidTheme::Dark);
         let args: Vec<String> = command
             .get_args()
             .map(|arg| arg.to_string_lossy().into_owned())
@@ -510,7 +564,9 @@ mod tests {
                 "-o",
                 "/tmp/output.png",
                 "-b",
-                "transparent"
+                "transparent",
+                "-t",
+                "dark"
             ]
         );
     }
@@ -523,7 +579,7 @@ mod tests {
         }
 
         let diagram = "graph TD;\n    A-->B;";
-        let result = render_mermaid_by_mermaid_cli(diagram, None);
+        let result = render_mermaid_by_mermaid_cli(diagram, None, MermaidTheme::Light);
 
         assert!(result.is_some());
         assert!(!result.unwrap().is_empty());
@@ -532,7 +588,12 @@ mod tests {
     #[test]
     fn test_render_mermaid_to_png_prefer_cli_fallback() {
         let diagram = "graph TD;\n    A-->B;";
-        let result = render_mermaid_to_png(diagram, None, MermaidRenderer::MermaidCli);
+        let result = render_mermaid_to_png(
+            diagram,
+            None,
+            MermaidRenderer::MermaidCli,
+            MermaidTheme::Light,
+        );
 
         assert!(
             result.is_some(),
@@ -544,7 +605,8 @@ mod tests {
     #[test]
     fn test_render_mermaid_to_png_pele_fallback() {
         let diagram = "graph TD;\n    A-->B;";
-        let result = render_mermaid_to_png(diagram, None, MermaidRenderer::Pele);
+        let result =
+            render_mermaid_to_png(diagram, None, MermaidRenderer::Pele, MermaidTheme::Light);
 
         assert!(
             result.is_some(),
@@ -556,9 +618,12 @@ mod tests {
     #[test]
     fn test_render_mermaid_to_png_mmdr() {
         let diagram = "graph TD;\n    A-->B;";
-        let result = render_mermaid_to_png(diagram, None, MermaidRenderer::Mmdr);
+        let light =
+            render_mermaid_to_png(diagram, None, MermaidRenderer::Mmdr, MermaidTheme::Light);
+        let dark = render_mermaid_to_png(diagram, None, MermaidRenderer::Mmdr, MermaidTheme::Dark);
 
-        assert!(result.is_some(), "should succeed via mmdr");
-        assert!(!result.unwrap().is_empty());
+        assert!(light.is_some(), "should succeed via mmdr in light theme");
+        assert!(dark.is_some(), "should succeed via mmdr in dark theme");
+        assert_ne!(light, dark, "dark and light renders should differ");
     }
 }

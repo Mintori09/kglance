@@ -101,7 +101,7 @@ pub fn intrinsic_block_height(
     };
 
     match block {
-        Block::Heading { level, content } => {
+        Block::Heading { level, content, .. } => {
             let layout = heading_layout(*level, font_size);
             let div = if *level == 1 || *level == 2 {
                 lc::DIVIDER_HEIGHT + lc::SECTION_SPACING
@@ -561,7 +561,7 @@ pub fn slugify(text: &str) -> String {
 pub fn extract_toc_from_offsets(blocks: &[Block], offsets: &[f32]) -> Vec<TocEntry> {
     let mut toc = Vec::new();
     for (i, block) in blocks.iter().enumerate() {
-        if let Block::Heading { level, content } = block {
+        if let Block::Heading { level, content, .. } = block {
             let text = flatten_inlines_toc(content);
             let y_offset = offsets.get(i).copied().unwrap_or(0.0) + lc::CONTENT_PADDING;
             toc.push(TocEntry {
@@ -584,7 +584,7 @@ pub fn extract_toc(
     let mut toc = Vec::new();
     let mut y: f32 = lc::CONTENT_PADDING;
     for (i, block) in blocks.iter().enumerate() {
-        if let Block::Heading { level, content } = block {
+        if let Block::Heading { level, content, .. } = block {
             let text = flatten_inlines_toc(content);
             toc.push(TocEntry {
                 level: *level,

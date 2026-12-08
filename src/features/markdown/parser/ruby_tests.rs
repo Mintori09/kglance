@@ -136,7 +136,7 @@ fn test_parse_real_ruby_sample() {
     let blocks = parse_to_blocks(md);
     assert_eq!(blocks.len(), 2);
     match &blocks[0] {
-        Block::Heading { level, content } => {
+        Block::Heading { level, content, .. } => {
             assert_eq!(*level, 2);
             assert_eq!(
                 content,

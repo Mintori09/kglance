@@ -13,6 +13,7 @@ use iced::{Element, Length, Padding};
 pub(crate) fn render_heading<'a>(
     level: u8,
     content: &'a [Inline],
+    align_center: bool,
     style: Option<&BlockStyle>,
     ctx: &RenderContext<'_>,
 ) -> Element<'a, Message> {
@@ -30,9 +31,13 @@ pub(crate) fn render_heading<'a>(
     } else {
         Some(default_weight)
     };
-    let align_x = style
-        .map(|s| s.align.to_horizontal_align())
-        .unwrap_or(iced::alignment::Horizontal::Left);
+    let align_x = if align_center {
+        iced::alignment::Horizontal::Center
+    } else {
+        style
+            .map(|s| s.align.to_horizontal_align())
+            .unwrap_or(iced::alignment::Horizontal::Left)
+    };
 
     let effective_content = content;
 
@@ -93,7 +98,8 @@ pub(crate) fn render_heading<'a>(
             bottom: layout.padding_bottom + extra_mb,
             left: extra_ml,
         })
-        .width(Length::Fill);
+        .width(Length::Fill)
+        .align_x(align_x);
 
     if (level == 1 || level == 2) && ctx.show_heading_divider {
         let palette = ctx.palette;
