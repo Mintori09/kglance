@@ -1,6 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
+
+# Authenticate once upfront and keep the sudo timestamp alive during the build
 sudo -v
+(
+    SLEEP_PID=""
+    trap '[ -n "$SLEEP_PID" ] && kill "$SLEEP_PID" 2>/dev/null || true; exit 0' TERM INT
+    while kill -0 "$$" 2>/dev/null; do
+        sudo -n true 2>/dev/null || exit 0
+        sleep 50 &
+        SLEEP_PID=$!
+        wait "$SLEEP_PID" 2>/dev/null || true
+        SLEEP_PID=""
+    done
+) &
+SUDOLOOP_PID=$!
+trap 'kill "$SUDOLOOP_PID" 2>/dev/null || true' EXIT
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
