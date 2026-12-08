@@ -27,6 +27,7 @@ pub struct ImageMetadata {
     pub creation_date: Option<String>,
     pub camera_make: Option<String>,
     pub camera_model: Option<String>,
+    pub lens_model: Option<String>,
     pub date_taken: Option<String>,
     pub gps_lat: Option<String>,
     pub gps_lon: Option<String>,

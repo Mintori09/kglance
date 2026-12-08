@@ -328,6 +328,10 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                         factor,
                         cursor,
                         viewport,
+                        iced::Size::new(
+                            image_state.display_width as f32,
+                            image_state.display_height as f32,
+                        ),
                     );
                     Task::none()
                 } else {
@@ -432,12 +436,6 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
             }
             crate::app::messages::ImageMsg::CloseInfo => {
                 crate::features::image::update::handle_close_info(app)
-            }
-            crate::app::messages::ImageMsg::StartDragOut => {
-                if get_active_lightbox_image_state(app).is_some() {
-                    return Task::none();
-                }
-                handle_start_drag_out(app)
             }
             crate::app::messages::ImageMsg::AnimationTick => {
                 crate::features::image::update::handle_image_animation_tick(app)

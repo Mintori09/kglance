@@ -11,20 +11,16 @@ use iced::{Element, Length, Point, Rectangle, Size};
 use crate::core::ImageState;
 use crate::features::image::camera::Camera;
 
-const DRAG_OUT_THRESHOLD_SQ: f32 = 64.0;
-
 #[derive(Debug, Clone, Copy, Default)]
 enum DragMode {
     #[default]
     None,
-    PendingDragOut(Point),
     Panning(Point),
 }
 
 #[derive(Debug, Clone, Copy, Default)]
 struct CanvasState {
     drag_mode: DragMode,
-    modifiers: iced::keyboard::Modifiers,
     previous_click: Option<iced::advanced::mouse::Click>,
 }
 
@@ -35,7 +31,6 @@ pub struct ImageCanvas<'a, Message> {
     height: Length,
     on_zoom: Option<Box<dyn Fn(f32, Point) -> Message + 'a>>,
     on_pan: Option<Box<dyn Fn(f32, f32) -> Message + 'a>>,
-    on_drag_out: Option<Box<dyn Fn() -> Message + 'a>>,
     on_double_click: Option<Box<dyn Fn() -> Message + 'a>>,
 }
 
@@ -48,7 +43,6 @@ impl<'a, Message> ImageCanvas<'a, Message> {
             height: Length::Fill,
             on_zoom: None,
             on_pan: None,
-            on_drag_out: None,
             on_double_click: None,
         }
     }
@@ -70,11 +64,6 @@ impl<'a, Message> ImageCanvas<'a, Message> {
 
     pub fn on_drag(mut self, on_pan: impl Fn(f32, f32) -> Message + 'a) -> Self {
         self.on_pan = Some(Box::new(on_pan));
-        self
-    }
-
-    pub fn on_drag_out(mut self, on_drag_out: impl Fn() -> Message + 'a) -> Self {
-        self.on_drag_out = Some(Box::new(on_drag_out));
         self
     }
 
@@ -156,12 +145,7 @@ where
                 }
             }
 
-            Event::Keyboard(iced::keyboard::Event::ModifiersChanged(modifiers)) => {
-                state.modifiers = *modifiers;
-            }
-
             Event::Window(iced::window::Event::Unfocused) => {
-                state.modifiers = iced::keyboard::Modifiers::empty();
                 state.drag_mode = DragMode::None;
             }
 
@@ -184,16 +168,7 @@ where
                     return;
                 }
 
-                let should_drag_out = self.on_drag_out.is_some()
-                    && (state.modifiers.alt()
-                        || state.modifiers.control()
-                        || image_fits_in_bounds(self.image, self.camera, bounds));
-
-                state.drag_mode = if should_drag_out {
-                    DragMode::PendingDragOut(cursor_position)
-                } else {
-                    DragMode::Panning(cursor_position)
-                };
+                state.drag_mode = DragMode::Panning(cursor_position);
             }
 
             Event::Mouse(mouse::Event::ButtonReleased(mouse::Button::Left))
@@ -201,19 +176,8 @@ where
                 state.drag_mode = DragMode::None;
             }
 
-            Event::Mouse(mouse::Event::CursorMoved { position }) => match state.drag_mode {
-                DragMode::None => {}
-                DragMode::PendingDragOut(origin) => {
-                    let dx = position.x - origin.x;
-                    let dy = position.y - origin.y;
-                    if dx * dx + dy * dy >= DRAG_OUT_THRESHOLD_SQ {
-                        state.drag_mode = DragMode::None;
-                        if let Some(ref on_drag_out) = self.on_drag_out {
-                            shell.publish(on_drag_out());
-                        }
-                    }
-                }
-                DragMode::Panning(start) => {
+            Event::Mouse(mouse::Event::CursorMoved { position }) => {
+                if let DragMode::Panning(start) = state.drag_mode {
                     let dx = position.x - start.x;
                     let dy = position.y - start.y;
                     state.drag_mode = DragMode::Panning(*position);
@@ -221,7 +185,7 @@ where
                         shell.publish(on_pan(dx, dy));
                     }
                 }
-            },
+            }
 
             _ => {}
         }
@@ -260,28 +224,6 @@ where
             mouse::Interaction::Idle
         }
     }
-}
-
-fn image_fits_in_bounds(image: &ImageState, camera: &Camera, bounds: Rectangle) -> bool {
-    let (disp_w, disp_h) = (image.display_width, image.display_height);
-    if disp_w == 0 || disp_h == 0 {
-        return true;
-    }
-
-    let is_fit_mode = (camera.zoom - 1.0).abs() < f32::EPSILON
-        && camera.offset_x == 0.0
-        && camera.offset_y == 0.0;
-    if is_fit_mode {
-        return true;
-    }
-
-    let (visual_w, visual_h) = if camera.rotation.is_perpendicular() {
-        (disp_h as f32, disp_w as f32)
-    } else {
-        (disp_w as f32, disp_h as f32)
-    };
-
-    visual_w * camera.zoom <= bounds.width + 1.0 && visual_h * camera.zoom <= bounds.height + 1.0
 }
 
 impl<'a, Message, Theme, Renderer> From<ImageCanvas<'a, Message>>

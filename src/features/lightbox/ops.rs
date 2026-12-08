@@ -4,44 +4,13 @@ pub trait LightboxHost {
     fn current_content(&self) -> Option<&crate::core::PreviewData>;
 }
 
-use std::sync::Arc;
-use std::sync::atomic::AtomicU64;
-
 use iced::Task;
 
 use super::types::{LightboxItem, LightboxState};
 use crate::app::Message;
 
 pub fn create_lightbox_image_state(bytes: &[u8]) -> crate::features::image::ImageState {
-    let (display_handle, width, height) =
-        if let Some((h, w, h_dim)) = crate::features::image::decode_to_rgba_handle(bytes) {
-            (Some(h), w, h_dim)
-        } else {
-            (
-                Some(iced::widget::image::Handle::from_bytes(bytes.to_vec())),
-                0,
-                0,
-            )
-        };
-
-    crate::features::image::ImageState {
-        handle: display_handle.clone(),
-        preview_handle: None,
-        image_bytes: bytes.to_vec(),
-        exif_content: String::new(),
-        exif_parsed_lines: Vec::new(),
-        format_info: String::new(),
-        load_state: crate::features::image::ImageLoadState::Ready,
-        load_id: Arc::new(AtomicU64::new(0)),
-        display_handle,
-        display_width: width,
-        display_height: height,
-        camera: crate::features::image::Camera::new(),
-        show_info: false,
-        animated_gif: None,
-        animation_start_time: None,
-        prev_frame_handle: None,
-    }
+    crate::features::image::populate::build_lightbox_image_state(bytes)
 }
 
 pub fn resolve_item_bytes(host: &impl LightboxHost, item: &LightboxItem) -> Option<Vec<u8>> {

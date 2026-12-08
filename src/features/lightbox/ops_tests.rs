@@ -50,6 +50,9 @@ fn test_lightbox_open_close_and_cyclic_navigation() {
     let lb = app.state.lightbox.as_ref().unwrap();
     assert_eq!(lb.current_index, 0);
     assert_eq!(lb.items[0].id, "img1.png");
+    assert!(lb.image_state.exif_content.contains("Format: PNG"));
+    assert!(lb.image_state.exif_content.contains("Dimensions: 1 × 1"));
+    assert!(!lb.image_state.exif_parsed_lines.is_empty());
 
     // 2. Next -> index 1
     let _ = handle_next_lightbox(&mut app);

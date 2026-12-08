@@ -8,7 +8,10 @@ use crate::ui::components::button::breeze_close;
 use crate::ui::theme::tokens::{border, radius, spacing, typography};
 use crate::ui::theme::{AppTheme, default_tooltip};
 
-pub fn render_lightbox<'a>(state: &'a EpubState) -> Element<'a, Message> {
+pub fn render_lightbox<'a>(
+    state: &'a EpubState,
+    font_family: Option<&str>,
+) -> Element<'a, Message> {
     let Some(lightbox) = &state.lightbox else {
         return container(text("")).width(0).height(0).into();
     };
@@ -68,7 +71,8 @@ pub fn render_lightbox<'a>(state: &'a EpubState) -> Element<'a, Message> {
     });
 
     // Image view canvas
-    let image_canvas = crate::features::image::view::render_lightbox_image(&lightbox.image_state);
+    let image_canvas =
+        crate::features::image::view::render_lightbox_image(&lightbox.image_state, font_family);
 
     // Prev / Next buttons
     let has_multiple = lightbox.all_image_paths.len() > 1;

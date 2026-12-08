@@ -888,3 +888,92 @@ fn ctrl_and_shift_scroll_resizes_notebook_font_and_page_width() {
     assert_eq!(app.state.font_size, initial_font_size);
     assert_eq!(app.state.config.ui.max_text_width, Some(initial_width));
 }
+
+#[test]
+fn test_lightbox_info_toggle_and_escape_dismissal() {
+    let sample_png = vec![
+        0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0x00, 0x00, 0x00, 0x0D, 0x49, 0x48, 0x44,
+        0x52, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x08, 0x06, 0x00, 0x00, 0x00, 0x1F,
+        0x15, 0xC4, 0x89, 0x00, 0x00, 0x00, 0x0A, 0x49, 0x44, 0x41, 0x54, 0x78, 0x9C, 0x63, 0x00,
+        0x01, 0x00, 0x00, 0x05, 0x00, 0x01, 0x0D, 0x0A, 0x2D, 0xB4, 0x00, 0x00, 0x00, 0x00, 0x49,
+        0x45, 0x4E, 0x44, 0xAE, 0x42, 0x60, 0x82,
+    ];
+
+    let mut app = test_app(None);
+    app.state.lightbox = Some(crate::features::lightbox::types::LightboxState {
+        items: vec![crate::features::lightbox::types::LightboxItem {
+            id: "test.png".to_string(),
+            title: Some("Test".to_string()),
+            subtitle: "test.png".to_string(),
+            link_url: None,
+            in_memory_bytes: Some(sample_png.clone()),
+        }],
+        current_index: 0,
+        image_state: crate::features::image::populate::build_lightbox_image_state(&sample_png),
+    });
+
+    // Pressing 'i' opens the info card in lightbox
+    let _ = app.handle_key_pressed(
+        iced::keyboard::Key::Character("i".into()),
+        iced::keyboard::Modifiers::empty(),
+    );
+    assert!(app.state.lightbox.as_ref().unwrap().image_state.show_info);
+
+    // Pressing Escape dismisses the info card first without closing the lightbox
+    let _ = app.handle_key_pressed(
+        iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape),
+        iced::keyboard::Modifiers::empty(),
+    );
+    assert!(app.state.lightbox.is_some());
+    assert!(!app.state.lightbox.as_ref().unwrap().image_state.show_info);
+
+    // Pressing Escape again closes the lightbox
+    let _ = app.handle_key_pressed(
+        iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape),
+        iced::keyboard::Modifiers::empty(),
+    );
+    assert!(app.state.lightbox.is_none());
+
+    // Same behavior for EPUB lightbox
+    app.state.epub.lightbox = Some(crate::features::epub::types::EpubLightboxState {
+        active_path: "img/test.png".to_string(),
+        all_image_paths: vec!["img/test.png".to_string()],
+        current_index: 0,
+        image_state: crate::features::image::populate::build_lightbox_image_state(&sample_png),
+    });
+
+    let _ = app.handle_key_pressed(
+        iced::keyboard::Key::Character("i".into()),
+        iced::keyboard::Modifiers::empty(),
+    );
+    assert!(
+        app.state
+            .epub
+            .lightbox
+            .as_ref()
+            .unwrap()
+            .image_state
+            .show_info
+    );
+
+    let _ = app.handle_key_pressed(
+        iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape),
+        iced::keyboard::Modifiers::empty(),
+    );
+    assert!(app.state.epub.lightbox.is_some());
+    assert!(
+        !app.state
+            .epub
+            .lightbox
+            .as_ref()
+            .unwrap()
+            .image_state
+            .show_info
+    );
+
+    let _ = app.handle_key_pressed(
+        iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape),
+        iced::keyboard::Modifiers::empty(),
+    );
+    assert!(app.state.epub.lightbox.is_none());
+}

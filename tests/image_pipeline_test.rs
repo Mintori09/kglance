@@ -488,7 +488,7 @@ fn test_viewer_controller_zoom_preserves_cursor_focus() {
     let viewport = Size::new(800.0, 600.0);
 
     // Zooming in by 1.5x at viewport center (400, 300)
-    ViewerController::zoom(&mut camera, 1.5, cursor, viewport);
+    ViewerController::zoom(&mut camera, 1.5, cursor, viewport, viewport);
 
     assert_eq!(camera.zoom, 1.5);
     // When zooming at viewport center, offset remains at (0, 0)

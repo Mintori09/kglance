@@ -275,11 +275,16 @@ pub fn view_window_with_options<'a>(
 
     let mut stack = Stack::new().push(base);
 
+    let font_family = state.config.ui.font_family.as_deref();
     if let Some(lightbox) = &state.lightbox {
-        stack = stack.push(crate::features::lightbox::view::render_lightbox(lightbox));
+        stack = stack.push(crate::features::lightbox::view::render_lightbox(
+            lightbox,
+            font_family,
+        ));
     } else if state.epub.lightbox.is_some() {
         stack = stack.push(crate::features::epub::view::lightbox::render_lightbox(
             &state.epub,
+            font_family,
         ));
     }
 

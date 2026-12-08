@@ -263,6 +263,14 @@ impl super::KglanceApp {
         if self.state.lightbox.is_some() {
             match &key {
                 iced::keyboard::Key::Named(Named::Escape) => {
+                    if self
+                        .state
+                        .lightbox
+                        .as_ref()
+                        .is_some_and(|lb| lb.image_state.show_info)
+                    {
+                        return self.update(crate::app::messages::ImageMsg::CloseInfo.into());
+                    }
                     return self.update(crate::app::messages::LightboxMsg::Close.into());
                 }
                 iced::keyboard::Key::Named(Named::ArrowRight) => {
@@ -283,6 +291,9 @@ impl super::KglanceApp {
                 iced::keyboard::Key::Character(c) if c == "=" || c.eq_ignore_ascii_case("f") => {
                     return self.update(crate::app::messages::ImageMsg::FitToWindow.into());
                 }
+                iced::keyboard::Key::Character(c) if c.eq_ignore_ascii_case("i") => {
+                    return self.update(crate::app::messages::ImageMsg::ToggleInfo.into());
+                }
                 _ => {}
             }
         }
@@ -290,6 +301,15 @@ impl super::KglanceApp {
         if self.state.epub.lightbox.is_some() {
             match &key {
                 iced::keyboard::Key::Named(Named::Escape) => {
+                    if self
+                        .state
+                        .epub
+                        .lightbox
+                        .as_ref()
+                        .is_some_and(|lb| lb.image_state.show_info)
+                    {
+                        return self.update(crate::app::messages::ImageMsg::CloseInfo.into());
+                    }
                     return self.update(crate::app::messages::EpubMsg::CloseImageLightbox.into());
                 }
                 iced::keyboard::Key::Named(Named::ArrowRight) => {
@@ -309,6 +329,9 @@ impl super::KglanceApp {
                 }
                 iced::keyboard::Key::Character(c) if c == "=" || c.eq_ignore_ascii_case("f") => {
                     return self.update(crate::app::messages::ImageMsg::FitToWindow.into());
+                }
+                iced::keyboard::Key::Character(c) if c.eq_ignore_ascii_case("i") => {
+                    return self.update(crate::app::messages::ImageMsg::ToggleInfo.into());
                 }
                 _ => {}
             }

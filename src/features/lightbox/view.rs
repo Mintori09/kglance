@@ -8,7 +8,10 @@ use crate::ui::components::button::breeze_close;
 use crate::ui::theme::tokens::{border, radius, spacing, typography};
 use crate::ui::theme::{AppTheme, default_tooltip};
 
-pub fn render_lightbox<'a>(lightbox: &'a LightboxState) -> Element<'a, Message> {
+pub fn render_lightbox<'a>(
+    lightbox: &'a LightboxState,
+    font_family: Option<&str>,
+) -> Element<'a, Message> {
     if lightbox.items.is_empty() {
         return container(text("")).width(0).height(0).into();
     }
@@ -124,7 +127,8 @@ pub fn render_lightbox<'a>(lightbox: &'a LightboxState) -> Element<'a, Message> 
     });
 
     // Image view canvas
-    let image_canvas = crate::features::image::view::render_lightbox_image(&lightbox.image_state);
+    let image_canvas =
+        crate::features::image::view::render_lightbox_image(&lightbox.image_state, font_family);
 
     // Prev / Next buttons
     let has_multiple = lightbox.items.len() > 1;

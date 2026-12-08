@@ -528,7 +528,13 @@ pub fn handle_zoom(host: &mut impl ImageHost, factor: f32, cursor: iced::Point) 
 
     ViewerController::prepare_camera_for_zoom(camera, display_w, display_h, viewport);
 
-    ViewerController::zoom(camera, factor, cursor, viewport);
+    ViewerController::zoom(
+        camera,
+        factor,
+        cursor,
+        viewport,
+        iced::Size::new(display_w as f32, display_h as f32),
+    );
     Task::none()
 }
 
@@ -593,6 +599,18 @@ pub fn handle_double_click(host: &mut impl ImageHost) -> Task<Message> {
 }
 
 pub fn handle_toggle_info(host: &mut impl ImageHost) -> Task<Message> {
+    if let Some(lb) = &mut host.state_mut().lightbox {
+        if !lb.image_state.exif_content.is_empty() {
+            lb.image_state.show_info = !lb.image_state.show_info;
+        }
+        return Task::none();
+    }
+    if let Some(lb) = &mut host.state_mut().epub.lightbox {
+        if !lb.image_state.exif_content.is_empty() {
+            lb.image_state.show_info = !lb.image_state.show_info;
+        }
+        return Task::none();
+    }
     if !host.state_mut().image.exif_content.is_empty() {
         host.state_mut().image.show_info = !host.state_mut().image.show_info;
         host.sync_global_menu_context();
@@ -601,6 +619,14 @@ pub fn handle_toggle_info(host: &mut impl ImageHost) -> Task<Message> {
 }
 
 pub fn handle_close_info(host: &mut impl ImageHost) -> Task<Message> {
+    if let Some(lb) = &mut host.state_mut().lightbox {
+        lb.image_state.show_info = false;
+        return Task::none();
+    }
+    if let Some(lb) = &mut host.state_mut().epub.lightbox {
+        lb.image_state.show_info = false;
+        return Task::none();
+    }
     host.state_mut().image.show_info = false;
     host.sync_global_menu_context();
     Task::none()
@@ -665,37 +691,31 @@ pub fn handle_image_reset(host: &mut impl ImageHost) -> Option<Task<Message>> {
 pub fn handle_image_zoom_step(host: &mut impl ImageHost, direction: f32) -> Option<Task<Message>> {
     use crate::features::image::ViewerController;
 
-    const ZOOM_STEP: f32 = 0.2;
-    const ZOOM_MIN: f32 = 0.1;
-    const ZOOM_MAX: f32 = 10.0;
-
     let win = host.state_mut().current_window_size;
 
     if let Some(lb) = &mut host.state_mut().lightbox {
         let canvas_height = (win.height - 40.0).max(1.0);
         let viewport = iced::Size::new(win.width, canvas_height);
-        ViewerController::prepare_camera_for_zoom(
+        ViewerController::zoom_step(
             &mut lb.image_state.camera,
+            direction,
             lb.image_state.display_width,
             lb.image_state.display_height,
             viewport,
         );
-        lb.image_state.camera.zoom =
-            (lb.image_state.camera.zoom + direction * ZOOM_STEP).clamp(ZOOM_MIN, ZOOM_MAX);
         return Some(Task::none());
     }
 
     if let Some(lb) = &mut host.state_mut().epub.lightbox {
         let canvas_height = (win.height - 40.0).max(1.0);
         let viewport = iced::Size::new(win.width, canvas_height);
-        ViewerController::prepare_camera_for_zoom(
+        ViewerController::zoom_step(
             &mut lb.image_state.camera,
+            direction,
             lb.image_state.display_width,
             lb.image_state.display_height,
             viewport,
         );
-        lb.image_state.camera.zoom =
-            (lb.image_state.camera.zoom + direction * ZOOM_STEP).clamp(ZOOM_MIN, ZOOM_MAX);
         return Some(Task::none());
     }
 
@@ -704,15 +724,13 @@ pub fn handle_image_zoom_step(host: &mut impl ImageHost, direction: f32) -> Opti
     let state = host.state_mut();
     let display_w = state.image.display_width;
     let display_h = state.image.display_height;
-    ViewerController::prepare_camera_for_zoom(
+    ViewerController::zoom_step(
         &mut state.image.camera,
+        direction,
         display_w,
         display_h,
         viewport,
     );
-
-    host.state_mut().image.camera.zoom =
-        (host.state_mut().image.camera.zoom + direction * ZOOM_STEP).clamp(ZOOM_MIN, ZOOM_MAX);
     Some(Task::none())
 }
 

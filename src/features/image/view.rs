@@ -22,7 +22,14 @@ pub fn view_image<'a>(state: &'a ImageState, font_family: Option<&str>) -> Eleme
     }
 
     let canvas = render_image(state);
+    overlay_info_card(canvas, state, font_family)
+}
 
+fn overlay_info_card<'a>(
+    canvas: Element<'a, Message>,
+    state: &'a ImageState,
+    font_family: Option<&str>,
+) -> Element<'a, Message> {
     if state.show_info && !state.exif_content.is_empty() {
         let card = render_info_card(state, font_family);
         iced::widget::Stack::new()
@@ -148,36 +155,25 @@ pub fn calculate_window_size(
     Size::new(calculated_w, calculated_h)
 }
 
-#[derive(Clone, Copy)]
-enum DragOutSupport {
-    Enabled,
-    Disabled,
-}
-
 pub fn render_image<'a>(state: &'a ImageState) -> Element<'a, Message> {
-    render_image_canvas(state, DragOutSupport::Enabled)
+    render_image_canvas(state)
 }
 
-pub fn render_lightbox_image<'a>(state: &'a ImageState) -> Element<'a, Message> {
-    render_image_canvas(state, DragOutSupport::Disabled)
-}
-
-fn render_image_canvas<'a>(
+pub fn render_lightbox_image<'a>(
     state: &'a ImageState,
-    drag_out: DragOutSupport,
+    font_family: Option<&str>,
 ) -> Element<'a, Message> {
-    let mut canvas = ImageCanvas::new(state, &state.camera)
+    overlay_info_card(render_image_canvas(state), state, font_family)
+}
+
+fn render_image_canvas<'a>(state: &'a ImageState) -> Element<'a, Message> {
+    ImageCanvas::new(state, &state.camera)
         .width(Length::Fill)
         .height(Length::Fill)
         .on_zoom(|factor, cursor| crate::app::messages::ImageMsg::Zoom { factor, cursor }.into())
         .on_drag(|dx, dy| crate::app::messages::ImageMsg::PanDelta(dx, dy).into())
-        .on_double_click(|| crate::app::messages::ImageMsg::FitToWindow.into());
-
-    if matches!(drag_out, DragOutSupport::Enabled) {
-        canvas = canvas.on_drag_out(|| crate::app::messages::ImageMsg::StartDragOut.into());
-    }
-
-    canvas.into()
+        .on_double_click(|| crate::app::messages::ImageMsg::FitToWindow.into())
+        .into()
 }
 
 pub fn render_placeholder<'a>() -> Element<'a, Message> {

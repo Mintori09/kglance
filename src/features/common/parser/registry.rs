@@ -281,62 +281,16 @@ impl crate::core::preview::FilePreviewer for ParserRegistry {
                     ImageFormat::Bmp => "BMP",
                 };
                 let format_info = format!("Image ({format_str} - {width}x{height})");
-                let mut lines = Vec::new();
-                lines.push(format!("Format: {format_str}"));
-                lines.push(format!("Dimensions: {width} × {height}"));
-
-                if let Some(exif_data) = exif {
-                    if let Some(ref title) = exif_data.title {
-                        lines.push(format!("Title: {title}"));
-                    }
-                    if let Some(ref author) = exif_data.author {
-                        lines.push(format!("Author: {author}"));
-                    }
-                    if let Some(ref software) = exif_data.software {
-                        lines.push(format!("Software: {software}"));
-                    }
-                    if let Some(ref date) = exif_data.creation_date {
-                        lines.push(format!("Created: {date}"));
-                    }
-                    if let Some(ref make) = exif_data.camera_make {
-                        lines.push(format!("Camera Make: {make}"));
-                    }
-                    if let Some(ref model) = exif_data.camera_model {
-                        lines.push(format!("Camera Model: {model}"));
-                    }
-                    if let Some(ref date) = exif_data.date_taken {
-                        lines.push(format!("Date Taken: {date}"));
-                    }
-                    if let Some(ref lat) = exif_data.gps_lat {
-                        lines.push(format!("GPS Lat: {lat}"));
-                    }
-                    if let Some(ref lon) = exif_data.gps_lon {
-                        lines.push(format!("GPS Lon: {lon}"));
-                    }
-                    if let Some(ref exp) = exif_data.exposure {
-                        lines.push(format!("Exposure: {exp}"));
-                    }
-                    if let Some(ref fnumb) = exif_data.f_number {
-                        lines.push(format!("F-Number: {fnumb}"));
-                    }
-                    if let Some(ref iso) = exif_data.iso {
-                        lines.push(format!("ISO: {iso}"));
-                    }
-                    if let Some(ref fl) = exif_data.focal_length {
-                        lines.push(format!("Focal Length: {fl}"));
-                    }
-                }
-
-                // Always include format and dimensions; additional EXIF fields
-                // are appended only when present.  Only expose exif_content
-                // (and thus the info button) when there is more than just the
-                // basic format/dimension line, so images without EXIF metadata
-                // do not show an empty info card.
-                let exif_content = if lines.len() > 2 {
-                    Some(lines.join("\n"))
-                } else {
-                    None
-                };
+                // Always expose basic image info (format, dimensions, file size)
+                // plus any EXIF fields when present so the info card and `i`
+                // shortcut work consistently for all images.
+                let exif_content = Some(crate::features::image::parser::format_image_info(
+                    Some(format_str),
+                    width,
+                    height,
+                    data.len(),
+                    exif.as_deref(),
+                ));
                 crate::core::preview::PreviewData::Image {
                     data,
                     width,
