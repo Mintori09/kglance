@@ -5,14 +5,14 @@ sudo -v
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
 
-TARGET_RELEASE="$PROJECT_ROOT/target/release-fast/kglance"
-TARGET_DAEMON="$PROJECT_ROOT/target/release-fast/kglance-daemon"
+TARGET_RELEASE="$PROJECT_ROOT/target/release/kglance"
+TARGET_DAEMON="$PROJECT_ROOT/target/release/kglance-daemon"
 INSTALL_DEST="/usr/bin/kglance"
 INSTALL_DAEMON_DEST="/usr/bin/kglance-daemon"
 
-echo "==> Building kglance (release-fast mode)..."
+echo "==> Building kglance (release mode)..."
 cd "$PROJECT_ROOT"
-just release-fast
+just release
 
 if [ ! -f "$TARGET_RELEASE" ] || [ ! -f "$TARGET_DAEMON" ]; then
     echo "Error: Release binaries not found at $TARGET_RELEASE / $TARGET_DAEMON" >&2
