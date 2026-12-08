@@ -165,15 +165,31 @@ pub(crate) fn build_epub_content<'a>(
                     chapter_blocks.get(i + 1),
                     ctx.font_size,
                 );
-                container(inner)
+                let block_widget = container(inner)
                     .padding(Padding {
                         top: 0.0,
                         right: 0.0,
                         bottom: margin_bottom,
                         left: 0.0,
                     })
-                    .width(Length::Fill)
-                    .into()
+                    .width(Length::Fill);
+                Measured::new(
+                    block_widget,
+                    i,
+                    state
+                        .markdown_state
+                        .block_layouts
+                        .get(i)
+                        .map_or(0.0, BlockLayout::effective_height),
+                    |block_index, height| {
+                        crate::app::messages::MarkdownMsg::BlockMeasured {
+                            block_index,
+                            height,
+                        }
+                        .into()
+                    },
+                )
+                .into()
             })
             .collect()
     };

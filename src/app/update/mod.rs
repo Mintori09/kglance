@@ -45,8 +45,7 @@ fn handle_start_drag_out(app: &KglanceApp) -> Task<Message> {
 
 pub fn update(app: &mut KglanceApp, message: Message) -> Task<Message> {
     let task = update_message(app, message);
-    let measure_task =
-        crate::features::markdown::measure::flush_pending_block_measurements(&mut app.state);
+    let measure_task = crate::features::markdown::measure::flush_pending_block_measurements(app);
     sync_virtual_windows(app);
     if app.first_frame_rendered {
         app.sync_global_menu();
@@ -924,11 +923,9 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
             crate::app::messages::MarkdownMsg::BlockMeasured {
                 block_index,
                 height,
-            } => crate::features::markdown::measure::handle_block_measured(
-                &mut app.state,
-                block_index,
-                height,
-            ),
+            } => {
+                crate::features::markdown::measure::handle_block_measured(app, block_index, height)
+            }
             crate::app::messages::MarkdownMsg::TableScrolled { block_index, x } => {
                 crate::features::markdown::update::handle_table_scrolled(app, block_index, x)
             }

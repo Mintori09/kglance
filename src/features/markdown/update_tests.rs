@@ -494,6 +494,162 @@ fn test_shift_wheel_scroll_horizontal_table() {
 }
 
 #[test]
+fn test_shift_wheel_scroll_horizontal_table_wide_window_markdown_and_epub() {
+    use crate::app::test_util::{markdown_content, test_app};
+    use crate::core::PreviewData;
+    use crate::core::config::EpubReadingMode;
+    use crate::core::types::EpubChapterInfo;
+
+    // Wide table (~1100px) that overflows default max_text_width (820px)
+    // but fits inside a wide window (1400px).
+    let md = "| Column One Long Header | Column Two Long Header | Column Three Long Header | Column Four Long Header | Column Five Long Header | Column Six Long Header | Column Seven Long Header |\n| --- | --- | --- | --- | --- | --- | --- |\n| Value 11111111111111 | Value 22222222222222 | Value 33333333333333 | Value 44444444444444 | Value 55555555555555 | Value 66666666666666 | Value 77777777777777 |\n";
+    let mut app = test_app(Some(markdown_content(md)));
+    app.state.window_width = 1400.0;
+    app.state.current_window_size = iced::Size::new(1400.0, 800.0);
+    app.state.markdown.viewport_height = 700.0;
+    app.state.markdown.total_content_height = 200.0;
+    app.state.markdown.block_y_offsets = vec![0.0];
+    app.state.last_cursor_position = Some(iced::Point::new(500.0, 50.0));
+    app.state.config.ui.max_text_width = Some(820.0);
+    app.ctrl_held = false;
+    app.shift_held = true;
+
+    let delta = iced::mouse::ScrollDelta::Lines { x: 0.0, y: -1.0 };
+    let _ = handle_smooth_wheel_scrolled(&mut app, delta);
+
+    let md_offset_x = app
+        .state
+        .markdown
+        .table_scroll_offsets
+        .get(&0)
+        .copied()
+        .unwrap_or(0.0);
+    assert!(
+        md_offset_x > 0.0,
+        "expected positive markdown horizontal table offset on wide window, got {md_offset_x}"
+    );
+
+    // Same check for EPUB
+    let blocks = match &app.current_content {
+        Some(PreviewData::Markdown { blocks, .. }) => blocks.clone(),
+        _ => panic!("expected markdown content"),
+    };
+    let chapters = vec![EpubChapterInfo {
+        title: "Ch1".into(),
+        level: 1,
+        anchor: None,
+        file_href: "ch1.xhtml".into(),
+        blocks: blocks.clone(),
+    }];
+    let mut epub_app = test_app(None);
+    epub_app.state.epub.chapters = chapters.clone();
+    epub_app.state.epub.active_chapter = 0;
+    epub_app.current_content = Some(PreviewData::Epub {
+        title: "Test".into(),
+        author: "Author".into(),
+        chapters,
+        active_chapter: 0,
+        images: std::collections::HashMap::new(),
+    });
+    epub_app.state.config.ui.epub_reading_mode = EpubReadingMode::SingleChapter;
+    epub_app.state.config.ui.max_text_width = Some(820.0);
+    epub_app.state.window_width = 1400.0;
+    epub_app.state.current_window_size = iced::Size::new(1400.0, 800.0);
+    let content_w = epub_app.state.epub_content_width();
+    crate::features::markdown::recompute_markdown_layout(
+        &mut epub_app.state.epub.markdown_state,
+        &blocks,
+        epub_app.state.font_size,
+        content_w,
+        epub_app.state.config.ui.markdown_line_break_mode,
+    );
+    epub_app.state.epub.markdown_state.viewport_height = 700.0;
+    epub_app.state.epub.markdown_state.total_content_height = 200.0;
+    epub_app.state.last_cursor_position = Some(iced::Point::new(500.0, 50.0));
+    epub_app.ctrl_held = false;
+    epub_app.shift_held = true;
+
+    let _ = handle_smooth_wheel_scrolled(&mut epub_app, delta);
+    let epub_offset_x = epub_app
+        .state
+        .epub
+        .markdown_state
+        .table_scroll_offsets
+        .get(&0)
+        .copied()
+        .unwrap_or(0.0);
+    assert!(
+        epub_offset_x > 0.0,
+        "expected positive epub horizontal table offset on wide window, got {epub_offset_x}"
+    );
+}
+
+#[test]
+fn test_epub_block_measured_routes_to_epub_markdown_state() {
+    use crate::app::test_util::{markdown_content, test_app};
+    use crate::core::PreviewData;
+    use crate::core::config::EpubReadingMode;
+    use crate::core::types::EpubChapterInfo;
+    use crate::features::markdown::measure::{
+        flush_pending_block_measurements, handle_block_measured,
+    };
+
+    let blocks = match markdown_content("First paragraph\n\nSecond paragraph") {
+        PreviewData::Markdown { blocks, .. } => blocks,
+        _ => panic!("expected markdown content"),
+    };
+    let chapters = vec![EpubChapterInfo {
+        title: "Ch1".into(),
+        level: 1,
+        anchor: None,
+        file_href: "ch1.xhtml".into(),
+        blocks: blocks.clone(),
+    }];
+    let mut app = test_app(None);
+    app.state.epub.chapters = chapters.clone();
+    app.state.epub.active_chapter = 0;
+    app.current_content = Some(PreviewData::Epub {
+        title: "Test".into(),
+        author: "Author".into(),
+        chapters,
+        active_chapter: 0,
+        images: std::collections::HashMap::new(),
+    });
+    app.state.config.ui.epub_reading_mode = EpubReadingMode::SingleChapter;
+    crate::features::markdown::recompute_markdown_layout(
+        &mut app.state.epub.markdown_state,
+        &blocks,
+        app.state.font_size,
+        800.0,
+        app.state.config.ui.markdown_line_break_mode,
+    );
+
+    let _ = handle_block_measured(&mut app, 0, 240.0);
+    assert!(
+        app.state.markdown.pending_measurements.is_empty(),
+        "markdown.pending_measurements must stay empty when EPUB is active"
+    );
+    assert_eq!(
+        app.state.epub.markdown_state.pending_measurements,
+        vec![(0, 240.0)]
+    );
+
+    let _ = flush_pending_block_measurements(&mut app);
+    assert!(
+        app.state
+            .epub
+            .markdown_state
+            .pending_measurements
+            .is_empty()
+    );
+    assert_eq!(
+        app.state.epub.markdown_state.block_layouts[0].measured_height,
+        Some(240.0)
+    );
+    assert!(app.state.markdown.block_layouts.is_empty());
+}
+
+#[test]
 fn test_shift_zero_resets_page_width() {
     use crate::app::test_util::{markdown_content, test_app};
 

@@ -738,6 +738,93 @@ fn find_table_under_cursor<'a>(
     None
 }
 
+fn scroll_table_under_cursor(
+    app: &mut impl MarkdownHost,
+    step_x: f32,
+    font_size: f32,
+    win_w: f32,
+) -> Task<Message> {
+    if step_x.abs() <= f32::EPSILON {
+        return Task::none();
+    }
+    let Some(cursor) = app.state().last_cursor_position else {
+        return Task::none();
+    };
+
+    let effective_win_w = if app.state().window_width > 0.0 {
+        app.state().window_width
+    } else {
+        win_w
+    };
+    let content_w = match &app.current_content() {
+        Some(PreviewData::Markdown { .. }) => crate::features::markdown::effective_content_width(
+            app.state().markdown_max_text_width(),
+            effective_win_w,
+            app.state().markdown.toc_visible,
+            app.state().markdown.sidebar_width,
+        ),
+        Some(PreviewData::Epub { .. }) => crate::features::markdown::effective_content_width(
+            app.state().config.ui.max_text_width,
+            effective_win_w,
+            app.state().epub.sidebar_visible,
+            app.state().epub.sidebar_width,
+        ),
+        _ => (win_w - 60.0).max(100.0),
+    };
+
+    let maybe_table_info = match &app.current_content() {
+        Some(PreviewData::Markdown { blocks, .. }) => {
+            let state = &app.state().markdown;
+            find_table_under_cursor(blocks, state, cursor).map(|(idx, tbl)| {
+                (
+                    idx,
+                    crate::features::markdown::view::components::estimate_table_total_width(
+                        tbl, font_size, content_w,
+                    ),
+                )
+            })
+        }
+        Some(PreviewData::Epub { .. }) => {
+            let blocks = app
+                .state()
+                .epub
+                .active_blocks(app.state().config.ui.epub_reading_mode);
+            let state = &app.state().epub.markdown_state;
+            find_table_under_cursor(blocks, state, cursor).map(|(idx, tbl)| {
+                (
+                    idx,
+                    crate::features::markdown::view::components::estimate_table_total_width(
+                        tbl, font_size, content_w,
+                    ),
+                )
+            })
+        }
+        _ => None,
+    };
+
+    let Some((table_idx, total_table_w)) = maybe_table_info else {
+        return Task::none();
+    };
+    let max_scroll_x = (total_table_w - content_w).max(0.0);
+    let state = active_markdown_state_mut(app);
+    let curr_x = state
+        .table_scroll_offsets
+        .get(&table_idx)
+        .copied()
+        .unwrap_or(0.0);
+    let next_x = (curr_x + step_x).clamp(0.0, max_scroll_x);
+
+    if (next_x - curr_x).abs() > f32::EPSILON {
+        state.table_scroll_offsets.insert(table_idx, next_x);
+        iced::widget::operation::scroll_to(
+            crate::features::markdown::view::components::table_scroll_id(table_idx),
+            iced::widget::operation::AbsoluteOffset { x: next_x, y: 0.0 },
+        )
+    } else {
+        Task::none()
+    }
+}
+
 pub fn handle_smooth_wheel_scrolled(
     app: &mut impl MarkdownHost,
     delta: iced::mouse::ScrollDelta,
@@ -775,53 +862,8 @@ pub fn handle_smooth_wheel_scrolled(
             } else {
                 (x, y)
             };
-            let mut table_task = Task::none();
-            if x.abs() > f32::EPSILON
-                && let Some(cursor) = app.state().last_cursor_position
-            {
-                let maybe_table_info = match &app.current_content() {
-                    Some(PreviewData::Markdown { blocks, .. }) => {
-                        let state = &app.state().markdown;
-                        find_table_under_cursor(blocks, state, cursor)
-                            .map(|(idx, tbl)| (idx, tbl.clone()))
-                    }
-                    Some(PreviewData::Epub { .. }) => {
-                        let blocks = app
-                            .state()
-                            .epub
-                            .active_blocks(app.state().config.ui.epub_reading_mode);
-                        let state = &app.state().epub.markdown_state;
-                        find_table_under_cursor(blocks, state, cursor)
-                            .map(|(idx, tbl)| (idx, tbl.clone()))
-                    }
-                    _ => None,
-                };
-
-                if let Some((table_idx, table)) = maybe_table_info {
-                    let content_w = (win_w - 60.0).max(100.0);
-                    let total_table_w =
-                        crate::features::markdown::view::components::estimate_table_total_width(
-                            &table, font_size, content_w,
-                        );
-                    let max_scroll_x = (total_table_w - content_w).max(0.0);
-                    let state = active_markdown_state_mut(app);
-                    let curr_x = state
-                        .table_scroll_offsets
-                        .get(&table_idx)
-                        .copied()
-                        .unwrap_or(0.0);
-                    let step_x = -x * (font_size * 4.0);
-                    let next_x = (curr_x + step_x).clamp(0.0, max_scroll_x);
-
-                    if (next_x - curr_x).abs() > f32::EPSILON {
-                        state.table_scroll_offsets.insert(table_idx, next_x);
-                        table_task = iced::widget::operation::scroll_to(
-                            crate::features::markdown::view::components::table_scroll_id(table_idx),
-                            iced::widget::operation::AbsoluteOffset { x: next_x, y: 0.0 },
-                        );
-                    }
-                }
-            }
+            let table_task =
+                scroll_table_under_cursor(app, -x * (font_size * 4.0), font_size, win_w);
 
             let state = active_markdown_state_mut(app);
             if y.abs() > f32::EPSILON {
@@ -855,64 +897,9 @@ pub fn handle_smooth_wheel_scrolled(
             } else {
                 (x, y)
             };
-            let mut table_task = Task::none();
             let scaled_delta_x = -x * crate::core::scroll::TOUCHPAD_SCROLL_MULTIPLIER;
             let scaled_delta_y = -y * crate::core::scroll::TOUCHPAD_SCROLL_MULTIPLIER;
-
-            if scaled_delta_x.abs() > f32::EPSILON
-                && let Some(cursor) = app.state().last_cursor_position
-            {
-                let content_w = (win_w - 60.0).max(100.0);
-                let maybe_table_info = match &app.current_content() {
-                    Some(PreviewData::Markdown { blocks, .. }) => {
-                        let state = &app.state().markdown;
-                        find_table_under_cursor(blocks, state, cursor).map(|(idx, tbl)| {
-                            let w = crate::features::markdown::view::components::estimate_table_total_width(
-                                tbl, font_size, content_w,
-                            );
-                            (idx, w)
-                        })
-                    }
-                    Some(PreviewData::Epub { .. }) => {
-                        let blocks = app
-                            .state()
-                            .epub
-                            .active_blocks(app.state().config.ui.epub_reading_mode);
-                        let state = &app.state().epub.markdown_state;
-                        find_table_under_cursor(blocks, state, cursor).map(|(idx, tbl)| {
-                            let w = crate::features::markdown::view::components::estimate_table_total_width(
-                                tbl, font_size, content_w,
-                            );
-                            (idx, w)
-                        })
-                    }
-                    _ => None,
-                };
-
-                if let Some((table_idx, total_table_w)) = maybe_table_info {
-                    let content_w = match &app.current_content() {
-                        Some(PreviewData::Markdown { .. }) => app.state().markdown_content_width(),
-                        Some(PreviewData::Epub { .. }) => app.state().epub_content_width(),
-                        _ => win_w - 60.0,
-                    };
-                    let max_scroll_x = (total_table_w - content_w).max(0.0);
-                    let state = active_markdown_state_mut(app);
-                    let curr_x = state
-                        .table_scroll_offsets
-                        .get(&table_idx)
-                        .copied()
-                        .unwrap_or(0.0);
-                    let next_x = (curr_x + scaled_delta_x).clamp(0.0, max_scroll_x);
-
-                    if (next_x - curr_x).abs() > f32::EPSILON {
-                        state.table_scroll_offsets.insert(table_idx, next_x);
-                        table_task = iced::widget::operation::scroll_to(
-                            crate::features::markdown::view::components::table_scroll_id(table_idx),
-                            iced::widget::operation::AbsoluteOffset { x: next_x, y: 0.0 },
-                        );
-                    }
-                }
-            }
+            let table_task = scroll_table_under_cursor(app, scaled_delta_x, font_size, win_w);
 
             let now = std::time::Instant::now();
             let state = active_markdown_state_mut(app);
