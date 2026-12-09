@@ -74,6 +74,7 @@ impl KglanceApp {
         self.invalidate_global_menu_sync_cache();
         self.invalidate_render_generations();
         self.first_frame_rendered = false;
+        self.global_menu_attached = false;
         self.is_window_opening = false;
         self.is_gui_open
             .store(false, std::sync::atomic::Ordering::Release);
@@ -272,6 +273,8 @@ impl KglanceApp {
 
         let mut tasks = Vec::new();
 
+        tasks.push(self.maybe_attach_global_menu());
+
         if let Some(content) = self
             .current_content
             .as_ref()
@@ -323,6 +326,8 @@ impl KglanceApp {
             self.invalidate_global_menu_sync_cache();
             self.invalidate_render_generations();
             self.window_id = None;
+            self.first_frame_rendered = false;
+            self.global_menu_attached = false;
             self.is_window_opening = false;
             self.is_gui_open
                 .store(false, std::sync::atomic::Ordering::Release);

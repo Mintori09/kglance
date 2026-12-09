@@ -984,3 +984,105 @@ fn test_global_menu_sync_deferred_until_first_frame_rendered() {
     assert!(app.first_frame_rendered);
     assert!(app.last_menu_sync.is_some());
 }
+
+fn attach_test_global_menu(app: &mut KglanceApp) {
+    static NEXT_ID: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1);
+    let id = NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let (action_tx, _action_rx) = tokio::sync::mpsc::unbounded_channel();
+    let root = crate::dbus::global_menu::build_root_menu(&app.state.config, &app.state.app_theme);
+    let menu = dbus_global_menu::GlobalMenu::builder(format!(
+        "org.mintori.Kglance.TestAppMenu{}_{}",
+        std::process::id(),
+        id
+    ))
+    .object_path("/MenuBarTest")
+    .menu(root)
+    .action_sender(action_tx)
+    .start()
+    .expect("start test global menu");
+    app.menu_handle = Some(menu.handle());
+    app.global_menu = Some(std::sync::Arc::new(std::sync::Mutex::new(menu)));
+}
+
+#[test]
+fn test_global_menu_attaches_when_frame_rendered_before_window_opened() {
+    let mut app = test_app(None);
+    attach_test_global_menu(&mut app);
+    app.first_frame_rendered = false;
+    app.global_menu_attached = false;
+    app.window_id = None;
+
+    let _ = crate::app::update::update(
+        &mut app,
+        crate::app::messages::SystemMsg::FrameRendered(std::time::Instant::now()).into(),
+    );
+    assert!(app.first_frame_rendered);
+    assert!(!app.global_menu_attached);
+
+    let window_id = iced::window::Id::unique();
+    let _ = crate::app::update::update(
+        &mut app,
+        crate::app::messages::SystemMsg::WindowEvent(
+            window_id,
+            iced::window::Event::Opened {
+                position: None,
+                size: iced::Size::new(800.0, 600.0),
+            },
+        )
+        .into(),
+    );
+    assert!(app.global_menu_attached);
+}
+
+#[test]
+fn test_global_menu_attaches_when_window_opened_before_frame_rendered() {
+    let mut app = test_app(None);
+    attach_test_global_menu(&mut app);
+    app.first_frame_rendered = false;
+    app.global_menu_attached = false;
+    app.window_id = None;
+
+    let window_id = iced::window::Id::unique();
+    let _ = crate::app::update::update(
+        &mut app,
+        crate::app::messages::SystemMsg::WindowEvent(
+            window_id,
+            iced::window::Event::Opened {
+                position: None,
+                size: iced::Size::new(800.0, 600.0),
+            },
+        )
+        .into(),
+    );
+    assert!(!app.global_menu_attached);
+
+    let _ = crate::app::update::update(
+        &mut app,
+        crate::app::messages::SystemMsg::FrameRendered(std::time::Instant::now()).into(),
+    );
+    assert!(app.first_frame_rendered);
+    assert!(app.global_menu_attached);
+}
+
+#[test]
+fn test_global_menu_resets_attach_state_on_daemon_window_close_requested() {
+    let mut app = test_app(None);
+    app.is_daemon = true;
+    attach_test_global_menu(&mut app);
+    let window_id = iced::window::Id::unique();
+    app.window_id = Some(window_id);
+    app.first_frame_rendered = true;
+    app.global_menu_attached = true;
+
+    let _ = crate::app::update::update(
+        &mut app,
+        crate::app::messages::SystemMsg::WindowEvent(
+            window_id,
+            iced::window::Event::CloseRequested,
+        )
+        .into(),
+    );
+    assert!(!app.first_frame_rendered);
+    assert!(!app.global_menu_attached);
+    assert!(app.window_id.is_none());
+}

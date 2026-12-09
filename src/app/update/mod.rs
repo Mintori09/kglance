@@ -222,19 +222,7 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 }
                 if !app.first_frame_rendered {
                     app.first_frame_rendered = true;
-                    if let Some(window_id) = app.window_id
-                        && let Some(ref menu_arc) = app.global_menu
-                    {
-                        let menu_arc_clone = menu_arc.clone();
-                        return iced::window::run(window_id, move |window| {
-                            if let Ok(mut menu) = menu_arc_clone.lock()
-                                && let Err(e) = menu.attach_window(window)
-                            {
-                                crate::log_error!("Failed to attach window to global menu: {e}");
-                            }
-                            crate::app::messages::GlobalMenuMsg::WindowAttached.into()
-                        });
-                    }
+                    return app.maybe_attach_global_menu();
                 }
                 iced::Task::none()
             }

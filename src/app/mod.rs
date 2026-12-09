@@ -52,6 +52,7 @@ pub struct KglanceApp {
         std::sync::Arc<tokio::sync::Mutex<Option<tokio::sync::mpsc::UnboundedReceiver<String>>>>,
     pub last_menu_sync: Option<crate::dbus::global_menu::GlobalMenuSyncSnapshot>,
     pub first_frame_rendered: bool,
+    pub global_menu_attached: bool,
 }
 
 impl Default for KglanceApp {
@@ -84,6 +85,7 @@ impl Default for KglanceApp {
             menu_action_rx: Arc::new(tokio::sync::Mutex::new(None)),
             last_menu_sync: None,
             first_frame_rendered: false,
+            global_menu_attached: false,
         }
     }
 }
@@ -231,6 +233,32 @@ impl KglanceApp {
             let options = crate::dbus::global_menu::ViewMenuOptions::from_state(&self.state);
             crate::dbus::global_menu::sync_menu_states(handle, &options);
         }
+    }
+
+    /// Attaches the active window to the desktop global menu once both the window
+    /// handle is open and the first frame has rendered.
+    pub(crate) fn maybe_attach_global_menu(&mut self) -> Task<Message> {
+        if self.global_menu_attached || !self.first_frame_rendered {
+            return Task::none();
+        }
+        let Some(window_id) = self.window_id else {
+            return Task::none();
+        };
+        let Some(ref menu_arc) = self.global_menu else {
+            return Task::none();
+        };
+
+        self.global_menu_attached = true;
+        let menu_arc_clone = menu_arc.clone();
+        iced::window::run(window_id, move |window| {
+            if let Ok(mut menu) = menu_arc_clone.lock() {
+                match menu.attach_window(window) {
+                    Ok(()) => crate::log_info!("Attached window to global menu"),
+                    Err(e) => crate::log_error!("Failed to attach window to global menu: {e}"),
+                }
+            }
+            crate::app::messages::GlobalMenuMsg::WindowAttached.into()
+        })
     }
 
     pub fn current_config(&self) -> crate::core::config::AppConfig {
@@ -459,6 +487,7 @@ impl KglanceApp {
             menu_action_rx: Arc::new(tokio::sync::Mutex::new(Some(action_rx))),
             last_menu_sync: None,
             first_frame_rendered: false,
+            global_menu_attached: false,
         };
 
         let mut tasks = Vec::new();
@@ -1967,6 +1996,7 @@ pub(crate) mod test_util {
             menu_action_rx: Arc::new(tokio::sync::Mutex::new(None)),
             last_menu_sync: None,
             first_frame_rendered: true,
+            global_menu_attached: false,
         }
     }
 
