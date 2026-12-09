@@ -1,28 +1,22 @@
-pub mod clipboard;
-pub mod code_selection;
 pub mod config;
-pub mod config_watcher;
-pub mod disk_cache;
-pub mod file_watcher;
-pub mod kwin;
-pub mod limit;
 pub mod logger;
-pub mod mmap;
-pub mod navigation;
 pub mod net;
-pub mod preloader;
-pub mod read_positions;
+pub mod platform;
 pub mod scroll;
 pub mod shared_types;
-pub mod system_theme;
-pub mod trash;
+pub mod state;
+pub mod storage;
 pub mod utils;
-pub mod window_state;
+
+pub use config::watcher as config_watcher;
+pub use platform::{clipboard, kwin, system_theme, trash, window_state};
+pub use scroll::{SmoothScrollMode, SmoothScroller, max_scroll_y};
+pub use state::{code_selection, navigation};
+pub use storage::{disk_cache, file_watcher, limit, mmap, preloader, read_positions};
 
 pub use clipboard::{copy_image_to_clipboard, copy_to_clipboard};
 pub use mmap::MmapFile;
 pub use read_positions::{ReadPosition, ReadPositions};
-pub use scroll::{SmoothScrollMode, SmoothScroller, max_scroll_y};
 pub use trash::{TrashHistory, TrashedItem, move_to_trash, restore_trashed_item};
 
 /// Type-erased thread-safe payload for decoupling `Message` from heavy parser types.

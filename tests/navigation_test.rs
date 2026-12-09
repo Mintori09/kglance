@@ -1,5 +1,20 @@
-use kglance::core::navigation::{is_supported_path, scan_sibling_files};
+use kglance::core::navigation::{SUPPORTED_EXTS, is_supported_path, scan_sibling_files};
+use kglance::engine::build_registry;
 use std::fs::File;
+
+#[test]
+fn test_supported_exts_matches_registry() {
+    let registry = build_registry();
+    for parser in &registry.parsers {
+        for ext in parser.supported_extensions() {
+            let lower_ext = ext.to_ascii_lowercase();
+            assert!(
+                SUPPORTED_EXTS.contains(&lower_ext.as_str()),
+                "Extension '{ext}' from parser is missing in SUPPORTED_EXTS"
+            );
+        }
+    }
+}
 
 #[test]
 fn test_is_supported_path_linux() {

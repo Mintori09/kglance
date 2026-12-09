@@ -38,7 +38,7 @@ fn test_default_config_values() {
     assert!(cfg.scroll.smooth_scroll_enabled);
     assert_eq!(
         cfg.scroll.friction,
-        crate::core::scroll::KINETIC_FRICTION_COEFFICIENT
+        crate::scroll::KINETIC_FRICTION_COEFFICIENT
     );
     assert_eq!(cfg.scroll.spring_stiffness, 180.0);
 

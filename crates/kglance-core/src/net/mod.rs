@@ -8,7 +8,8 @@ pub async fn fetch_remote_image(url: &str) -> Option<Vec<u8>> {
         return None;
     }
 
-    if let Some(cached_path) = crate::disk_cache::get_cached_url_path("remote_images", url, "")
+    if let Some(cached_path) =
+        crate::storage::disk_cache::get_cached_url_path("remote_images", url, "")
         && let Ok(bytes) = std::fs::read(&cached_path)
     {
         return if bytes.is_empty() { None } else { Some(bytes) };
@@ -32,6 +33,6 @@ pub async fn fetch_remote_image(url: &str) -> Option<Vec<u8>> {
     .await
     .ok()??;
 
-    let _ = crate::disk_cache::put_url_bytes("remote_images", url, "", &fetched);
+    let _ = crate::storage::disk_cache::put_url_bytes("remote_images", url, "", &fetched);
     Some(fetched)
 }

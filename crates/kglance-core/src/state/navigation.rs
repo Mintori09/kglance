@@ -186,20 +186,6 @@ mod tests {
     }
 
     #[test]
-    fn test_supported_exts_matches_registry() {
-        let registry = crate::engine::build_registry();
-        for parser in &registry.parsers {
-            for ext in parser.supported_extensions() {
-                let lower_ext = ext.to_ascii_lowercase();
-                assert!(
-                    SUPPORTED_EXTS.contains(&lower_ext.as_str()),
-                    "Extension '{ext}' from parser is missing in SUPPORTED_EXTS"
-                );
-            }
-        }
-    }
-
-    #[test]
     fn test_scan_directory_files_filters_unsupported() {
         let temp_dir =
             std::env::temp_dir().join(format!("kglance_nav_test_{}", std::process::id()));

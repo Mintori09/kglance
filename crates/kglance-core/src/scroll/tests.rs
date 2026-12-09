@@ -39,7 +39,7 @@ fn run_trace_with_pos(json_str: &str, start_pos: f32) -> (ScrollController, Inst
 
 #[test]
 fn replay_fast_flick_triggers_flinging() {
-    let json = include_str!("../../../tests/traces/fast_flick.json");
+    let json = include_str!("../../../../tests/traces/fast_flick.json");
     let (mut controller, last_time) = run_trace(json);
     let extent = ViewportExtent {
         content_height: 5000.0,
@@ -63,7 +63,7 @@ fn replay_fast_flick_triggers_flinging() {
 
 #[test]
 fn replay_pause_then_lift_produces_zero_velocity() {
-    let json = include_str!("../../../tests/traces/pause_then_lift.json");
+    let json = include_str!("../../../../tests/traces/pause_then_lift.json");
     let (mut controller, last_time) = run_trace(json);
     let extent = ViewportExtent {
         content_height: 5000.0,
@@ -83,7 +83,7 @@ fn replay_pause_then_lift_produces_zero_velocity() {
 
 #[test]
 fn replay_slow_crawl_produces_no_fling() {
-    let json = include_str!("../../../tests/traces/slow_crawl.json");
+    let json = include_str!("../../../../tests/traces/slow_crawl.json");
     let (mut controller, last_time) = run_trace(json);
     let extent = ViewportExtent {
         content_height: 5000.0,
@@ -103,7 +103,7 @@ fn replay_slow_crawl_produces_no_fling() {
 
 #[test]
 fn replay_jittery_swipe_estimates_smooth_velocity() {
-    let json = include_str!("../../../tests/traces/jittery_swipe.json");
+    let json = include_str!("../../../../tests/traces/jittery_swipe.json");
     let (mut controller, last_time) = run_trace(json);
     let extent = ViewportExtent {
         content_height: 5000.0,
@@ -270,7 +270,7 @@ fn spring_boundary_bounces_back_to_boundary() {
 
 #[test]
 fn test_touchpad_hold_finger_stops_and_settles_to_idle() {
-    let json = include_str!("../../../tests/traces/fast_flick.json");
+    let json = include_str!("../../../../tests/traces/fast_flick.json");
     let (mut controller, last_time) = run_trace_with_pos(json, 2500.0);
     let extent = ViewportExtent {
         content_height: 5000.0,
@@ -334,7 +334,7 @@ fn test_touchpad_touch_down_interrupts_kinetic_fling() {
 #[test]
 fn test_disabled_smooth_scroll_interactive_and_navigation() {
     let mut controller = ScrollController::new();
-    let config = crate::core::config::ScrollConfigOptions {
+    let config = crate::config::ScrollConfigOptions {
         smooth_scroll_enabled: false,
         friction: 4.2,
         spring_stiffness: 180.0,

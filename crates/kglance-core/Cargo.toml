@@ -24,3 +24,4 @@ image = { workspace = true }
 rustc-hash = { workspace = true }
 libc = { workspace = true }
 url = { workspace = true }
+tempfile = { workspace = true }
