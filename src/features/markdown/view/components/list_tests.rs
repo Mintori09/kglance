@@ -98,6 +98,12 @@ fn mock_render_context<'a>(
         is_epub,
         epub_override_book_font,
         content_width: 800.0,
+        active_audio_id: None,
+        audio_playing: false,
+        audio_loading: false,
+        audio_position_secs: 0.0,
+        audio_duration_secs: 0.0,
+        audio_error: None,
     }
 }
 

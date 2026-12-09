@@ -244,6 +244,12 @@ pub fn render_selection_menu_layer<'a>(state: &'a KglanceState) -> Option<Elemen
                             is_epub: false,
                             epub_override_book_font: false,
                             content_width: 500.0,
+                            active_audio_id: None,
+                            audio_playing: false,
+                            audio_loading: false,
+                            audio_position_secs: 0.0,
+                            audio_duration_secs: 0.0,
+                            audio_error: None,
                         };
                         let el = crate::features::markdown::view::render_block(
                             i,

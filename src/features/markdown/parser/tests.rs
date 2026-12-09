@@ -2296,3 +2296,26 @@ fn parses_alert_without_leading_soft_break() {
         other => panic!("expected Alert, got {other:?}"),
     }
 }
+
+#[test]
+fn intrinsic_block_height_for_audio_and_video() {
+    let image_sizes = std::collections::HashMap::new();
+    let audio = Block::Audio {
+        src: "song.mp3".to_string(),
+        title: Some("Song".to_string()),
+    };
+    let video = Block::Video {
+        src: "clip.mp4".to_string(),
+        title: Some("Clip".to_string()),
+        poster: None,
+    };
+
+    assert_eq!(
+        intrinsic_block_height(&audio, 14.0, 0, &image_sizes, 800.0),
+        56.0
+    );
+    assert_eq!(
+        intrinsic_block_height(&video, 14.0, 0, &image_sizes, 800.0),
+        196.0
+    );
+}

@@ -1,8 +1,8 @@
 use iced_video_player::Video;
 use std::time::Duration;
 
-pub fn load_video(path: &str) -> Result<Video, String> {
-    let url = crate::path_to_file_url(path)?;
+pub fn load_video(source: &str) -> Result<Video, String> {
+    let url = crate::source_to_url(source)?;
     Video::new(&url).map_err(|e| format!("iced_video_player failed to load video: {e:?}"))
 }
 

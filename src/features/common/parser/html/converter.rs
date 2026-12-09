@@ -824,6 +824,9 @@ impl<'a> HtmlToMarkdownConverter<'a> {
                 self.in_rp = false;
             }
             "img" | "image" => self.handle_img_tag(e),
+            "audio" => self.handle_media_tag(e, "audio"),
+            "video" => self.handle_media_tag(e, "video"),
+            "source" => self.handle_source_tag(e),
             _ => {
                 if let Some(id) = extract_id_or_name(e) {
                     if self.in_dt {
@@ -1207,7 +1210,65 @@ impl<'a> HtmlToMarkdownConverter<'a> {
             }
             "hr" => self.append_str("\n\n---\n\n"),
             "img" | "image" => self.handle_img_tag(e),
+            "audio" => self.handle_media_tag(e, "audio"),
+            "video" => self.handle_media_tag(e, "video"),
+            "source" => self.handle_source_tag(e),
             _ => {}
+        }
+    }
+
+    fn handle_media_tag(&mut self, e: &quick_xml::events::BytesStart, tag: &str) {
+        let mut src = None;
+        let mut title = None;
+        let mut poster = None;
+        for attr in e.attributes().flatten() {
+            let key = attr.key.as_ref();
+            let v = attr.value.trim().to_string();
+            if !v.is_empty() {
+                if key.eq_ignore_ascii_case("src") {
+                    src = Some(v);
+                } else if key.eq_ignore_ascii_case("title")
+                    || key.eq_ignore_ascii_case("aria-label")
+                {
+                    title = Some(v);
+                } else if key.eq_ignore_ascii_case("poster") {
+                    poster = Some(v);
+                }
+            }
+        }
+        if let Some(src_val) = src {
+            let mut out = format!("\n\n<{tag} src=\"{src_val}\"");
+            if let Some(t) = title {
+                out.push_str(&format!(" title=\"{t}\""));
+            }
+            if let Some(p) = poster {
+                out.push_str(&format!(" poster=\"{p}\""));
+            }
+            out.push_str(&format!("></{tag}>\n\n"));
+            self.append_str(&out);
+        }
+    }
+
+    fn handle_source_tag(&mut self, e: &quick_xml::events::BytesStart) {
+        let mut src = None;
+        let mut media_type = None;
+        for attr in e.attributes().flatten() {
+            let key = attr.key.as_ref();
+            let v = attr.value.trim().to_string();
+            if !v.is_empty() {
+                if key.eq_ignore_ascii_case("src") {
+                    src = Some(v);
+                } else if key.eq_ignore_ascii_case("type") {
+                    media_type = Some(v);
+                }
+            }
+        }
+        if let Some(src_val) = src {
+            let is_video = media_type
+                .as_deref()
+                .is_some_and(|t| t.to_ascii_lowercase().starts_with("video/"));
+            let tag = if is_video { "video" } else { "audio" };
+            self.append_str(&format!("\n\n<{tag} src=\"{src_val}\"></{tag}>\n\n"));
         }
     }
 

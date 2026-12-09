@@ -25,6 +25,12 @@ pub(crate) struct RenderContext<'a> {
     pub(crate) is_epub: bool,
     pub(crate) epub_override_book_font: bool,
     pub(crate) content_width: f32,
+    pub(crate) active_audio_id: Option<&'a str>,
+    pub(crate) audio_playing: bool,
+    pub(crate) audio_loading: bool,
+    pub(crate) audio_position_secs: f64,
+    pub(crate) audio_duration_secs: f64,
+    pub(crate) audio_error: Option<&'a str>,
 }
 
 impl<'a> RenderContext<'a> {

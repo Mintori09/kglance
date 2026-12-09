@@ -3,6 +3,36 @@ use std::fs::{self, File};
 use std::io::Write;
 
 #[test]
+fn classify_media_extension_distinguishes_audio_video_image() {
+    for ext in ["mp3", "M4A", "wav", "ogg", "flac", "opus", "aac"] {
+        assert_eq!(
+            classify_media_extension(ext),
+            Some(MediaKind::Audio),
+            "expected Audio for {ext}"
+        );
+    }
+    for ext in ["mp4", "webm", "mkv", "mov", "m3u8"] {
+        assert_eq!(
+            classify_media_extension(ext),
+            Some(MediaKind::Video),
+            "expected Video for {ext}"
+        );
+    }
+    assert_eq!(classify_media_extension("png"), Some(MediaKind::Image));
+    assert_eq!(classify_media_extension("pdf"), Some(MediaKind::Pdf));
+    assert_eq!(classify_media_extension("txt"), None);
+
+    assert_eq!(
+        classify_media_source("https://cdn.example.com/live/stream.m3u8?token=abc"),
+        Some(MediaKind::Video)
+    );
+    assert_eq!(
+        classify_media_source("assets/track.mp3#t=10"),
+        Some(MediaKind::Audio)
+    );
+}
+
+#[test]
 fn test_is_media_extension_and_file() {
     assert!(is_media_extension("png"));
     assert!(is_media_extension("JPG"));

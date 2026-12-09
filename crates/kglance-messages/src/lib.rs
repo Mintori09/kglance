@@ -90,6 +90,29 @@ pub enum TextMsg {
 }
 
 #[derive(Debug, Clone)]
+pub enum InlineMediaMsg {
+    PlayAudio {
+        id: String,
+        src: String,
+    },
+    AudioResolved {
+        id: String,
+        result: Result<String, String>,
+    },
+    ToggleAudioPlayPause,
+    SeekAudio(f32),
+    OpenVideoLightbox {
+        src: String,
+        title: String,
+    },
+    VideoLightboxResolved {
+        src: String,
+        result: Result<String, String>,
+    },
+    CloseVideoLightbox,
+}
+
+#[derive(Debug, Clone)]
 pub enum AudioMsg {
     PlayPauseClicked,
     SeekClicked(f32),
@@ -570,6 +593,7 @@ pub enum Message {
     Image(ImageMsg),
     Text(TextMsg),
     Audio(AudioMsg),
+    InlineMedia(InlineMediaMsg),
     Media(MediaMsg),
     Pdf(PdfMsg),
     Typst(TypstMsg),
@@ -629,6 +653,12 @@ impl From<TextMsg> for Message {
         Message::Text(m)
     }
 }
+impl From<InlineMediaMsg> for Message {
+    fn from(msg: InlineMediaMsg) -> Self {
+        Self::InlineMedia(msg)
+    }
+}
+
 impl From<AudioMsg> for Message {
     fn from(m: AudioMsg) -> Self {
         Message::Audio(m)

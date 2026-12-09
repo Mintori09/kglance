@@ -1,9 +1,9 @@
 use crate::app::Message;
 use crate::features::markdown::view::components::{
-    render_alert, render_code_block, render_footnote_definition, render_frontmatter,
-    render_heading, render_horizontal_rule, render_html, render_inline_flow, render_inline_image,
-    render_list, render_math_block, render_mermaid, render_paragraph, render_quote,
-    render_styled_html, render_table,
+    render_alert, render_audio_card, render_code_block, render_footnote_definition,
+    render_frontmatter, render_heading, render_horizontal_rule, render_html, render_inline_flow,
+    render_inline_image, render_list, render_math_block, render_mermaid, render_paragraph,
+    render_quote, render_styled_html, render_table, render_video_card,
 };
 use crate::parsers::markdown::Block;
 use crate::ui::types::RenderContext;
@@ -73,6 +73,10 @@ pub(crate) fn render_block<'a>(
         }
         Block::StyledHtml { text, style } => render_styled_html(text, style, ctx),
         Block::Math(latex) => render_math_block(latex, ctx),
+        Block::Audio { src, title } => render_audio_card(index, src, title.as_deref(), ctx),
+        Block::Video { src, title, poster } => {
+            render_video_card(src, title.as_deref(), poster.as_deref(), ctx)
+        }
     }
 }
 

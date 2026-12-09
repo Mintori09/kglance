@@ -108,6 +108,15 @@ pub enum Block {
         width: Option<u32>,
         height: Option<u32>,
     },
+    Audio {
+        src: String,
+        title: Option<String>,
+    },
+    Video {
+        src: String,
+        title: Option<String>,
+        poster: Option<String>,
+    },
     InlineFlow {
         items: Vec<FlowItem>,
         align_center: bool,
@@ -204,6 +213,8 @@ pub fn collect_image_paths(block: &Block, out: &mut Vec<String>) {
         | Block::CodeBlock { .. }
         | Block::Table(_)
         | Block::Mermaid { .. }
+        | Block::Audio { .. }
+        | Block::Video { .. }
         | Block::HorizontalRule
         | Block::Html(_)
         | Block::StyledHtml { .. }
@@ -251,6 +262,8 @@ pub fn collect_math_formulas(block: &Block, out: &mut Vec<String>) {
         | Block::Table(_)
         | Block::Mermaid { .. }
         | Block::Image { .. }
+        | Block::Audio { .. }
+        | Block::Video { .. }
         | Block::InlineFlow { .. }
         | Block::HorizontalRule
         | Block::Html(_)

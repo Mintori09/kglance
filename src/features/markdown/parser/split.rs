@@ -71,29 +71,56 @@ pub(crate) fn split_inlines(inlines: Vec<Inline>) -> Vec<Block> {
         }
     };
 
-    let flush_flow =
-        |current: &mut Vec<Inline>, flow_items: &mut Vec<FlowItem>, blocks: &mut Vec<Block>| {
-            flush_text(current, flow_items);
-            match flow_items.len() {
-                0 => {}
-                1 => match flow_items.remove(0) {
-                    FlowItem::Text(text) => blocks.push(Block::Paragraph(text)),
-                    FlowItem::Image(item) => blocks.push(Block::Image {
-                        alt: item.alt,
-                        path: item.path,
-                        link_url: item.link_url,
-                        width: item.width,
-                        height: item.height,
-                    }),
-                },
-                _ => {
-                    blocks.push(Block::InlineFlow {
-                        items: std::mem::take(flow_items),
-                        align_center: false,
-                    });
+    let flush_flow = |current: &mut Vec<Inline>,
+                      flow_items: &mut Vec<FlowItem>,
+                      blocks: &mut Vec<Block>| {
+        flush_text(current, flow_items);
+        match flow_items.len() {
+            0 => {}
+            1 => match flow_items.remove(0) {
+                FlowItem::Text(text) => blocks.push(Block::Paragraph(text)),
+                FlowItem::Image(item) => {
+                    use crate::features::markdown::vault::{MediaKind, classify_media_source};
+                    let title = (!item.alt.is_empty()).then_some(item.alt.clone());
+                    match classify_media_source(&item.path) {
+                        Some(MediaKind::Audio) => blocks.push(Block::Audio {
+                            src: item.path,
+                            title,
+                        }),
+                        Some(MediaKind::Video)
+                            if !item.path.trim().to_ascii_lowercase().starts_with("http://")
+                                && !item
+                                    .path
+                                    .trim()
+                                    .to_ascii_lowercase()
+                                    .starts_with("https://") =>
+                        {
+                            blocks.push(Block::Video {
+                                src: item.path,
+                                title,
+                                poster: None,
+                            })
+                        }
+                        Some(MediaKind::Image | MediaKind::Pdf | MediaKind::Video) | None => {
+                            blocks.push(Block::Image {
+                                alt: item.alt,
+                                path: item.path,
+                                link_url: item.link_url,
+                                width: item.width,
+                                height: item.height,
+                            });
+                        }
+                    }
                 }
+            },
+            _ => {
+                blocks.push(Block::InlineFlow {
+                    items: std::mem::take(flow_items),
+                    align_center: false,
+                });
             }
-        };
+        }
+    };
 
     for inline in inlines {
         match inline {

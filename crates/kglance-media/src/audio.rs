@@ -7,9 +7,9 @@ pub struct AudioPlayer {
 }
 
 impl AudioPlayer {
-    pub fn new(path: &str, duration_secs: f64) -> Result<Self, String> {
+    pub fn new(source: &str, duration_secs: f64) -> Result<Self, String> {
         gst::init().map_err(|e| format!("Failed to initialize GStreamer: {e}"))?;
-        let url = crate::path_to_file_url(path)?;
+        let url = crate::source_to_url(source)?;
 
         let pipeline = gst::ElementFactory::make("playbin")
             .build()

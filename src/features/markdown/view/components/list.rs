@@ -343,7 +343,9 @@ fn block_starts_with_stacked_ruby(block: &Block, mode: RubyDisplayMode) -> bool 
         | Block::Mermaid { .. }
         | Block::FootnoteDefinition { .. }
         | Block::Image { .. }
-        | Block::InlineFlow { .. } => false,
+        | Block::InlineFlow { .. }
+        | Block::Audio { .. }
+        | Block::Video { .. } => false,
     }
 }
 

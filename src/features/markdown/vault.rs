@@ -8,14 +8,43 @@ use crate::features::image::types::ImageRef;
 use crate::features::markdown::parser::Inline;
 use crate::features::markdown::parser::html::decode_entity_if_present;
 
-const MEDIA_EXTENSIONS: &[&str] = &[
-    "png", "jpg", "jpeg", "gif", "svg", "webp", "bmp", "ico", "tiff", "avif", "pdf",
-];
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MediaKind {
+    Image,
+    Audio,
+    Video,
+    Pdf,
+}
+
+/// Classifies a file extension (case-insensitive) into a supported `MediaKind`.
+pub fn classify_media_extension(ext: &str) -> Option<MediaKind> {
+    match ext.trim().to_ascii_lowercase().as_str() {
+        "png" | "jpg" | "jpeg" | "gif" | "svg" | "webp" | "bmp" | "ico" | "tiff" | "avif" => {
+            Some(MediaKind::Image)
+        }
+        "mp3" | "m4a" | "wav" | "ogg" | "flac" | "opus" | "aac" => Some(MediaKind::Audio),
+        "mp4" | "webm" | "mkv" | "mov" | "m3u8" => Some(MediaKind::Video),
+        "pdf" => Some(MediaKind::Pdf),
+        _ => None,
+    }
+}
+
+/// Classifies a media path or URL after stripping any `#fragment` and `?query`.
+pub fn classify_media_source(source: &str) -> Option<MediaKind> {
+    let without_fragment = source.split('#').next().unwrap_or(source);
+    let without_query = without_fragment
+        .split('?')
+        .next()
+        .unwrap_or(without_fragment);
+    let ext = Path::new(without_query.trim())
+        .extension()
+        .and_then(|e| e.to_str())?;
+    classify_media_extension(ext)
+}
 
 /// Returns true if the file extension is considered a media/attachment format.
 pub fn is_media_extension(ext: &str) -> bool {
-    let lower = ext.to_ascii_lowercase();
-    MEDIA_EXTENSIONS.contains(&lower.as_str())
+    classify_media_extension(ext).is_some()
 }
 
 /// Returns true if the path has a supported media extension.

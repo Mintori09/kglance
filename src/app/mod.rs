@@ -1488,18 +1488,33 @@ impl KglanceApp {
                     self.state.config.ui.font_family_mono.as_deref(),
                     self.state.config.ui.word_wrap,
                 ),
-                PreviewData::Markdown { blocks, .. } => crate::ui::views::view_markdown(
-                    blocks,
-                    &self.state.markdown,
-                    self.state.font_size,
-                    self.state.app_theme,
-                    self.state.config.ui.font_family.as_deref(),
-                    self.state.config.ui.font_family_mono.as_deref(),
-                    self.state.markdown_max_text_width(),
-                    self.state.config.ui.ruby_display_mode,
-                    self.state.config.ui.markdown_line_break_mode,
-                    self.state.window_width,
-                ),
+                PreviewData::Markdown { blocks, .. } => {
+                    let base = crate::ui::views::view_markdown(
+                        blocks,
+                        &self.state.markdown,
+                        self.state.font_size,
+                        self.state.app_theme,
+                        self.state.config.ui.font_family.as_deref(),
+                        self.state.config.ui.font_family_mono.as_deref(),
+                        self.state.markdown_max_text_width(),
+                        self.state.config.ui.ruby_display_mode,
+                        self.state.config.ui.markdown_line_break_mode,
+                        self.state.window_width,
+                    );
+                    if let Some(lb) = &self.state.markdown.video_lightbox {
+                        iced::widget::stack![
+                            base,
+                            crate::features::lightbox::view_video_lightbox(
+                                lb,
+                                self.video.as_ref(),
+                                self.state.app_theme.palette(),
+                            )
+                        ]
+                        .into()
+                    } else {
+                        base
+                    }
+                }
                 PreviewData::Image { .. } => crate::ui::views::view_image(
                     &self.state.image,
                     self.state.config.ui.font_family.as_deref(),
@@ -1554,23 +1569,38 @@ impl KglanceApp {
                     self.state.config.ui.word_wrap,
                     self.state.config.ui.json_tree_view,
                 ),
-                PreviewData::Epub { .. } => crate::ui::views::view_epub(
-                    &self.state.epub,
-                    self.state.font_size,
-                    self.state.app_theme,
-                    self.state.config.ui.epub_font_family.as_deref().or(self
-                        .state
-                        .config
-                        .ui
-                        .font_family
-                        .as_deref()),
-                    self.state.config.ui.font_family_mono.as_deref(),
-                    self.state.config.ui.max_text_width,
-                    self.state.config.ui.ruby_display_mode,
-                    self.state.config.ui.epub_override_book_font,
-                    self.state.config.ui.epub_reading_mode,
-                    self.state.window_width,
-                ),
+                PreviewData::Epub { .. } => {
+                    let base = crate::ui::views::view_epub(
+                        &self.state.epub,
+                        self.state.font_size,
+                        self.state.app_theme,
+                        self.state.config.ui.epub_font_family.as_deref().or(self
+                            .state
+                            .config
+                            .ui
+                            .font_family
+                            .as_deref()),
+                        self.state.config.ui.font_family_mono.as_deref(),
+                        self.state.config.ui.max_text_width,
+                        self.state.config.ui.ruby_display_mode,
+                        self.state.config.ui.epub_override_book_font,
+                        self.state.config.ui.epub_reading_mode,
+                        self.state.window_width,
+                    );
+                    if let Some(lb) = &self.state.epub.markdown_state.video_lightbox {
+                        iced::widget::stack![
+                            base,
+                            crate::features::lightbox::view_video_lightbox(
+                                lb,
+                                self.video.as_ref(),
+                                self.state.app_theme.palette(),
+                            )
+                        ]
+                        .into()
+                    } else {
+                        base
+                    }
+                }
                 PreviewData::Audio { .. } => crate::ui::views::view_audio(&self.state.audio),
                 PreviewData::Media {
                     thumbnail_or_waveform,

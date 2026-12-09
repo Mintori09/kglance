@@ -28,6 +28,14 @@ pub struct SelectionRange {
 
 pub use kglance_core::shared_types::MarkdownSidebarTab;
 
+#[derive(Debug, Clone)]
+pub struct VideoLightboxState {
+    pub src: String,
+    pub title: String,
+    pub loading: bool,
+    pub error: Option<String>,
+}
+
 pub const MAX_IMAGE_HANDLES: usize = 64;
 pub const MAX_MERMAID_HANDLES: usize = 32;
 
@@ -94,6 +102,16 @@ pub struct MarkdownState {
     pub pending_measurements: Vec<(usize, f32)>,
     /// Last active TOC index to avoid redundant TOC scroll operations.
     pub last_active_toc_index: Option<usize>,
+    /// Active inline audio block id (`"{block_index}:{src}"`).
+    pub active_audio_id: Option<String>,
+    pub active_audio_playing: bool,
+    pub active_audio_loading: bool,
+    pub active_audio_position_secs: f64,
+    pub active_audio_duration_secs: f64,
+    /// Error message for the active inline audio block, if any.
+    pub active_audio_error: Option<String>,
+    /// Active single-video lightbox modal state, if open.
+    pub video_lightbox: Option<VideoLightboxState>,
 }
 
 impl Default for MarkdownState {
@@ -146,6 +164,13 @@ impl Default for MarkdownState {
             table_scroll_offsets: HashMap::new(),
             pending_measurements: Vec::new(),
             last_active_toc_index: None,
+            active_audio_id: None,
+            active_audio_playing: false,
+            active_audio_loading: false,
+            active_audio_position_secs: 0.0,
+            active_audio_duration_secs: 0.0,
+            active_audio_error: None,
+            video_lightbox: None,
         }
     }
 }

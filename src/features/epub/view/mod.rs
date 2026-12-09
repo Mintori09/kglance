@@ -82,6 +82,12 @@ pub fn view_epub<'a>(
         is_epub: true,
         epub_override_book_font,
         content_width,
+        active_audio_id: state.markdown_state.active_audio_id.as_deref(),
+        audio_playing: state.markdown_state.active_audio_playing,
+        audio_loading: state.markdown_state.active_audio_loading,
+        audio_position_secs: state.markdown_state.active_audio_position_secs,
+        audio_duration_secs: state.markdown_state.active_audio_duration_secs,
+        audio_error: state.markdown_state.active_audio_error.as_deref(),
     };
 
     let main_content =

@@ -53,7 +53,8 @@ pub fn parse_chapter_content<R: Read + Seek>(
     let html = read_archive_entry_string(archive, &resolved_path)?;
     let html = process_chapter_math_in_html(&html, archive, &resolved_path);
     let md = convert_html_to_markdown(&html);
-    let blocks = parse_to_blocks(&md);
+    let mut blocks = parse_to_blocks(&md);
+    resolve_epub_media_blocks(&mut blocks, &resolved_path);
     Ok(blocks)
 }
 
@@ -93,11 +94,34 @@ pub fn load_chapter_content_and_images_cached(
     let html = read_archive_entry_string(&mut archive, &resolved_path)?;
     let html = process_chapter_math_in_html(&html, &mut archive, &resolved_path);
     let md = convert_html_to_markdown_with_stylesheet(&html, stylesheet_map);
-    let blocks = parse_to_blocks(&md);
+    let mut blocks = parse_to_blocks(&md);
+    resolve_epub_media_blocks(&mut blocks, &resolved_path);
     let styles = extract_blocks_styles(&html, &blocks, stylesheet_map);
 
     let images = extract_selective_images(&mut archive, &opf_path, None, &blocks, Some(file_href));
     Ok(((blocks, images, styles), fallback_map))
+}
+
+fn resolve_epub_media_blocks(blocks: &mut [Block], chapter_path: &str) {
+    for block in blocks {
+        match block {
+            Block::Audio { src, .. } | Block::Video { src, .. } => {
+                let trimmed = src.trim();
+                if !trimmed.starts_with("http://")
+                    && !trimmed.starts_with("https://")
+                    && !trimmed.starts_with("HTTP://")
+                    && !trimmed.starts_with("HTTPS://")
+                    && !trimmed.starts_with("epub-media://")
+                {
+                    let resolved = resolve_relative_path(chapter_path, trimmed);
+                    if !resolved.is_empty() && !resolved.starts_with("..") {
+                        *src = format!("epub-media://{resolved}");
+                    }
+                }
+            }
+            _ => {}
+        }
+    }
 }
 
 pub fn load_chapter_content_and_images_from_epub(
@@ -371,7 +395,8 @@ pub fn load_all_chapters_and_images_from_epub(
         .into_par_iter()
         .map(|(href, html)| {
             let md = convert_html_to_markdown_with_stylesheet(&html, &stylesheet_map);
-            let blocks = parse_to_blocks(&md);
+            let mut blocks = parse_to_blocks(&md);
+            resolve_epub_media_blocks(&mut blocks, &href);
             let styles = extract_blocks_styles(&html, &blocks, &stylesheet_map);
             (href, (blocks, styles))
         })
@@ -755,7 +780,8 @@ fn build_lazy_chapters_from_ncx<R: Read + Seek>(
                 let resolved = resolve_relative_path(opf_path, &file_href);
                 if let Ok(html) = read_archive_entry_string(archive, &resolved) {
                     let md = convert_html_to_markdown(&html);
-                    let blocks = parse_to_blocks(&md);
+                    let mut blocks = parse_to_blocks(&md);
+                    resolve_epub_media_blocks(&mut blocks, &resolved);
                     if blocks_contain_meaningful_text(&blocks) {
                         ch.4 = blocks;
                         break;

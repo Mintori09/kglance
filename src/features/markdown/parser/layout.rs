@@ -409,6 +409,8 @@ pub fn intrinsic_block_height_with_mode(
                 .fold(0.0_f32, f32::max);
             max_h + pad_v
         }
+        Block::Audio { .. } => 56.0,
+        Block::Video { .. } => 196.0,
         Block::Mermaid { .. } => 250.0,
         Block::Html(_) => {
             if super::flatten::is_standalone_anchor_block(block) {
@@ -619,7 +621,10 @@ pub fn block_margin_with_next(block: &Block, next_block: Option<&Block>, font_si
         Block::Alert { .. } => lc::MARGIN_ALERT,
         Block::FootnoteDefinition { .. } => lc::MARGIN_FOOTNOTE,
         Block::Frontmatter(_) => lc::MARGIN_FRONTMATTER,
-        Block::Image { .. } | Block::InlineFlow { .. } => lc::MARGIN_IMAGE,
+        Block::Image { .. }
+        | Block::InlineFlow { .. }
+        | Block::Audio { .. }
+        | Block::Video { .. } => lc::MARGIN_IMAGE,
         Block::Mermaid { .. } => lc::MARGIN_MERMAID,
         Block::List { .. } => lc::MARGIN_LIST,
         Block::Paragraph(_) => lc::MARGIN_PARAGRAPH,

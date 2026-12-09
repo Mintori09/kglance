@@ -9,6 +9,7 @@ pub mod file;
 pub mod file_tree;
 pub mod global_menu;
 pub mod grid;
+pub mod inline_media;
 pub mod misc;
 pub mod navigation;
 pub mod selection_menu;
@@ -83,6 +84,7 @@ fn sync_virtual_windows(app: &mut KglanceApp) {
 fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
     match message {
         Message::None => Task::none(),
+        Message::InlineMedia(msg) => inline_media::handle_inline_media(app, msg),
         Message::Action(msg) => match msg {
             crate::app::messages::ActionMsg::OpenClicked => app.handle_open_clicked(),
             crate::app::messages::ActionMsg::CopyPathClicked => app.handle_copy_path(),
@@ -510,7 +512,9 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 crate::features::audio::update::handle_toggle_mute(app)
             }
             crate::app::messages::AudioMsg::Tick => {
-                crate::features::audio::update::handle_tick(app)
+                let task = crate::features::audio::update::handle_tick(app);
+                inline_media::sync_inline_audio_tick(app);
+                task
             }
             crate::app::messages::AudioMsg::EndOfStream => {
                 crate::features::audio::update::handle_end_of_stream(app)
@@ -958,6 +962,7 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 crate::features::epub::update::handle_sidebar_toggled(app)
             }
             crate::app::messages::EpubMsg::ChapterClicked(idx) => {
+                inline_media::stop_inline_audio(app);
                 crate::features::epub::update::handle_chapter_clicked(app, idx)
             }
             crate::app::messages::EpubMsg::ChapterToggleCollapse(idx) => {

@@ -64,6 +64,29 @@ pub(crate) struct ParsedImgAttrs {
     pub height: Option<u32>,
 }
 
+pub(crate) fn parse_audio_tag_attrs(html: &str) -> Option<(String, Option<String>)> {
+    let src = extract_html_attribute(html, "src").filter(|s| !s.trim().is_empty())?;
+    let title = extract_html_attribute(html, "title")
+        .or_else(|| extract_html_attribute(html, "aria-label"))
+        .or_else(|| extract_html_attribute(html, "alt"))
+        .filter(|s| !s.trim().is_empty());
+    Some((decode_html_entities(&src), title))
+}
+
+pub(crate) fn parse_video_tag_attrs(
+    html: &str,
+) -> Option<(String, Option<String>, Option<String>)> {
+    let src = extract_html_attribute(html, "src").filter(|s| !s.trim().is_empty())?;
+    let title = extract_html_attribute(html, "title")
+        .or_else(|| extract_html_attribute(html, "aria-label"))
+        .or_else(|| extract_html_attribute(html, "alt"))
+        .filter(|s| !s.trim().is_empty());
+    let poster = extract_html_attribute(html, "poster")
+        .filter(|s| !s.trim().is_empty())
+        .map(|p| decode_html_entities(&p));
+    Some((decode_html_entities(&src), title, poster))
+}
+
 pub(crate) fn parse_img_tag_attrs(tag: &str) -> Option<ParsedImgAttrs> {
     let src = extract_html_attribute(tag, "src").unwrap_or_default();
     if src.is_empty() {

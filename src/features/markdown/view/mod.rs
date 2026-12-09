@@ -182,6 +182,12 @@ pub fn view_markdown<'a>(
         is_epub: false,
         epub_override_book_font: false,
         content_width,
+        active_audio_id: state.active_audio_id.as_deref(),
+        audio_playing: state.active_audio_playing,
+        audio_loading: state.active_audio_loading,
+        audio_position_secs: state.active_audio_position_secs,
+        audio_duration_secs: state.active_audio_duration_secs,
+        audio_error: state.active_audio_error.as_deref(),
     };
     let scroll = build_scrollable_content(blocks, state, &ctx, max_text_width);
     let content = build_content_area(state, scroll, &ctx);

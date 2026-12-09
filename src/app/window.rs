@@ -302,6 +302,9 @@ impl KglanceApp {
                 });
         }
         self.audio = None;
+        let epub_media_dir =
+            std::env::temp_dir().join(format!("kglance-epub-media-{}", std::process::id()));
+        crate::features::epub::media_ops::cleanup_epub_media_dir(&epub_media_dir);
     }
 
     fn handle_window_close_requested(&mut self, window_id: window::Id) -> Task<Message> {

@@ -131,6 +131,34 @@ impl<'a> EventStream<'a> {
                     result.push(Inline::FootnoteReference(label.to_string()));
                 }
                 Event::InlineHtml(t) | Event::Html(t) => {
+                    let trimmed = t.trim();
+                    let lower = trimmed.to_ascii_lowercase();
+                    if lower.starts_with("<audio")
+                        && let Some((src, title)) = super::html::parse_audio_tag_attrs(trimmed)
+                    {
+                        result.push(Inline::Image {
+                            alt: title.unwrap_or_default(),
+                            url: resolve_media_src(&src, self.parent),
+                            width: None,
+                            height: None,
+                        });
+                        continue;
+                    }
+                    if lower.starts_with("<video")
+                        && let Some((src, title, _poster)) =
+                            super::html::parse_video_tag_attrs(trimmed)
+                    {
+                        result.push(Inline::Image {
+                            alt: title.unwrap_or_default(),
+                            url: resolve_media_src(&src, self.parent),
+                            width: None,
+                            height: None,
+                        });
+                        continue;
+                    }
+                    if lower == "</audio>" || lower == "</video>" || lower.starts_with("<source") {
+                        continue;
+                    }
                     self.handle_inline_html(&t, &mut result);
                 }
                 _ => {}
@@ -321,6 +349,26 @@ impl<'a> EventStream<'a> {
         }
 
         let lower = trimmed.to_ascii_lowercase();
+        if lower.starts_with("<audio")
+            && let Some((src, title)) = super::html::parse_audio_tag_attrs(trimmed)
+        {
+            let resolved = resolve_media_src(&src, self.parent);
+            return vec![Block::Audio {
+                src: resolved,
+                title,
+            }];
+        }
+        if lower.starts_with("<video")
+            && let Some((src, title, poster)) = super::html::parse_video_tag_attrs(trimmed)
+        {
+            let resolved = resolve_media_src(&src, self.parent);
+            let resolved_poster = poster.map(|p| resolve_media_src(&p, self.parent));
+            return vec![Block::Video {
+                src: resolved,
+                title,
+                poster: resolved_poster,
+            }];
+        }
         if lower.starts_with("<img")
             && let Some(img) = super::html::parse_img_tag_attrs(trimmed)
         {
@@ -932,6 +980,20 @@ fn center_blocks(blocks: Vec<Block>) -> Vec<Block> {
             other => other,
         })
         .collect()
+}
+
+fn resolve_media_src(src: &str, parent: Option<&std::path::Path>) -> String {
+    let trimmed = src.trim();
+    if trimmed.starts_with("http://")
+        || trimmed.starts_with("https://")
+        || trimmed.starts_with("HTTP://")
+        || trimmed.starts_with("HTTPS://")
+        || trimmed.starts_with("epub-media://")
+    {
+        trimmed.to_string()
+    } else {
+        crate::features::markdown::vault::resolve_image_path(trimmed, parent)
+    }
 }
 
 fn strip_html_tags_plain(input: &str) -> String {
