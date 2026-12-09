@@ -568,12 +568,12 @@ pub fn advance_text_state_smooth_scroll(
         let is_finished = !text_state.scroll_controller.is_animating();
         update_tokens_for_viewport(text_state, next_y, theme);
 
-        let scroll_task = if is_finished && next_y >= max_y - 1.0 {
+        let scroll_task = if is_finished && next_y >= max_y - 0.05 {
             iced::widget::operation::snap_to(
                 scroll_id,
                 iced::widget::operation::RelativeOffset { x: 0.0, y: 1.0 },
             )
-        } else if is_finished && next_y <= 1.0 {
+        } else if is_finished && next_y <= 0.05 {
             iced::widget::operation::snap_to(
                 scroll_id,
                 iced::widget::operation::RelativeOffset { x: 0.0, y: 0.0 },
@@ -598,12 +598,12 @@ pub fn advance_text_state_smooth_scroll(
         let is_finished = !text_state.smooth_scroll.is_animating;
         update_tokens_for_viewport(text_state, next_y, theme);
 
-        let scroll_task = if is_finished && next_y >= max_y - 1.0 {
+        let scroll_task = if is_finished && next_y >= max_y - 0.05 {
             iced::widget::operation::snap_to(
                 scroll_id,
                 iced::widget::operation::RelativeOffset { x: 0.0, y: 1.0 },
             )
-        } else if is_finished && next_y <= 1.0 {
+        } else if is_finished && next_y <= 0.05 {
             iced::widget::operation::snap_to(
                 scroll_id,
                 iced::widget::operation::RelativeOffset { x: 0.0, y: 0.0 },

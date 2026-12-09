@@ -11,7 +11,7 @@ mod tests;
 
 pub use gesture::{GestureState, GestureStateMachine, ScrollInput};
 pub use interpreter::{ScrollDeviceKind, ScrollIntent, ScrollInterpreter};
-pub use physics::{BoundaryBehavior, ScrollPhysics, ViewportExtent};
+pub use physics::{BoundaryBehavior, KINETIC_VELOCITY_CUTOFF, ScrollPhysics, ViewportExtent};
 pub use telemetry::{FrameTiming, ScrollTelemetry, TelemetryStats};
 pub use velocity::{
     EstimatorStrategy, LinearRegression, PolynomialRegression2, VelocityEstimator,
@@ -28,7 +28,6 @@ pub const MIN_INTERACTIVE_SPEED: f32 = 120.0; // 120 px/s minimum speed near bou
 
 pub const TOUCHPAD_SCROLL_MULTIPLIER: f32 = 2.5;
 pub const KINETIC_FRICTION_COEFFICIENT: f32 = 1.8; // Low friction rate for fluid inertia glide
-pub const KINETIC_VELOCITY_CUTOFF: f32 = 15.0; // Stop when velocity falls below 15 px/s
 pub const KINETIC_MAX_VELOCITY: f32 = 12000.0; // Cap kinetic velocity to prevent chaotic jumps
 pub const MIN_FLING_VELOCITY: f32 = 100.0;
 
@@ -329,7 +328,6 @@ impl ScrollController {
         self.velocity = clamped_v;
         self.is_animating = true;
         self.start_time = None;
-        self.last_tick = None;
         self.last_applied_y = current_y;
         self.target_y = (current_y + clamped_v / friction).clamp(0.0, max_y);
 
@@ -394,6 +392,7 @@ impl ScrollController {
                     self.mode = SmoothScrollMode::Interactive;
                 }
                 self.is_animating = false;
+                self.last_tick = Some(time);
                 self.velocity_estimator.push_sample(time, delta_y);
 
                 self.position_y = (self.position_y + delta_y).clamp(0.0, max_y);

@@ -1181,3 +1181,91 @@ fn test_active_scroll_id_and_zero_viewport_height_fallback() {
     assert!(app.state.json.raw_text.smooth_scroll.is_animating);
     assert!(app.state.json.raw_text.smooth_scroll.target_y > 80.0);
 }
+
+#[test]
+fn test_kinetic_scroll_tail_decelerates_smoothly_without_abrupt_step() {
+    use crate::core::scroll::{ScrollController, ViewportExtent};
+
+    let mut controller = ScrollController::new();
+    let extent = ViewportExtent {
+        content_height: 10000.0,
+        viewport_height: 800.0,
+    };
+    let start = std::time::Instant::now();
+    controller.start_kinetic(1000.0, 600.0, extent.max_scroll_y());
+
+    let mut steps = Vec::new();
+    let mut prev_y = controller.position_y();
+    let mut now = start;
+
+    for _ in 0..300 {
+        now += std::time::Duration::from_millis(16);
+        match controller.update(now, extent) {
+            Some(next_y) => {
+                steps.push((next_y - prev_y).abs());
+                prev_y = next_y;
+                if !controller.is_animating() {
+                    break;
+                }
+            }
+            None => break,
+        }
+    }
+
+    assert!(!controller.is_animating());
+    assert_eq!(controller.velocity(), 0.0);
+    assert!(steps.len() > 10, "expected multi-frame kinetic glide");
+
+    // Tail steps must decrease monotonically and final step must be sub-0.2px (no abrupt brake)
+    let tail_start = steps.len().saturating_sub(6);
+    for pair in steps[tail_start..].windows(2) {
+        assert!(
+            pair[1] <= pair[0] + 1e-4,
+            "tail step should monotonically decrease: {:?}",
+            &steps[tail_start..]
+        );
+    }
+    let last_step = *steps.last().unwrap();
+    assert!(
+        last_step < 0.2,
+        "final kinetic step before idle should be < 0.2px, got {last_step}"
+    );
+}
+
+#[test]
+fn test_kinetic_scroll_analytical_integration_is_framerate_independent() {
+    use crate::core::scroll::{ScrollPhysics, ViewportExtent};
+
+    let extent = ViewportExtent {
+        content_height: 10000.0,
+        viewport_height: 800.0,
+    };
+
+    // High-velocity phase (above tail threshold) should match analytically across 60Hz vs 30Hz
+    let mut physics_60hz = ScrollPhysics::new();
+    physics_60hz.start_fling(2400.0);
+    let mut y_60 = 100.0;
+    for _ in 0..20 {
+        let (next_y, _) = physics_60hz.step(y_60, 0.016, extent);
+        y_60 = next_y;
+    }
+
+    let mut physics_30hz = ScrollPhysics::new();
+    physics_30hz.start_fling(2400.0);
+    let mut y_30 = 100.0;
+    for _ in 0..10 {
+        let (next_y, _) = physics_30hz.step(y_30, 0.032, extent);
+        y_30 = next_y;
+    }
+
+    assert!(
+        (y_60 - y_30).abs() < 0.05,
+        "analytical integration must match across frame rates: 60Hz={y_60}, 30Hz={y_30}"
+    );
+    assert!(
+        (physics_60hz.velocity - physics_30hz.velocity).abs() < 0.1,
+        "velocity must match across frame rates: 60Hz={}, 30Hz={}",
+        physics_60hz.velocity,
+        physics_30hz.velocity
+    );
+}

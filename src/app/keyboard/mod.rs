@@ -347,6 +347,35 @@ impl super::KglanceApp {
             return self.update(crate::app::messages::SelectionMenuMsg::Dismiss.into());
         }
 
+        if self.state.markdown.video_lightbox.is_some()
+            || self.state.epub.markdown_state.video_lightbox.is_some()
+        {
+            match &key {
+                iced::keyboard::Key::Named(Named::Escape) => {
+                    return self
+                        .update(crate::app::messages::InlineMediaMsg::CloseVideoLightbox.into());
+                }
+                iced::keyboard::Key::Named(Named::Space) => {
+                    return self.update(crate::app::messages::MediaMsg::PlayPauseClicked.into());
+                }
+                iced::keyboard::Key::Character(c) if c.eq_ignore_ascii_case("p") => {
+                    return self.update(crate::app::messages::MediaMsg::PlayPauseClicked.into());
+                }
+                iced::keyboard::Key::Named(Named::ArrowLeft) => {
+                    return self
+                        .update(crate::app::messages::MediaMsg::SeekRelativeClicked(-10.0).into());
+                }
+                iced::keyboard::Key::Named(Named::ArrowRight) => {
+                    return self
+                        .update(crate::app::messages::MediaMsg::SeekRelativeClicked(10.0).into());
+                }
+                iced::keyboard::Key::Character(c) if c.eq_ignore_ascii_case("m") => {
+                    return self.update(crate::app::messages::MediaMsg::ToggleMuteClicked.into());
+                }
+                _ => {}
+            }
+        }
+
         if let Some(task) = self.handle_close_shortcuts(&key) {
             return task;
         }

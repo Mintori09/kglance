@@ -1,5 +1,6 @@
 pub const KINETIC_FRICTION_COEFFICIENT: f32 = 1.8;
-pub const KINETIC_VELOCITY_CUTOFF: f32 = 15.0;
+pub const KINETIC_VELOCITY_CUTOFF: f32 = 8.0;
+pub const KINETIC_TAIL_THRESHOLD: f32 = 90.0;
 pub const KINETIC_MAX_VELOCITY: f32 = 12000.0;
 pub const DEFAULT_MAX_OVERSHOOT_RATIO: f32 = 0.12;
 
@@ -60,6 +61,27 @@ impl ScrollPhysics {
         self.velocity = 0.0;
     }
 
+    #[inline]
+    fn effective_friction(&self) -> f32 {
+        let base = self.friction_coefficient.max(0.01);
+        let speed = self.velocity.abs();
+        if speed < KINETIC_TAIL_THRESHOLD {
+            let ratio = 1.0 - (speed / KINETIC_TAIL_THRESHOLD).clamp(0.0, 1.0);
+            base * (1.0 + 4.5 * ratio * ratio)
+        } else {
+            base
+        }
+    }
+
+    #[inline]
+    fn decay_step(&mut self, current_y: f32, dt: f32, friction: f32) -> f32 {
+        let k = friction.max(0.01);
+        let decay = (-k * dt).exp();
+        let step = (self.velocity / k) * (1.0 - decay);
+        self.velocity *= decay;
+        current_y + step
+    }
+
     /// Advance physics by `dt` seconds given `current_y` and `extent`.
     /// Returns `(next_y, is_active)`.
     pub fn step(&mut self, current_y: f32, dt: f32, extent: ViewportExtent) -> (f32, bool) {
@@ -67,9 +89,8 @@ impl ScrollPhysics {
 
         match self.boundary_behavior {
             BoundaryBehavior::Clamp => {
-                let step = self.velocity * dt;
-                let next_y = current_y + step;
-                self.velocity *= (-self.friction_coefficient * dt).exp();
+                let k = self.effective_friction();
+                let next_y = self.decay_step(current_y, dt, k);
 
                 let hit_boundary = (next_y <= 0.0 && self.velocity <= 0.0)
                     || (next_y >= max_y && self.velocity >= 0.0);
@@ -81,14 +102,12 @@ impl ScrollPhysics {
                 }
             }
             BoundaryBehavior::Soft => {
-                let step = self.velocity * dt;
-                let mut next_y = current_y + step;
+                let k = self.effective_friction();
+                let mut next_y = self.decay_step(current_y, dt, k);
                 if next_y < 0.0 || next_y > max_y {
                     // Fast dissipation on boundary
                     self.velocity *= (-self.friction_coefficient * 8.0 * dt).exp();
                     next_y = next_y.clamp(0.0, max_y);
-                } else {
-                    self.velocity *= (-self.friction_coefficient * dt).exp();
                 }
 
                 if self.velocity.abs() < KINETIC_VELOCITY_CUTOFF {
@@ -131,9 +150,8 @@ impl ScrollPhysics {
                     }
                 } else {
                     // Normal friction decay
-                    let step = self.velocity * dt;
-                    let next_y = current_y + step;
-                    self.velocity *= (-self.friction_coefficient * dt).exp();
+                    let k = self.effective_friction();
+                    let next_y = self.decay_step(current_y, dt, k);
 
                     if (0.0..=max_y).contains(&next_y)
                         && self.velocity.abs() < KINETIC_VELOCITY_CUTOFF

@@ -1020,12 +1020,12 @@ pub fn handle_smooth_scroll_tick(
         state.smooth_scroll.stop(next_y);
         let is_finished = !state.scroll_controller.is_animating();
 
-        let scroll_task = if is_finished && next_y >= max_y - 1.0 {
+        let scroll_task = if is_finished && next_y >= max_y - 0.05 {
             iced::widget::operation::snap_to(
                 "content_scroll",
                 iced::widget::operation::RelativeOffset { x: 0.0, y: 1.0 },
             )
-        } else if is_finished && next_y <= 0.5 {
+        } else if is_finished && next_y <= 0.05 {
             state.scroll_y = 0.0;
             state.scroll_controller.stop(0.0);
             iced::widget::operation::scroll_to(
@@ -1522,6 +1522,8 @@ fn collect_indexed_plain_texts(
         }
         crate::parsers::markdown::Block::Image { .. }
         | crate::parsers::markdown::Block::InlineFlow { .. }
+        | crate::parsers::markdown::Block::Audio { .. }
+        | crate::parsers::markdown::Block::Video { .. }
         | crate::parsers::markdown::Block::HorizontalRule => {}
     }
 }
