@@ -57,6 +57,17 @@ pub struct ExternalPathSync {
 }
 
 impl FileTreeState {
+    /// Resets session-specific tree state when closing the preview window,
+    /// preserving the user's resized `sidebar_width` within the daemon session.
+    pub fn reset_session(&mut self) {
+        let sidebar_width = self.sidebar_width;
+        *self = Self {
+            sidebar_width,
+            sidebar_drag_start_width: sidebar_width,
+            ..Self::default()
+        };
+    }
+
     pub fn set_root_async(&mut self, root: PathBuf) -> PathBuf {
         let name = root
             .file_name()
@@ -70,6 +81,7 @@ impl FileTreeState {
         self.nodes.clear();
         self.root_dir = Some(root.clone());
         self.scroll_y = 0.0;
+        self.filter_query.clear();
         self.all_loaded = false;
         self.search_scan_in_progress = false;
         root
@@ -421,5 +433,69 @@ mod tests {
         assert_eq!(src_node.children.as_ref().unwrap().len(), 1);
         assert!(state.nodes.iter().any(|n| n.name == "new.txt"));
         assert!(!state.nodes.iter().any(|n| n.name == "old.txt"));
+    }
+
+    #[test]
+    fn test_reset_session_clears_tree_state_but_preserves_width() {
+        let mut state = FileTreeState {
+            visible: true,
+            root_dir: Some(PathBuf::from("/tmp/project")),
+            root_name: "project".to_string(),
+            nodes: vec![FileTreeNode {
+                path: PathBuf::from("/tmp/project/main.rs"),
+                name: "main.rs".to_string(),
+                is_dir: false,
+                is_expanded: false,
+                depth: 0,
+                children: None,
+            }],
+            selected_path: Some(PathBuf::from("/tmp/project/main.rs")),
+            sidebar_width: 360.0,
+            sidebar_resizing: true,
+            sidebar_drag_start_x: Some(120.0),
+            sidebar_drag_start_width: 288.0,
+            scroll_y: 42.0,
+            viewport_height: 600.0,
+            filter_query: "main".to_string(),
+            all_loaded: true,
+            search_scan_in_progress: true,
+        };
+
+        state.reset_session();
+
+        assert!(!state.visible);
+        assert!(state.root_dir.is_none());
+        assert!(state.root_name.is_empty());
+        assert!(state.nodes.is_empty());
+        assert!(state.selected_path.is_none());
+        assert_eq!(state.sidebar_width, 360.0);
+        assert_eq!(state.sidebar_drag_start_width, 360.0);
+        assert!(!state.sidebar_resizing);
+        assert!(state.sidebar_drag_start_x.is_none());
+        assert_eq!(state.scroll_y, 0.0);
+        assert_eq!(state.viewport_height, 0.0);
+        assert!(state.filter_query.is_empty());
+        assert!(!state.all_loaded);
+        assert!(!state.search_scan_in_progress);
+    }
+
+    #[test]
+    fn test_set_root_async_clears_filter_query() {
+        let mut state = FileTreeState {
+            filter_query: "old_query".to_string(),
+            scroll_y: 80.0,
+            all_loaded: true,
+            search_scan_in_progress: true,
+            ..Default::default()
+        };
+
+        state.set_root_async(PathBuf::from("/tmp/new_root"));
+
+        assert_eq!(state.root_dir, Some(PathBuf::from("/tmp/new_root")));
+        assert_eq!(state.root_name, "new_root");
+        assert!(state.filter_query.is_empty());
+        assert_eq!(state.scroll_y, 0.0);
+        assert!(!state.all_loaded);
+        assert!(!state.search_scan_in_progress);
     }
 }

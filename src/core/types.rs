@@ -306,6 +306,7 @@ impl KglanceState {
         self.json = JsonState::default();
         self.model3d = crate::features::model3d::types::Model3dState::default();
         self.lightbox = None;
+        self.file_tree.reset_session();
 
         self.apply_scroll_controllers();
     }
@@ -480,5 +481,26 @@ mod tests {
 
         state.reset_content_state_for_loading("test.png".to_string());
         assert!(state.lightbox.is_none());
+    }
+
+    #[test]
+    fn test_reset_content_state_resets_file_tree_preserving_width() {
+        let mut state = KglanceState::default();
+        state.file_tree.visible = true;
+        state.file_tree.root_dir = Some(std::path::PathBuf::from("/tmp/demo"));
+        state.file_tree.root_name = "demo".to_string();
+        state.file_tree.selected_path = Some(std::path::PathBuf::from("/tmp/demo/a.txt"));
+        state.file_tree.filter_query = "a.txt".to_string();
+        state.file_tree.sidebar_width = 340.0;
+
+        state.reset_content_state();
+
+        assert!(!state.file_tree.visible);
+        assert!(state.file_tree.root_dir.is_none());
+        assert!(state.file_tree.root_name.is_empty());
+        assert!(state.file_tree.nodes.is_empty());
+        assert!(state.file_tree.selected_path.is_none());
+        assert!(state.file_tree.filter_query.is_empty());
+        assert_eq!(state.file_tree.sidebar_width, 340.0);
     }
 }
