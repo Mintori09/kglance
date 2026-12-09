@@ -210,3 +210,23 @@ fn test_resolve_against_real_user_vault_if_present() {
         assert!(path.ends_with("plasma-reddit-feeder.jpg"));
     }
 }
+
+#[test]
+fn test_resolve_vault_path_preserves_existing_absolute_path() {
+    let temp_dir = tempfile::tempdir().unwrap();
+    let vault_root = temp_dir.path().join("MyVault");
+    fs::create_dir_all(vault_root.join(".obsidian")).unwrap();
+    fs::create_dir_all(vault_root.join("other/images")).unwrap();
+    fs::create_dir_all(vault_root.join("notes/sub/images")).unwrap();
+
+    let other_img = vault_root.join("other/images/01.jpg");
+    let local_img = vault_root.join("notes/sub/images/01.jpg");
+    fs::write(&other_img, b"other").unwrap();
+    fs::write(&local_img, b"local").unwrap();
+
+    let note_path = vault_root.join("notes/sub/note.md");
+    fs::write(&note_path, "# Note").unwrap();
+
+    let resolved = resolve_vault_path(&local_img.to_string_lossy(), &note_path);
+    assert_eq!(resolved, Some(local_img));
+}

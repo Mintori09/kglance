@@ -285,6 +285,11 @@ pub fn resolve_vault_path(target_str: &str, file_or_parent: &Path) -> Option<Pat
         cleaned = path_part.trim();
     }
 
+    let cleaned_path = Path::new(cleaned);
+    if cleaned_path.is_absolute() && cleaned_path.is_file() {
+        return Some(cleaned_path.to_path_buf());
+    }
+
     let cleaned_no_slash = cleaned.trim_start_matches('/');
 
     for vault_root in &roots {
