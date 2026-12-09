@@ -78,6 +78,7 @@ impl KglanceApp {
         self.is_window_opening = false;
         self.is_gui_open
             .store(false, std::sync::atomic::Ordering::Release);
+        crate::core::dnd::cleanup_temp_dnd_dir();
         crate::core::utils::trim_process_memory();
 
         if self.is_daemon {
@@ -334,6 +335,7 @@ impl KglanceApp {
             self.is_window_opening = false;
             self.is_gui_open
                 .store(false, std::sync::atomic::Ordering::Release);
+            crate::core::dnd::cleanup_temp_dnd_dir();
             crate::core::utils::trim_process_memory();
             window::close(window_id)
         } else {

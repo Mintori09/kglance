@@ -33,6 +33,103 @@ pub fn start_file_drag<Message: Send + 'static>(
     iced::window::run(window_id, |_| {}).discard()
 }
 
+/// Starts a native outgoing Wayland drag-and-drop session for a lightbox media item.
+///
+/// Uses `path` directly when it exists on disk; otherwise materializes `bytes` into
+/// `std::env::temp_dir().join("kglance-dnd")` before initiating the drag.
+pub fn start_lightbox_drag<Message: Send + 'static>(
+    window_id: iced::window::Id,
+    path: Option<&Path>,
+    bytes: Option<&[u8]>,
+    name_hint: &str,
+    ext_hint: Option<&str>,
+    icon: Option<DragIcon>,
+) -> Task<Message> {
+    let owned_path;
+    let drag_path = if let Some(p) = path.filter(|p| p.exists()) {
+        p
+    } else if let Some(raw_bytes) = bytes {
+        let Ok(temp_path) = materialize_temp_dnd_file(name_hint, raw_bytes, ext_hint) else {
+            return Task::none();
+        };
+        owned_path = temp_path;
+        &owned_path
+    } else {
+        return Task::none();
+    };
+
+    let icon = icon.or_else(|| build_mime_drag_icon(drag_path));
+    let Some(request) = build_file_drag_request(drag_path, icon) else {
+        return Task::none();
+    };
+
+    iced_winit::dnd::queue_drag(window_id, request);
+    iced::window::run(window_id, |_| {}).discard()
+}
+
+fn temp_dnd_dir() -> PathBuf {
+    std::env::temp_dir().join("kglance-dnd")
+}
+
+/// Writes in-memory media bytes to a temporary file inside `temp_dir()/kglance-dnd` for outgoing DnD.
+pub fn materialize_temp_dnd_file(
+    name_hint: &str,
+    bytes: &[u8],
+    ext_hint: Option<&str>,
+) -> std::io::Result<PathBuf> {
+    let dir = temp_dnd_dir();
+    std::fs::create_dir_all(&dir)?;
+
+    let sanitized: String = name_hint
+        .chars()
+        .map(|c| {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                c
+            } else {
+                '_'
+            }
+        })
+        .collect();
+    let base = sanitized.trim_matches('_');
+    let stem = if base.is_empty() {
+        "kglance-media"
+    } else {
+        base
+    };
+    let ext = ext_hint
+        .map(|e| e.trim_start_matches('.'))
+        .filter(|e| !e.is_empty())
+        .unwrap_or_else(|| infer_extension_from_bytes(bytes));
+
+    let path = dir.join(format!("{stem}.{ext}"));
+    std::fs::write(&path, bytes)?;
+    Ok(path)
+}
+
+/// Removes the temporary DnD directory and any materialized files.
+pub fn cleanup_temp_dnd_dir() {
+    let dir = temp_dnd_dir();
+    if dir.exists() {
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+}
+
+fn infer_extension_from_bytes(bytes: &[u8]) -> &'static str {
+    if bytes.starts_with(b"\x89PNG\r\n\x1a\n") {
+        "png"
+    } else if bytes.starts_with(b"\xff\xd8\xff") {
+        "jpg"
+    } else if bytes.len() >= 12 && &bytes[0..4] == b"RIFF" && &bytes[8..12] == b"WEBP" {
+        "webp"
+    } else if bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a") {
+        "gif"
+    } else if bytes.starts_with(b"<svg") || bytes.starts_with(b"<?xml") {
+        "svg"
+    } else {
+        "bin"
+    }
+}
+
 /// Builds a [`DragRequest`] for any file or directory.
 ///
 /// Always offers `text/uri-list` and `text/plain` (the absolute path), and for image files within
@@ -162,7 +259,7 @@ fn build_drag_icon_for_preview(
     content_icon.or_else(|| build_mime_drag_icon(path))
 }
 
-fn build_drag_icon_from_image_state(image_state: &ImageState) -> Option<DragIcon> {
+pub fn build_drag_icon_from_image_state(image_state: &ImageState) -> Option<DragIcon> {
     let handle = image_state
         .preview_handle
         .as_ref()
@@ -170,6 +267,35 @@ fn build_drag_icon_from_image_state(image_state: &ImageState) -> Option<DragIcon
         .or(image_state.handle.as_ref())?;
 
     build_drag_icon_from_handle(handle)
+}
+
+/// Encodes an [`ImageState`]'s RGBA handle into PNG bytes for temporary DnD materialization.
+pub fn encode_image_state_to_png(image_state: &ImageState) -> Option<Vec<u8>> {
+    let handle = image_state
+        .handle
+        .as_ref()
+        .or(image_state.display_handle.as_ref())
+        .or(image_state.preview_handle.as_ref())?;
+    let Handle::Rgba {
+        width,
+        height,
+        pixels,
+        ..
+    } = handle
+    else {
+        return None;
+    };
+    let mut buf = Cursor::new(Vec::new());
+    image::write_buffer_with_format(
+        &mut buf,
+        pixels,
+        *width,
+        *height,
+        image::ColorType::Rgba8,
+        image::ImageFormat::Png,
+    )
+    .ok()?;
+    Some(buf.into_inner())
 }
 
 fn build_drag_icon_from_handle(handle: &Handle) -> Option<DragIcon> {

@@ -123,3 +123,23 @@ fn build_file_drag_request_offers_uri_and_plain_path_for_non_image_files_and_dir
     let dir_uri = String::from_utf8((dir_req.provider)("text/uri-list").unwrap()).unwrap();
     assert!(dir_uri.starts_with("file://"));
 }
+
+#[test]
+fn materialize_temp_dnd_file_writes_sanitized_file_with_inferred_ext_and_cleans_up() {
+    let png_magic = b"\x89PNG\r\n\x1a\nfake-png-data";
+    let path = materialize_temp_dnd_file("my/diagram: #1?", png_magic, None).unwrap();
+    assert!(path.exists());
+    assert_eq!(path.extension().and_then(|e| e.to_str()), Some("png"));
+    assert_eq!(std::fs::read(&path).unwrap(), png_magic);
+
+    let fallback_path = materialize_temp_dnd_file("", b"raw-bytes", Some("webp")).unwrap();
+    assert!(fallback_path.exists());
+    assert_eq!(
+        fallback_path.extension().and_then(|e| e.to_str()),
+        Some("webp")
+    );
+
+    cleanup_temp_dnd_dir();
+    assert!(!path.exists());
+    assert!(!fallback_path.exists());
+}

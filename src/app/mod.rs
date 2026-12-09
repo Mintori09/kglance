@@ -1657,11 +1657,14 @@ impl KglanceApp {
         let window =
             crate::ui::window::view_window_with_options(&self.state, preview_body, hide_footer);
         let is_mod = self.ctrl_held;
-        let can_drag_out = !self.state.file_name.is_empty()
-            && matches!(self.state.view_mode, crate::core::ViewMode::Detail)
-            && !self.state.show_trash_confirm_dialog
-            && self.state.lightbox.is_none()
-            && self.state.epub.lightbox.is_none();
+        let has_lightbox = self.state.lightbox.is_some()
+            || self.state.epub.lightbox.is_some()
+            || self.state.markdown.video_lightbox.is_some()
+            || self.state.epub.markdown_state.video_lightbox.is_some();
+        let can_drag_out = !self.state.show_trash_confirm_dialog
+            && (has_lightbox
+                || (!self.state.file_name.is_empty()
+                    && matches!(self.state.view_mode, crate::core::ViewMode::Detail)));
         let drag_filtered = crate::ui::components::drag_out::DragOutFilter::new(window)
             .ctrl_held(is_mod)
             .enabled(can_drag_out)

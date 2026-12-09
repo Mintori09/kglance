@@ -32,11 +32,75 @@ fn handle_start_drag_out(app: &KglanceApp) -> Task<Message> {
     let Some(window_id) = app.window_id else {
         return Task::none();
     };
+    if app.state.show_trash_confirm_dialog {
+        return Task::none();
+    }
+
+    if let Some(lb) = &app.state.lightbox {
+        let Some(item) = lb.items.get(lb.current_index) else {
+            return Task::none();
+        };
+        let path = std::path::Path::new(&item.id);
+        let icon = crate::core::dnd::build_drag_icon_from_image_state(&lb.image_state);
+        let fallback_png = if !path.exists() && item.in_memory_bytes.is_none() {
+            crate::core::dnd::encode_image_state_to_png(&lb.image_state)
+        } else {
+            None
+        };
+        let bytes = item.in_memory_bytes.as_deref().or(fallback_png.as_deref());
+        let name_hint = item.title.as_deref().unwrap_or(&item.id);
+        let ext_hint = path.extension().and_then(|e| e.to_str());
+        return crate::core::dnd::start_lightbox_drag(
+            window_id,
+            Some(path),
+            bytes,
+            name_hint,
+            ext_hint,
+            icon,
+        );
+    }
+
+    if let Some(lb) = &app.state.epub.lightbox {
+        let icon = crate::core::dnd::build_drag_icon_from_image_state(&lb.image_state);
+        let Some(png_bytes) = crate::core::dnd::encode_image_state_to_png(&lb.image_state) else {
+            return Task::none();
+        };
+        let active = std::path::Path::new(&lb.active_path);
+        let name_hint = active
+            .file_stem()
+            .and_then(|s| s.to_str())
+            .unwrap_or(&lb.active_path);
+        return crate::core::dnd::start_lightbox_drag(
+            window_id,
+            None,
+            Some(&png_bytes),
+            name_hint,
+            Some("png"),
+            icon,
+        );
+    }
+
+    if let Some(vlb) = app.state.markdown.video_lightbox.as_ref().or(app
+        .state
+        .epub
+        .markdown_state
+        .video_lightbox
+        .as_ref())
+    {
+        let path = std::path::Path::new(&vlb.src);
+        let ext_hint = path.extension().and_then(|e| e.to_str());
+        return crate::core::dnd::start_lightbox_drag(
+            window_id,
+            Some(path),
+            None,
+            &vlb.title,
+            ext_hint,
+            None,
+        );
+    }
+
     if app.state.file_name.is_empty()
         || !matches!(app.state.view_mode, crate::core::ViewMode::Detail)
-        || app.state.show_trash_confirm_dialog
-        || app.state.lightbox.is_some()
-        || app.state.epub.lightbox.is_some()
     {
         return Task::none();
     }
