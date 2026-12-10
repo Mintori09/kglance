@@ -1,5 +1,6 @@
 use std::path::Path;
 
+use crate::core::file_identity;
 use crate::features::common::parser::traits::{ParseError, PreviewParser};
 use crate::features::common::parser::types::ParsedContent;
 
@@ -123,6 +124,14 @@ impl PreviewParser for TextParser {
     }
 
     fn is_supported(&self, path: &Path) -> bool {
+        if path
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(file_identity::resolve)
+            .is_some()
+        {
+            return true;
+        }
         path.extension()
             .and_then(|e| e.to_str())
             .is_some_and(|e| self.supported_extensions().contains(&e))
@@ -138,9 +147,15 @@ impl PreviewParser for TextParser {
             .to_string();
 
         let language = path
-            .extension()
-            .and_then(|e| e.to_str())
-            .map(extension_to_language)
+            .file_name()
+            .and_then(|n| n.to_str())
+            .and_then(file_identity::resolve)
+            .map(|identity| identity.language)
+            .or_else(|| {
+                path.extension()
+                    .and_then(|e| e.to_str())
+                    .map(extension_to_language)
+            })
             .unwrap_or("Plain Text")
             .to_string();
 
@@ -185,6 +200,27 @@ mod tests {
         assert!(parser.is_supported(Path::new("test.rs")));
         assert!(parser.is_supported(Path::new("test.py")));
         assert!(!parser.is_supported(Path::new("test.zip")));
+    }
+
+    #[test]
+    fn detects_special_filename_language() {
+        let dir = tempfile::tempdir().unwrap();
+        let parser = TextParser::new();
+
+        let just = dir.path().join("justfile");
+        std::fs::write(&just, "build:\n\tcargo build\n").unwrap();
+        assert!(parser.is_supported(&just));
+        match parser.parse(&just).unwrap() {
+            ParsedContent::Text { language, .. } => assert_eq!(language, "Just"),
+            _ => panic!("expected Text variant"),
+        }
+
+        let cmake = dir.path().join("CMakeLists.txt");
+        std::fs::write(&cmake, "cmake_minimum_required(VERSION 3.0)\n").unwrap();
+        match parser.parse(&cmake).unwrap() {
+            ParsedContent::Text { language, .. } => assert_eq!(language, "CMake"),
+            _ => panic!("expected Text variant"),
+        }
     }
 
     #[test]

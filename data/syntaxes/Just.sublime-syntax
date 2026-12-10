@@ -1,0 +1,120 @@
+%YAML 1.2
+---
+name: Just
+file_extensions:
+  - just
+  - justfile
+scope: source.just
+first_line_match: '^#!/usr/bin/env\s+(-S\s+)?just\b'
+
+contexts:
+  main:
+    # Comments
+    - match: '#.*$'
+      scope: comment.line.number-sign.just
+
+    # Settings & directives (set export, set dotenv-load, alias, import, mod)
+    - match: '^\s*(set|alias|import|mod)\b'
+      scope: keyword.control.directive.just
+
+    # Recipe / target line: name arg1 arg2="default": @dependency
+    - match: '^([a-zA-Z_][a-zA-Z0-9_-]*)(?=\s*[:(])'
+      captures:
+        1: entity.name.function.recipe.just
+      push: recipe-header
+
+    # Variable assignment: foo := "bar" or foo += "bar"
+    - match: '^\s*([a-zA-Z_][a-zA-Z0-9_-]*)\s*(\+?:=)'
+      captures:
+        1: variable.other.assignment.just
+        2: keyword.operator.assignment.just
+
+    # Strings
+    - match: '"""'
+      scope: punctuation.definition.string.begin.just
+      push: ml-double-string
+    - match: "'''"
+      scope: punctuation.definition.string.begin.just
+      push: ml-single-string
+    - match: '"'
+      scope: punctuation.definition.string.begin.just
+      push: double-string
+    - match: "'"
+      scope: punctuation.definition.string.begin.just
+      push: single-string
+
+    # Backtick shell evaluation: `cmd`
+    - match: '`'
+      scope: punctuation.definition.string.backtick.begin.just
+      push: backtick-eval
+
+    # Interpolation: {{expr}}
+    - match: '\{\{'
+      scope: punctuation.definition.interpolation.begin.just
+      push: interpolation
+
+    # Operators & punctuation
+    - match: '&&|\|\||==|!=|:=|\+=|->|[@!$+-/*=]'
+      scope: keyword.operator.just
+    - match: '[(){}\[\],:]'
+      scope: punctuation.terminator.just
+
+  recipe-header:
+    - match: '\n'
+      pop: true
+    - match: '#.*$'
+      scope: comment.line.number-sign.just
+    - match: '"'
+      scope: punctuation.definition.string.begin.just
+      push: double-string
+    - match: "'"
+      scope: punctuation.definition.string.begin.just
+      push: single-string
+    - match: '\b(if|else)\b'
+      scope: keyword.control.just
+
+  interpolation:
+    - match: '\}\}'
+      scope: punctuation.definition.interpolation.end.just
+      pop: true
+    - match: '[a-zA-Z_][a-zA-Z0-9_-]*'
+      scope: variable.other.just
+
+  backtick-eval:
+    - match: '`'
+      scope: punctuation.definition.string.backtick.end.just
+      pop: true
+    - match: '\\.'
+      scope: constant.character.escape.just
+
+  double-string:
+    - meta_scope: string.quoted.double.just
+    - match: '\\.'
+      scope: constant.character.escape.just
+    - match: '"'
+      scope: punctuation.definition.string.end.just
+      pop: true
+
+  single-string:
+    - meta_scope: string.quoted.single.just
+    - match: '\\.'
+      scope: constant.character.escape.just
+    - match: "'"
+      scope: punctuation.definition.string.end.just
+      pop: true
+
+  ml-double-string:
+    - meta_scope: string.quoted.triple.double.just
+    - match: '\\.'
+      scope: constant.character.escape.just
+    - match: '"""'
+      scope: punctuation.definition.string.end.just
+      pop: true
+
+  ml-single-string:
+    - meta_scope: string.quoted.triple.single.just
+    - match: '\\.'
+      scope: constant.character.escape.just
+    - match: "'''"
+      scope: punctuation.definition.string.end.just
+      pop: true

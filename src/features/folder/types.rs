@@ -194,19 +194,14 @@ pub fn human_file_kind(name: &str, is_dir: bool) -> &'static str {
         return "Folder";
     }
 
+    if let Some(identity) = crate::core::file_identity::resolve(name) {
+        return identity.kind;
+    }
+
     let lower = name.to_ascii_lowercase();
     match lower.as_str() {
         "cargo.toml" => return "TOML Config",
         "cargo.lock" => return "Cargo Lockfile",
-        "cmakelists.txt" => return "CMake Config",
-        "dockerfile" | "containerfile" => return "Docker Config",
-        "makefile" => return "Makefile Script",
-        "license" | "license-mit" | "license-apache" | "copying" => return "License File",
-        "readme" | "readme.md" => return "Markdown Document",
-        ".gitignore" | ".gitattributes" | ".gitmodules" => return "Git Config",
-        ".editorconfig" => return "EditorConfig",
-        _ if lower.starts_with(".env") => return "Environment Config",
-        "justfile" => return "Justfile Script",
         _ => {}
     }
 

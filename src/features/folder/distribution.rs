@@ -4,6 +4,8 @@ use iced::widget::{column, container, row, text};
 use iced::{Color, Element, Length};
 
 use crate::app::Message;
+use crate::core::file_identity;
+pub use crate::core::file_identity::FileCategory;
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::tokens::{radius, spacing, typography};
 
@@ -18,7 +20,6 @@ pub struct FolderDistribution {
     pub media_bytes: u64,
     pub other_bytes: u64,
 }
-
 impl FolderDistribution {
     pub fn total_bytes(&self) -> u64 {
         self.code_bytes
@@ -78,23 +79,13 @@ pub fn scan_folder_distribution(root: &Path) -> FolderDistribution {
     dist
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum FileCategory {
-    Code,
-    Docs,
-    Data,
-    Media,
-    Folder,
-    Other,
-}
-
 impl FileCategory {
     pub fn from_filename(name: &str) -> Self {
-        let lower = name.to_ascii_lowercase();
-        if lower == "license" || lower.starts_with("license.") || lower == "readme" {
-            return Self::Docs;
+        if let Some(identity) = file_identity::resolve(name) {
+            return identity.category;
         }
-        let ext = lower.rsplit_once('.').map(|(_, ext)| ext).unwrap_or("");
+        let ext = name.to_ascii_lowercase();
+        let ext = ext.rsplit_once('.').map(|(_, ext)| ext).unwrap_or("");
         match ext {
             "rs" | "py" | "js" | "jsx" | "ts" | "tsx" | "c" | "h" | "cpp" | "hpp" | "cc" | "go"
             | "java" | "kt" | "rb" | "php" | "sh" | "bash" | "zsh" | "html" | "css" | "scss"
@@ -107,44 +98,6 @@ impl FileCategory {
             | "heic" | "mp3" | "wav" | "flac" | "ogg" | "m4a" | "aac" | "opus" | "mp4" | "mkv"
             | "webm" | "mov" | "avi" => Self::Media,
             _ => Self::Other,
-        }
-    }
-
-    pub fn from_kind_or_name(kind: &str, is_dir: bool) -> Self {
-        if is_dir {
-            return Self::Folder;
-        }
-
-        let k = kind.to_ascii_lowercase();
-        if k.contains("config")
-            || k.contains("toml")
-            || k.contains("json")
-            || k.contains("yaml")
-            || k.contains("lock")
-            || k.contains("git")
-        {
-            Self::Data
-        } else if k.contains("document")
-            || k.contains("markdown")
-            || k.contains("pdf")
-            || k.contains("license")
-            || k.contains("text")
-        {
-            Self::Docs
-        } else if k.contains("script")
-            || k.contains("rust")
-            || k.contains("python")
-            || k.contains("c ")
-            || k.contains("cpp")
-            || k.contains("javascript")
-            || k.contains("typescript")
-            || k.contains("html")
-        {
-            Self::Code
-        } else if k.contains("image") || k.contains("audio") || k.contains("video") {
-            Self::Media
-        } else {
-            Self::Other
         }
     }
 
@@ -283,6 +236,19 @@ mod tests {
         // Extensionless files whose names match an extension must not be misclassified
         assert_eq!(FileCategory::from_filename("md"), FileCategory::Other);
         assert_eq!(FileCategory::from_filename("json"), FileCategory::Other);
+        assert_eq!(FileCategory::from_filename("justfile"), FileCategory::Code);
+        assert_eq!(
+            FileCategory::from_filename("CMakeLists.txt"),
+            FileCategory::Code
+        );
+        assert_eq!(
+            FileCategory::from_filename("Dockerfile"),
+            FileCategory::Code
+        );
+        assert_eq!(
+            FileCategory::from_filename(".gitignore"),
+            FileCategory::Data
+        );
     }
 
     #[test]

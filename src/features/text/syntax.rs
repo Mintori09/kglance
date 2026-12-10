@@ -387,16 +387,16 @@ pub fn find_syntax_for_extension(ext: &str) -> &'static SyntaxReference {
                 "cs" | "csharp" => "cs",
                 "json" | "jsonc" | "json5" | "jsonl" | "ndjson" | "geojson" | "ipynb" => "json",
                 "md" | "markdown" | "mdown" | "mkdn" => "md",
-                "toml" | "cargo.lock" | "gopkg.lock" | "pipfile" | "poetry.lock" => "toml",
+                "toml" | "cargo.lock" | "gopkg.lock" | "pipfile" | "poetry.lock" | "desktop" => {
+                    "toml"
+                }
                 "kt" | "kts" | "kotlin" => "java",
                 "swift" => "rs",
                 "go" | "golang" => "go",
                 "sql" | "psql" | "pgsql" | "mysql" => "sql",
-                "dockerfile" | "containerfile" => "sh",
-                "cmake" | "cmakelists.txt" => "make",
-                "make" | "makefile" | "gnumakefile" | "justfile" | "just" => "make",
-                "ini" | "conf" | "config" | "cfg" | "properties" | "desktop" | "gitignore"
-                | "gitconfig" | "gitmodules" | "gitattributes" => "yaml",
+                "cmake" => "make",
+                "make" => "make",
+                "ini" | "conf" | "config" | "cfg" | "properties" => "yaml",
                 "lua" => "lua",
                 "rb" | "ruby" | "gemfile" | "rakefile" => "ruby",
                 "php" | "phtml" => "php",
@@ -446,7 +446,6 @@ mod tests {
     fn test_find_syntax_for_extension_fallbacks() {
         let ts = find_syntax_for_extension("ts");
         assert_eq!(ts.name, "TypeScript");
-
         let typescript = find_syntax_for_extension("typescript");
         assert_eq!(typescript.name, "TypeScript");
 
@@ -487,6 +486,15 @@ mod tests {
         let toml_syntax = ss.find_syntax_by_extension("toml");
         assert!(toml_syntax.is_some());
         assert_eq!(toml_syntax.unwrap().name, "TOML");
+    }
+
+    #[test]
+    fn test_just_syntax_loaded() {
+        let ss = global_syntax_set();
+        let just_syntax = ss.find_syntax_by_extension("just");
+        assert!(just_syntax.is_some());
+        assert_eq!(just_syntax.unwrap().name, "Just");
+        assert_eq!(find_syntax_for_extension("justfile").name, "Just");
     }
 
     #[test]

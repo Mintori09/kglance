@@ -9,6 +9,7 @@ fn main() {
     let syntax_files = [
         ("data/syntaxes/TypeScript.sublime-syntax", "TypeScript"),
         ("data/syntaxes/TOML.sublime-syntax", "TOML"),
+        ("data/syntaxes/Just.sublime-syntax", "Just"),
     ];
 
     println!("cargo:rerun-if-changed=build.rs");

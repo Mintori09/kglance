@@ -1,3 +1,4 @@
+use crate::core::file_identity;
 use crate::core::types::KglanceState;
 use crate::features::text::anchor::ViewportAnchor;
 use crate::features::text::display_map::{DisplayMap, WrapMode};
@@ -99,10 +100,13 @@ pub fn populate_state(
     _line_numbers: String,
     language: &str,
 ) {
+    let path = Path::new(&state.file_name);
     let path_ext = if !state.file_name.is_empty() {
-        Path::new(&state.file_name)
-            .extension()
-            .and_then(|e| e.to_str())
+        path.file_name()
+            .and_then(|n| n.to_str())
+            .and_then(file_identity::resolve)
+            .map(|identity| identity.syntax)
+            .or_else(|| path.extension().and_then(|e| e.to_str()))
             .unwrap_or(language)
     } else {
         language
