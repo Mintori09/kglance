@@ -6,11 +6,9 @@ use std::path::Path;
 
 #[test]
 fn test_reference_pdf_memory_footprint() {
-    let pdf_path = Path::new("/home/mintori/Desktop/Mimi_Kara_Oboeru_N3-Goi.pdf");
-    if !pdf_path.exists() {
-        println!("Reference PDF not found, skipping benchmark.");
-        return;
-    }
+    let pdf_path =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/e2e/sample_large.pdf");
+    let pdf_path = pdf_path.as_path();
 
     let doc = mupdf::Document::open(pdf_path).expect("Open document");
     let page_count = doc.page_count().expect("Page count") as usize;

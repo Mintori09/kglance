@@ -27,6 +27,8 @@ bash scripts/generate_e2e_fixtures.sh
 ## Binary Fixtures
 
 - `sample.pdf` — Minimal valid 1-page PDF-1.4 document
+- `sample_multi.pdf` — 20-page PDF for PDF scroll/lazy-loading tests
+- `sample_large.pdf` — 120-page PDF for PDF memory/cache tests
 - `sample.epub` — Minimal valid EPUB 2.0 archive
 - `sample.png` — 64x64 solid PNG image
 - `sample.mp3` — 1-second 440 Hz sine wave MP3

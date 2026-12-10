@@ -178,37 +178,32 @@ fn test_vault_detection_and_resolution() {
 }
 
 #[test]
-fn test_resolve_against_real_user_vault_if_present() {
-    let real_note = Path::new(
-        "/home/mintori/Documents/Obsidian/02_University/S03-Database/Chương 6. Phụ thuộc hàm.md",
-    );
-    if real_note.exists() {
-        let resolved = resolve_vault_path(
-            "att.iY_fpIo1vupv5U-RgbGiMiF6u8MT3Q8K_7UGs_7Quco.jpg",
-            real_note,
-        );
-        assert!(
-            resolved.is_some(),
-            "Should find attachment in real user vault"
-        );
-        let path = resolved.unwrap();
-        assert!(path.exists(), "Resolved file must exist on disk");
-        assert!(path.ends_with("att.iY_fpIo1vupv5U-RgbGiMiF6u8MT3Q8K_7UGs_7Quco.jpg"));
-    }
+fn test_resolve_against_local_vault_attachments() {
+    let temp_dir = tempfile::tempdir().unwrap();
+    let vault_root = temp_dir.path().join("MyVault");
+    fs::create_dir_all(vault_root.join(".obsidian")).unwrap();
+    let notes_dir = vault_root.join("notes");
+    fs::create_dir_all(&notes_dir).unwrap();
 
-    let real_note_2 = Path::new(
-        "/home/mintori/Documents/Obsidian/01_Document/03_Technology/Bookmarks_Web/Plasma Reddit Feeder.md",
-    );
-    if real_note_2.exists() {
-        let resolved = resolve_vault_path("_image/plasma-reddit-feeder.png", real_note_2);
-        assert!(
-            resolved.is_some(),
-            "Should find plasma reddit feeder image with extension fallback"
-        );
-        let path = resolved.unwrap();
-        assert!(path.exists(), "Resolved file must exist on disk");
-        assert!(path.ends_with("plasma-reddit-feeder.jpg"));
-    }
+    // 1. Attachment stored next to the note (note-relative resolution).
+    let note = notes_dir.join("Chương 6. Phụ thuộc hàm.md");
+    fs::write(&note, "# Note").unwrap();
+    let attachment = notes_dir.join("att.iY_fpIo1vupv5U-RgbGiMiF6u8MT3Q8K_7UGs_7Quco.jpg");
+    fs::write(&attachment, b"img").unwrap();
+
+    let resolved = resolve_vault_path("att.iY_fpIo1vupv5U-RgbGiMiF6u8MT3Q8K_7UGs_7Quco.jpg", &note);
+    assert_eq!(resolved.as_deref(), Some(attachment.as_path()));
+
+    // 2. Extension fallback: note refers to ".png" but file on disk is ".jpg".
+    let note_2 = notes_dir.join("Bookmarks.md");
+    fs::write(&note_2, "# Bookmarks").unwrap();
+    let image_dir = vault_root.join("_image");
+    fs::create_dir_all(&image_dir).unwrap();
+    let actual_image = image_dir.join("plasma-reddit-feeder.jpg");
+    fs::write(&actual_image, b"img").unwrap();
+
+    let resolved = resolve_vault_path("_image/plasma-reddit-feeder.png", &note_2);
+    assert_eq!(resolved.as_deref(), Some(actual_image.as_path()));
 }
 
 #[test]

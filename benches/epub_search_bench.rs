@@ -6,22 +6,33 @@ use kglance::features::epub::parser::{EpubParser, load_chapter_from_epub};
 use kglance::features::epub::search::{block_to_searchable_text, search_epub_chapters};
 use kglance::parsers::markdown::{Block, Inline};
 use std::hint::black_box;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
+/// Returns sample EPUBs to benchmark against.
+///
+/// Point `KGLANCE_BENCH_DATA` at a directory of `.epub` files for real-world
+/// measurements; otherwise the committed e2e fixture is used.
 fn find_sample_epubs() -> Vec<PathBuf> {
-    let candidate_paths = [
-        "/home/mintori/Downloads/Telegram Desktop/Automate_the_Boring_Stuff_with_Python,_3rd_Edition_Al_Sweigart_3.epub",
-        "/home/mintori/Downloads/Telegram Desktop/Atomic_Habits_Thay_Đổi_Tí_Hon,_Hiệu_Quả_Bất_Ngờ_James.epub",
-        "/home/mintori/Downloads/Tư Duy Chiến Lược - Avinash K. Dixit & Bary J. Nalebuff.epub",
-        "/home/mintori/Downloads/Telegram Desktop/Secure_Coding_in_TypeScript_Best_Practices_and_Baldurs_L_2025_1 (3).epub",
-    ];
+    if let Some(dir) = std::env::var_os("KGLANCE_BENCH_DATA") {
+        let mut found: Vec<PathBuf> = std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| {
+                path.extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("epub"))
+                    && path.is_file()
+            })
+            .collect();
+        found.sort();
+        if !found.is_empty() {
+            return found;
+        }
+    }
 
-    candidate_paths
-        .iter()
-        .map(Path::new)
-        .filter(|p| p.exists())
-        .map(Path::to_path_buf)
-        .collect()
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/e2e/sample.epub");
+    vec![fixture]
 }
 
 fn create_synthetic_chapters(

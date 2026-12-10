@@ -62,7 +62,7 @@ fn test_unsupported_all_themes_contrast_and_render() {
         file_size: 235116,
         file_type: "Packet Tracer Packet Capture".to_string(),
         modified: Some(std::time::SystemTime::UNIX_EPOCH),
-        location: "/home/mintori/Desktop/Study-University/Network/Lab 1 - Coffee.pkt".to_string(),
+        location: "/home/user/Desktop/Study-University/Network/Lab 1 - Coffee.pkt".to_string(),
         is_binary: true,
     };
 

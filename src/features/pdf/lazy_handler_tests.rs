@@ -12,10 +12,10 @@ fn test_window_range_filtering() {
 
 #[tokio::test]
 async fn test_process_page_loading_renders_subsequent_pages_on_scroll() {
-    let pdf_path = "/home/mintori/Downloads/Nghệ Thuật Tư Duy Ngược Dòng - Humphrey Bancroft Neill & Thùy Dương (dịch).pdf";
-    if !std::path::Path::new(pdf_path).exists() {
-        return;
-    }
+    let pdf_path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/e2e/sample_multi.pdf"
+    );
 
     let (tx, mut rx) = iced::futures::channel::mpsc::channel(16);
     let visible_page = Arc::new(AtomicUsize::new(0));
@@ -92,10 +92,10 @@ async fn test_process_page_loading_renders_subsequent_pages_on_scroll() {
 
 #[tokio::test]
 async fn test_process_page_loading_exits_on_generation_id_change() {
-    let pdf_path = "/home/mintori/Downloads/Nghệ Thuật Tư Duy Ngược Dòng - Humphrey Bancroft Neill & Thùy Dương (dịch).pdf";
-    if !std::path::Path::new(pdf_path).exists() {
-        return;
-    }
+    let pdf_path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/fixtures/e2e/sample_multi.pdf"
+    );
 
     let (tx, mut rx) = iced::futures::channel::mpsc::channel(16);
     let visible_page = Arc::new(AtomicUsize::new(0));

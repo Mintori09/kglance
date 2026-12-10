@@ -1,13 +1,49 @@
 use super::*;
 use std::collections::HashMap;
-use std::path::Path;
+use std::io::Write;
 
 #[test]
-fn test_parse_markdown_syntax_documentation_desktop_file() {
-    let desktop_path = Path::new("/home/mintori/Desktop/markdown-syntax-documentation.md");
-    if !desktop_path.exists() {
-        return;
-    }
+fn test_parse_markdown_syntax_documentation() {
+    let markdown = r#"Markdown: Syntax
+================
+
+## Overview
+
+## Philosophy
+
+## Inline HTML
+
+## Block Elements
+
+### Headers
+
+### Blockquotes
+
+### Lists
+
+### Code Blocks
+
+### Horizontal Rules
+
+## Span Elements
+
+### Links
+
+### Emphasis
+
+### Code
+
+### Images
+
+## Miscellaneous
+
+### Backslash Escapes
+
+### Automatic Links
+"#;
+    let mut tmp = tempfile::NamedTempFile::new().expect("create temp markdown file");
+    tmp.write_all(markdown.as_bytes()).expect("write markdown");
+    let desktop_path = tmp.path();
 
     let parser = MarkdownParser::new();
     let result = parser.parse(desktop_path);

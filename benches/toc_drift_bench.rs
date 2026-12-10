@@ -18,8 +18,7 @@ use kglance::features::markdown::view::components::inline_spans::{SpanCtx, inlin
 use kglance::ui::theme::AppTheme;
 use std::cell::Cell;
 use std::collections::HashMap;
-use std::fs;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 fn measure_intrinsic_block_height(
     block: &Block,
@@ -250,20 +249,40 @@ fn analyze_blocks_toc_drift(
     )
 }
 
+/// Returns a sample EPUB for drift analysis.
+///
+/// Point `KGLANCE_BENCH_DATA` at a directory of `.epub` files for real-world
+/// measurements; otherwise the committed e2e fixture is used.
 fn find_sample_epub() -> Option<PathBuf> {
-    let candidate_paths = [
-        "/home/mintori/Downloads/Phia Dong Vuon Dia Dang - John Steinbeck.epub",
-        "/home/mintori/Downloads/Siêu Năng Suất - Chris Bailey & Ngô Thế Vinh (dịch).epub",
-        "/home/mintori/Downloads/Telegram Desktop/Automate_the_Boring_Stuff_with_Python,_3rd_Edition_Al_Sweigart_3.epub",
-        "/home/mintori/Downloads/Telegram Desktop/Atomic_Habits_Thay_Đổi_Tí_Hon,_Hiệu_Quả_Bất_Ngờ_James.epub",
-    ];
-    for p in &candidate_paths {
-        let path = Path::new(p);
-        if path.exists() {
-            return Some(path.to_path_buf());
+    if let Some(dir) = std::env::var_os("KGLANCE_BENCH_DATA") {
+        let first = std::fs::read_dir(dir)
+            .into_iter()
+            .flatten()
+            .flatten()
+            .map(|entry| entry.path())
+            .filter(|path| {
+                path.extension()
+                    .is_some_and(|ext| ext.eq_ignore_ascii_case("epub"))
+                    && path.is_file()
+            })
+            .min();
+        if first.is_some() {
+            return first;
         }
     }
-    None
+
+    Some(PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/e2e/sample.epub"))
+}
+
+/// Synthetic Markdown document with enough blocks for drift measurements.
+fn sample_markdown() -> String {
+    let mut content = String::from("# Sample Document\n\nIntro paragraph.\n\n");
+    for i in 0..100 {
+        content.push_str(&format!(
+            "## Section {i}\n\nParagraph {i} with **bold** and `code` text.\n\n- Item one\n- Item two\n- Item three\n\n"
+        ));
+    }
+    content
 }
 
 pub fn run_full_toc_analysis() {
@@ -276,12 +295,7 @@ pub fn run_full_toc_analysis() {
     );
 
     // 1. MARKDOWN TOC ANALYSIS
-    let md_path = Path::new("/home/mintori/Desktop/05.md");
-    let md_content = if md_path.exists() {
-        fs::read_to_string(md_path).expect("Read 05.md")
-    } else {
-        "# Header 1\nSome text\n## Header 2\nMore text\n".to_string()
-    };
+    let md_content = sample_markdown();
     let md_blocks = parse_to_blocks(&md_content);
     let image_sizes = HashMap::new();
 
@@ -289,7 +303,7 @@ pub fn run_full_toc_analysis() {
     let widths = [600.0f32, 760.0f32, 960.0f32, 1200.0f32];
 
     println!(
-        "\n[1] MARKDOWN TOC ACCURACY MATRIX (Target: 05.md, {} blocks)",
+        "\n[1] MARKDOWN TOC ACCURACY MATRIX (Target: synthetic document, {} blocks)",
         md_blocks.len()
     );
     println!("{:-<106}", "");
@@ -488,12 +502,7 @@ fn bench_toc_extraction(c: &mut Criterion) {
     run_full_toc_analysis();
 
     let mut group = c.benchmark_group("toc_extraction");
-    let target_path = Path::new("/home/mintori/Desktop/05.md");
-    let content = if target_path.exists() {
-        fs::read_to_string(target_path).expect("Read 05.md")
-    } else {
-        "# Header\nParagraph\n".to_string()
-    };
+    let content = sample_markdown();
     let blocks = parse_to_blocks(&content);
     let image_sizes = HashMap::new();
 

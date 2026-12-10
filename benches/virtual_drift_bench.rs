@@ -15,8 +15,6 @@ use kglance::features::markdown::view::components::inline_spans::{SpanCtx, inlin
 use kglance::ui::theme::AppTheme;
 use std::cell::Cell;
 use std::collections::HashMap;
-use std::fs;
-use std::path::Path;
 
 fn measure_intrinsic_block_height(
     block: &Block,
@@ -150,13 +148,19 @@ struct ErrorSummary {
     total_real: f32,
 }
 
+/// Synthetic Markdown document with enough blocks for drift measurements.
+fn sample_markdown() -> String {
+    let mut content = String::from("# Sample Document\n\nParagraph with CJK text 日本語.\n\n");
+    for i in 0..100 {
+        content.push_str(&format!(
+            "## Section {i}\n\nParagraph {i} with **bold** and `code` text.\n\n- Item one\n- Item two\n- Item three\n\n"
+        ));
+    }
+    content
+}
+
 pub fn run_multi_size_matrix_analysis() {
-    let target_path = Path::new("/home/mintori/Desktop/05.md");
-    let content = if target_path.exists() {
-        fs::read_to_string(target_path).expect("Read 05.md")
-    } else {
-        "# Header\nParagraph with CJK text\n".to_string()
-    };
+    let content = sample_markdown();
 
     let blocks = parse_to_blocks(&content);
     let total_blocks = blocks.len();
@@ -170,7 +174,7 @@ pub fn run_multi_size_matrix_analysis() {
         "=========================================================================================================="
     );
     println!(
-        "  MULTI-SIZE MATRIX BENCHMARK: VIRTUAL DRIFT ANALYSIS (/home/mintori/Desktop/05.md, {total_blocks} Blocks)"
+        "  MULTI-SIZE MATRIX BENCHMARK: VIRTUAL DRIFT ANALYSIS (synthetic document, {total_blocks} Blocks)"
     );
     println!(
         "=========================================================================================================="
@@ -334,12 +338,7 @@ pub fn run_multi_size_matrix_analysis() {
 fn bench_virtual_drift(c: &mut Criterion) {
     run_multi_size_matrix_analysis();
 
-    let target_path = Path::new("/home/mintori/Desktop/05.md");
-    let content = if target_path.exists() {
-        fs::read_to_string(target_path).unwrap_or_default()
-    } else {
-        "# Header\nParagraph\n".into()
-    };
+    let content = sample_markdown();
     let blocks = parse_to_blocks(&content);
     let image_sizes = HashMap::new();
 

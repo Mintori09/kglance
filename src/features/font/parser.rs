@@ -272,16 +272,10 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_font_parser_merriweather() {
-        let path =
-            Path::new("/home/mintori/.local/share/fonts/Merriweather/Merriweather-Regular.ttf");
-        if !path.exists() {
-            return;
-        }
+    fn test_font_parser_sample_fixture() {
+        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/e2e/sample.ttf");
         let parser = FontParser;
-        let content = parser
-            .parse(path)
-            .expect("failed to parse merriweather font");
+        let content = parser.parse(&path).expect("failed to parse sample font");
         match content {
             ParsedContent::Font {
                 name,
@@ -291,9 +285,9 @@ mod tests {
                 is_italic,
                 ..
             } => {
-                assert_eq!(name, "Merriweather Regular");
-                assert_eq!(family, "Merriweather");
-                assert_eq!(post_script_name, Some("Merriweather-Regular".to_string()));
+                assert_eq!(name, "Noto Sans Test Regular");
+                assert_eq!(family, "Noto Sans Test");
+                assert_eq!(post_script_name, Some("NotoSansTest-Regular".to_string()));
                 assert_eq!(weight, 400);
                 assert!(!is_italic);
             }

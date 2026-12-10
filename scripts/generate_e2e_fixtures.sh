@@ -166,6 +166,46 @@ with open("$OUT_DIR/sample.pdf", "wb") as f:
     f.write(body)
 PY
 
+# 4b. Multi-page PDFs for scroll/lazy-loading and memory tests
+python3 - <<PY
+def build_multipage_pdf(path, page_count):
+    objs = {}
+    page_ids = [4 + 2 * i for i in range(page_count)]
+    content_ids = [5 + 2 * i for i in range(page_count)]
+    objs[1] = b"1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n"
+    kids = " ".join(f"{pid} 0 R" for pid in page_ids)
+    objs[2] = f"2 0 obj\n<< /Type /Pages /Kids [{kids}] /Count {page_count} >>\nendobj\n".encode()
+    objs[3] = b"3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>\nendobj\n"
+    for i in range(page_count):
+        pid, cid = page_ids[i], content_ids[i]
+        objs[pid] = (
+            f"{pid} 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] "
+            f"/Contents {cid} 0 R /Resources << /Font << /F1 3 0 R >> >> >>\nendobj\n"
+        ).encode()
+        stream = f"BT /F1 12 Tf 20 100 Td (Page {i + 1}) Tj ET".encode()
+        objs[cid] = (
+            f"{cid} 0 obj\n<< /Length {len(stream)} >>\nstream\n".encode()
+            + stream
+            + b"\nendstream\nendobj\n"
+        )
+    body = bytearray(b"%PDF-1.4\n")
+    offsets = {}
+    for oid in sorted(objs):
+        offsets[oid] = len(body)
+        body.extend(objs[oid])
+    xref_pos = len(body)
+    max_id = max(objs)
+    body.extend(f"xref\n0 {max_id + 1}\n0000000000 65535 f \n".encode())
+    for oid in range(1, max_id + 1):
+        body.extend(f"{offsets[oid]:010d} 00000 n \n".encode())
+    body.extend(f"trailer\n<< /Size {max_id + 1} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n".encode())
+    with open(path, "wb") as f:
+        f.write(body)
+
+build_multipage_pdf("$OUT_DIR/sample_multi.pdf", 20)
+build_multipage_pdf("$OUT_DIR/sample_large.pdf", 120)
+PY
+
 # 5. Minimal valid EPUB
 python3 - <<PY
 import zipfile

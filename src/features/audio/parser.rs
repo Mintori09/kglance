@@ -280,27 +280,23 @@ mod tests {
     }
 
     #[test]
-    fn test_parse_mp3_with_cover() {
+    fn test_parse_mp3_sample_fixture() {
         let parser = AudioParser;
-        let test_path =
-            Path::new("/home/mintori/Desktop/Youtube/Thanh Trừ ｜ Lời Việt ｜ Hàn Dung Cover.mp3");
-        if test_path.exists() {
-            let res = parser.parse(test_path).expect("parse failed");
-            if let ParsedContent::Audio {
-                title,
-                artist,
-                cover_art,
-                duration_secs,
-                ..
-            } = res
-            {
-                assert_eq!(title, "Thanh Trừ | Lời Việt | Hàn Dung Cover");
-                assert_eq!(artist, "Hàn Dung Official 🎵");
-                assert!(cover_art.is_some(), "Expected cover art to be extracted");
-                assert_eq!(duration_secs, 178);
-            } else {
-                panic!("Expected ParsedContent::Audio");
-            }
-        }
+        let test_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/e2e/sample.mp3");
+        let res = parser.parse(&test_path).expect("parse failed");
+        let ParsedContent::Audio {
+            title,
+            artist,
+            cover_art,
+            duration_secs,
+            ..
+        } = res
+        else {
+            panic!("Expected ParsedContent::Audio");
+        };
+        assert!(!title.is_empty(), "Title should fall back to file stem");
+        assert_eq!(artist, "");
+        assert!(cover_art.is_none(), "Fixture has no embedded cover art");
+        assert!(duration_secs <= 2, "Fixture is ~1s, got {duration_secs}");
     }
 }

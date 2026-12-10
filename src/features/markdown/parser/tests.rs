@@ -1388,40 +1388,51 @@ fn test_adjacent_text_and_display_math() {
 }
 
 #[test]
-fn test_cong_thuc_toan_va_khoa_hoc_latex_file() {
-    let path = "/home/mintori/Downloads/cong_thuc_toan_va_khoa_hoc_latex.md";
-    if let Ok(content) = std::fs::read_to_string(path) {
-        let blocks = parse_to_blocks(&content);
-        assert!(!blocks.is_empty(), "Should parse blocks from document");
+fn test_latex_math_blocks_render_without_corruption() {
+    let content = r#"# Math
 
-        // Verify that math inlines and display blocks are extracted properly
-        let mut total_math = 0;
-        for block in &blocks {
-            match block {
-                Block::Math(latex) => {
-                    total_math += 1;
-                    let text = crate::features::markdown::view::components::inline_spans::render_latex_to_text(latex);
-                    assert!(!text.contains("∈fty"), "Must not contain corrupted ∈fty");
-                    assert!(!text.contains("·s"), "Must not contain corrupted ·s");
-                }
-                Block::Paragraph(inlines) => {
-                    for inline in inlines {
-                        if let Inline::InlineMath(latex) | Inline::DisplayMath(latex) = inline {
-                            total_math += 1;
-                            let text = crate::features::markdown::view::components::inline_spans::render_latex_to_text(latex);
-                            assert!(!text.contains("∈fty"), "Must not contain corrupted ∈fty");
-                            assert!(!text.contains("·s"), "Must not contain corrupted ·s");
-                        }
+$\infty$, $\cdot$, $a^2 + b^2 = c^2$
+
+$$\int_0^\infty e^{-x} dx = 1$$
+
+$$\sum_{i=1}^n i = \frac{n(n+1)}{2}$$
+
+$$\vec{a} \cdot \vec{b} = |a||b|\cos\theta$$
+
+Inline: $E = mc^2$, $F = ma$, $x \in \mathbb{R}$, $\alpha$, $\beta$, $\gamma$.
+"#;
+    let blocks = parse_to_blocks(content);
+    assert!(!blocks.is_empty(), "Should parse blocks from document");
+
+    let mut total_math = 0;
+    for block in &blocks {
+        match block {
+            Block::Math(latex) => {
+                total_math += 1;
+                let text =
+                    crate::features::markdown::view::components::inline_spans::render_latex_to_text(
+                        latex,
+                    );
+                assert!(!text.contains("∈fty"), "Must not contain corrupted ∈fty");
+                assert!(!text.contains("·s"), "Must not contain corrupted ·s");
+            }
+            Block::Paragraph(inlines) => {
+                for inline in inlines {
+                    if let Inline::InlineMath(latex) | Inline::DisplayMath(latex) = inline {
+                        total_math += 1;
+                        let text = crate::features::markdown::view::components::inline_spans::render_latex_to_text(latex);
+                        assert!(!text.contains("∈fty"), "Must not contain corrupted ∈fty");
+                        assert!(!text.contains("·s"), "Must not contain corrupted ·s");
                     }
                 }
-                _ => {}
             }
+            _ => {}
         }
-        assert!(
-            total_math > 10,
-            "Document should contain multiple math equations"
-        );
     }
+    assert!(
+        total_math > 10,
+        "Document should contain multiple math equations"
+    );
 }
 
 #[test]
@@ -1596,20 +1607,12 @@ fn test_fast_rescale_and_update_markdown_layout_anchoring() {
 #[test]
 fn test_virtual_scroll_top_and_bottom_invariants() {
     use std::collections::HashMap;
-    let path = "/home/mintori/Desktop/Buổi 1.md";
-    let content = match std::fs::read_to_string(path) {
-        Ok(c) => c,
-        Err(_) => {
-            // Fallback synthetic 100-block markdown document
-            let mut s = String::new();
-            for i in 0..100 {
-                s.push_str(&format!(
-                    "## Heading {i}\n\n- Item 1\n- Item 2\n- Item 3\n- Item 4\n\n"
-                ));
-            }
-            s
-        }
-    };
+    let mut content = String::new();
+    for i in 0..100 {
+        content.push_str(&format!(
+            "## Heading {i}\n\n- Item 1\n- Item 2\n- Item 3\n- Item 4\n\n"
+        ));
+    }
     let blocks = parse_to_blocks(&content);
     let image_sizes = HashMap::new();
     let font_size = 14.0;

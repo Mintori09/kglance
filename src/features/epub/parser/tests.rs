@@ -4,6 +4,15 @@ use super::*;
 use std::fs::File;
 use std::io::Write;
 
+/// Resolves a sample file from the directory named by `KGLANCE_TEST_DATA`.
+///
+/// Some regression tests parse real-world EPUBs that are too large to commit.
+/// Set `KGLANCE_TEST_DATA=/path/to/samples` and run with `--run-ignored` to
+/// exercise them locally; they are skipped by default.
+fn test_data_file(name: &str) -> Option<std::path::PathBuf> {
+    std::env::var_os("KGLANCE_TEST_DATA").map(|dir| std::path::PathBuf::from(dir).join(name))
+}
+
 #[test]
 fn test_decode_html_entities() {
     let text = "&#x201C;Cough. Let&#x2019;s talk.&#x201D; \\-Haha";
@@ -1943,14 +1952,13 @@ fn test_block_style_underline_resolution() {
 }
 
 #[test]
+#[ignore = "requires KGLANCE_TEST_DATA pointing to a directory with sample EPUBs"]
 fn test_epub_why_nations_fail_notes_chapter15_style() {
-    let epub_path =
-        std::path::Path::new("/home/mintori/Downloads/Vì sao các quốc gia thất bại.epub");
-    if !epub_path.exists() {
-        return;
-    }
+    let Some(epub_path) = test_data_file("Vì sao các quốc gia thất bại.epub") else {
+        panic!("set KGLANCE_TEST_DATA to a directory containing the sample EPUBs");
+    };
     let (blocks, _, styles) =
-        load_chapter_content_and_images_from_epub(epub_path, "Text/028.html", None)
+        load_chapter_content_and_images_from_epub(&epub_path, "Text/028.html", None)
             .expect("Must load 028.html");
 
     let mut found = false;
@@ -2017,12 +2025,10 @@ fn test_coalesce_adjacent_formatting_spans_vietnamese() {
     let md3 = super::html::convert_html_to_markdown_with_stylesheet(html3, &stylesheet);
     assert_eq!(md3, "**Vì sao các Quốc gia Thất bại**");
 
-    // 4. Verify in real EPUB chapters 009.html and 003.html
-    let epub_path =
-        std::path::Path::new("/home/mintori/Downloads/Vì sao các quốc gia thất bại.epub");
-    if epub_path.exists() {
+    // 4. Verify against the real EPUB chapters 009.html and 003.html (opt-in).
+    if let Some(epub_path) = test_data_file("Vì sao các quốc gia thất bại.epub") {
         let (blocks_009, _, _) =
-            load_chapter_content_and_images_from_epub(epub_path, "Text/009.html", None)
+            load_chapter_content_and_images_from_epub(&epub_path, "Text/009.html", None)
                 .expect("Must load 009.html");
         let all_text_009: Vec<_> = blocks_009
             .iter()
@@ -2039,7 +2045,7 @@ fn test_coalesce_adjacent_formatting_spans_vietnamese() {
         );
 
         let (blocks_003, _, _) =
-            load_chapter_content_and_images_from_epub(epub_path, "Text/003.html", None)
+            load_chapter_content_and_images_from_epub(&epub_path, "Text/003.html", None)
                 .expect("Must load 003.html");
         let all_text_003: Vec<_> = blocks_003
             .iter()
@@ -2164,14 +2170,13 @@ fn test_heading_with_br_keeps_multiline_softbreak() {
 }
 
 #[test]
+#[ignore = "requires KGLANCE_TEST_DATA pointing to a directory with sample EPUBs"]
 fn test_epub_chapter_1_opening_paragraph_not_polluted_by_drop_cap() {
-    let epub_path =
-        std::path::Path::new("/home/mintori/Downloads/Vì sao các quốc gia thất bại.epub");
-    if !epub_path.exists() {
-        return;
-    }
+    let Some(epub_path) = test_data_file("Vì sao các quốc gia thất bại.epub") else {
+        panic!("set KGLANCE_TEST_DATA to a directory containing the sample EPUBs");
+    };
     let (blocks, _, styles) =
-        load_chapter_content_and_images_from_epub(epub_path, "Text/011.html", None)
+        load_chapter_content_and_images_from_epub(&epub_path, "Text/011.html", None)
             .expect("Must load 011.html");
 
     // Check heading has softbreak
@@ -2248,11 +2253,9 @@ fn test_epub_chapter1_heading_center_and_tag_selector() {
     assert!(h1_style.is_bold);
     assert_eq!(h1_style.font_scale, Some(1.45));
 
-    let epub_path =
-        std::path::Path::new("/home/mintori/Downloads/Vì sao các quốc gia thất bại.epub");
-    if epub_path.exists() {
+    if let Some(epub_path) = test_data_file("Vì sao các quốc gia thất bại.epub") {
         let (blocks, _, styles) =
-            load_chapter_content_and_images_from_epub(epub_path, "Text/011.html", None)
+            load_chapter_content_and_images_from_epub(&epub_path, "Text/011.html", None)
                 .expect("Must load 011.html");
 
         let mut found_h1 = false;
@@ -2301,19 +2304,19 @@ fn test_epub_chapter1_heading_center_and_tag_selector() {
 }
 
 #[test]
+#[ignore = "requires KGLANCE_TEST_DATA pointing to a directory with sample EPUBs"]
 fn test_comprehensive_scan_why_nations_fail_epub() {
-    let epub_path =
-        std::path::Path::new("/home/mintori/Downloads/Vì sao các quốc gia thất bại.epub");
-    if !epub_path.exists() {
-        eprintln!("EPUB file not found, skipping comprehensive scan.");
-        return;
-    }
+    let Some(epub_path) = test_data_file("Vì sao các quốc gia thất bại.epub") else {
+        panic!("set KGLANCE_TEST_DATA to a directory containing the sample EPUBs");
+    };
 
     println!("\n=== STARTING COMPREHENSIVE SCAN OF WHY NATIONS FAIL EPUB ===");
 
     // 1. Check TOC / Chapters metadata via EpubParser
     let parser = EpubParser;
-    let res = parser.parse(epub_path).expect("EpubParser must parse EPUB");
+    let res = parser
+        .parse(&epub_path)
+        .expect("EpubParser must parse EPUB");
     let mut violations = Vec::new();
 
     if let ParsedContent::Epub {
@@ -2343,7 +2346,7 @@ fn test_comprehensive_scan_why_nations_fail_epub() {
     }
 
     // 2. Open EPUB archive directly and list all HTML/XHTML entries
-    let file = File::open(epub_path).expect("Failed to open EPUB file");
+    let file = File::open(&epub_path).expect("Failed to open EPUB file");
     let mut archive = zip::ZipArchive::new(BufReader::new(file)).expect("Failed to open zip");
     let opf_path = read_container_opf_path(&mut archive).expect("OPF path missing");
     let opf_xml = read_archive_entry_string(&mut archive, &opf_path).unwrap_or_default();
@@ -2487,7 +2490,7 @@ fn test_comprehensive_scan_why_nations_fail_epub() {
         };
 
         if let Ok((blocks, _, _)) =
-            load_chapter_content_and_images_from_epub(epub_path, file_href, None)
+            load_chapter_content_and_images_from_epub(&epub_path, file_href, None)
         {
             for (b_idx, b) in blocks.iter().enumerate() {
                 check_block(
@@ -2866,16 +2869,16 @@ fn test_epub_meaningful_text_detection() {
 }
 
 #[test]
+#[ignore = "requires KGLANCE_TEST_DATA pointing to a directory with sample EPUBs"]
 fn test_epub_parse_efficient_nodejs_file_if_present() {
-    let path = std::path::Path::new(
-        "/home/mintori/Documents/Efficient Node_ js_ A Beyond-The-Basics Guide -- Samer Buna -- 2025 -- O'Reilly Media, Incorporated -- isbn13 9781098145194 -- 65b5aab642b8157b28fa78792d9db892 -- Anna’s Archive.epub",
-    );
-    if !path.exists() {
-        return;
-    }
+    let Some(path) = test_data_file(
+        "Efficient Node_ js_ A Beyond-The-Basics Guide -- Samer Buna -- 2025 -- O'Reilly Media, Incorporated -- isbn13 9781098145194 -- 65b5aab642b8157b28fa78792d9db892 -- Anna’s Archive.epub",
+    ) else {
+        panic!("set KGLANCE_TEST_DATA to a directory containing the sample EPUBs");
+    };
 
     let parser = super::EpubParser;
-    let res = parser.parse(path).expect("Failed to parse EPUB");
+    let res = parser.parse(&path).expect("Failed to parse EPUB");
     let crate::features::common::parser::types::ParsedContent::Epub {
         chapters, images, ..
     } = res
@@ -2896,7 +2899,7 @@ fn test_epub_parse_efficient_nodejs_file_if_present() {
     assert!(!images.is_empty());
 
     let (ch01_blocks, _ch01_images, ch01_styles) =
-        super::load_chapter_content_and_images_from_epub(path, "ch01.html", None)
+        super::load_chapter_content_and_images_from_epub(&path, "ch01.html", None)
             .expect("Failed to load ch01");
     // Verify that the body paragraph following Figure 1-1 (Block 45: "Node will read the line...")
     // is NOT polluted with italic or center alignment
@@ -3239,14 +3242,14 @@ fn test_custom_bullet_list_consumes_matching_p_metas() {
 }
 
 #[test]
+#[ignore = "requires KGLANCE_TEST_DATA pointing to a directory with sample EPUBs"]
 fn test_packt_csrf_styling_uniformity_if_present() {
-    let path = std::path::Path::new(
-        "/home/mintori/Documents/Learning Spring Boot 4 - 4 Edition - Simplify the -- Wanderson Xesquevixos, Ranga Rao Karanam, Magnus Larsson, -- 2026 -- Packt -- 657ad18699818b1c33c0a6c6d7880e67 -- Anna’s Archive(1).epub",
-    );
-    if !path.exists() {
-        return;
-    }
-    let res = super::load_chapter_content_and_images_from_epub(path, "Chapter_4.xhtml", None);
+    let Some(path) = test_data_file(
+        "Learning Spring Boot 4 - 4 Edition - Simplify the -- Wanderson Xesquevixos, Ranga Rao Karanam, Magnus Larsson, -- 2026 -- Packt -- 657ad18699818b1c33c0a6c6d7880e67 -- Anna’s Archive(1).epub",
+    ) else {
+        panic!("set KGLANCE_TEST_DATA to a directory containing the sample EPUBs");
+    };
+    let res = super::load_chapter_content_and_images_from_epub(&path, "Chapter_4.xhtml", None);
     let (blocks, _images, styles) = match res {
         Ok(r) => r,
         Err(e) => {
@@ -3748,16 +3751,16 @@ fn test_svg_desc_and_metadata_skipped() {
 }
 
 #[test]
+#[ignore = "requires KGLANCE_TEST_DATA pointing to a directory with sample EPUBs"]
 fn test_epub_parse_tu_tien_overflow_repro() {
-    let path = std::path::Path::new(
-        "/home/mintori/Downloads/Tu Tiên Ba Trăm Năm Đột Nhiên Phát Hiện Là Võ Hiệp - Cô Vân Phi Tụ.epub",
-    );
-    if !path.exists() {
-        return;
-    }
+    let Some(path) =
+        test_data_file("Tu Tiên Ba Trăm Năm Đột Nhiên Phát Hiện Là Võ Hiệp - Cô Vân Phi Tụ.epub")
+    else {
+        panic!("set KGLANCE_TEST_DATA to a directory containing the sample EPUBs");
+    };
 
     let parser = super::EpubParser;
-    let res = parser.parse(path).expect("Failed to parse EPUB");
+    let res = parser.parse(&path).expect("Failed to parse EPUB");
     let crate::features::common::parser::types::ParsedContent::Epub { chapters, .. } = res else {
         panic!("Expected ParsedContent::Epub variant");
     };

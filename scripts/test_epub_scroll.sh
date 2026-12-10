@@ -1,7 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-EPUB_PATH="/home/mintori/Documents/Efficient Node_ js_ A Beyond-The-Basics Guide -- Samer Buna -- 2025 -- O'Reilly Media, Incorporated -- isbn13 9781098145194 -- 65b5aab642b8157b28fa78792d9db892 -- Anna’s Archive.epub"
+EPUB_PATH="${1:-${KGLANCE_EPUB:-}}"
+if [ -z "$EPUB_PATH" ]; then
+    echo "Usage: $0 <path-to-epub>" >&2
+    exit 1
+fi
 OUTPUT_DIR="screenshots"
 mkdir -p "$OUTPUT_DIR"
 
