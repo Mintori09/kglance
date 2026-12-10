@@ -1,0 +1,195 @@
+%YAML 1.2
+---
+name: TOML
+file_extensions:
+  - toml
+  - Cargo.lock
+  - Gopkg.lock
+  - Pipfile
+  - poetry.lock
+scope: source.toml
+
+contexts:
+  main:
+    # Comments
+    - match: '#.*$'
+      scope: comment.line.number-sign.toml
+
+    # Table headers: [[table.array]] or [table]
+    - match: '^\s*(\[\[)(.+?)(\]\])'
+      captures:
+        1: punctuation.definition.tag.begin.toml
+        2: entity.name.section.toml
+        3: punctuation.definition.tag.end.toml
+    - match: '^\s*(\[)(.+?)(\])'
+      captures:
+        1: punctuation.definition.tag.begin.toml
+        2: entity.name.section.toml
+        3: punctuation.definition.tag.end.toml
+
+    # Keys: key =
+    - match: '([a-zA-Z0-9_.-]+)\s*(=)'
+      captures:
+        1: variable.other.property.toml
+        2: keyword.operator.assignment.toml
+
+    # Strings: Multiline or Basic
+    - match: '"""'
+      scope: punctuation.definition.string.begin.toml
+      push: ml-basic-string
+    - match: "'''"
+      scope: punctuation.definition.string.begin.toml
+      push: ml-literal-string
+    - match: '"'
+      scope: punctuation.definition.string.begin.toml
+      push: basic-string
+    - match: "'"
+      scope: punctuation.definition.string.begin.toml
+      push: literal-string
+
+    # Booleans
+    - match: '\b(true|false)\b'
+      scope: constant.language.boolean.toml
+
+    # Datetimes
+    - match: '\b\d{4}-\d{2}-\d{2}(?:[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})?)?\b'
+      scope: constant.other.datetime.toml
+
+    # Numbers: Float, Hex, Oct, Bin, Int
+    - match: '\b0[xX][0-9a-fA-F_]+\b'
+      scope: constant.numeric.hex.toml
+    - match: '\b0[oO][0-7_]+\b'
+      scope: constant.numeric.octal.toml
+    - match: '\b0[bB][01_]+\b'
+      scope: constant.numeric.binary.toml
+    - match: '[-+]?(?:0|[1-9][0-9_]*)(?:\.[0-9_]+)?(?:[eE][-+]?[0-9_]+)?\b'
+      scope: constant.numeric.decimal.toml
+
+    # Punctuation / delimiters
+    - match: '[{}\[\],=]'
+      scope: punctuation.terminator.toml
+
+  basic-string:
+    - meta_scope: string.quoted.double.toml
+    - match: '\\(?:[btnfru"\\/]|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8})'
+      scope: constant.character.escape.toml
+    - match: '"'
+      scope: punctuation.definition.string.end.toml
+      pop: true
+
+  literal-string:
+    - meta_scope: string.quoted.single.toml
+    - match: "'"
+      scope: punctuation.definition.string.end.toml
+      pop: true
+
+  ml-basic-string:
+    - meta_scope: string.quoted.triple.double.toml
+    - match: '\\(?:[btnfru"\\/]|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8})'
+      scope: constant.character.escape.toml
+    - match: '"""'
+      scope: punctuation.definition.string.end.toml
+      pop: true
+
+  ml-literal-string:
+    - meta_scope: string.quoted.triple.single.toml
+    - match: "'''"
+      scope: punctuation.definition.string.end.toml
+      pop: trueYAML 1.2
+---
+name: TOML
+file_extensions:
+  - toml
+  - Cargo.lock
+  - Gopkg.lock
+  - Pipfile
+  - poetry.lock
+scope: source.toml
+
+contexts:
+  main:
+    # Comments
+    - match: '#.*$'
+      scope: comment.line.number-sign.toml
+
+    # Table headers: [[table.array]] or [table]
+    - match: '^\s*(\[\[)(.+?)(\]\])'
+      captures:
+        1: punctuation.definition.tag.begin.toml
+        2: entity.name.section.toml
+        3: punctuation.definition.tag.end.toml
+    - match: '^\s*(\[)(.+?)(\])'
+      captures:
+        1: punctuation.definition.tag.begin.toml
+        2: entity.name.section.toml
+        3: punctuation.definition.tag.end.toml
+
+    # Keys: key =
+    - match: '([a-zA-Z0-9_.-]+)\s*(=)'
+      captures:
+        1: variable.other.property.toml
+        2: keyword.operator.assignment.toml
+
+    # Strings: Multiline or Basic
+    - match: '"""'
+      scope: punctuation.definition.string.begin.toml
+      push: ml-basic-string
+    - match: "'''"
+      scope: punctuation.definition.string.begin.toml
+      push: ml-literal-string
+    - match: '"'
+      scope: punctuation.definition.string.begin.toml
+      push: basic-string
+    - match: "'"
+      scope: punctuation.definition.string.begin.toml
+      push: literal-string
+
+    # Booleans
+    - match: '\b(true|false)\b'
+      scope: constant.language.boolean.toml
+
+    # Datetimes
+    - match: '\b\d{4}-\d{2}-\d{2}(?:[Tt ]\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:[Zz]|[+-]\d{2}:\d{2})?)?\b'
+      scope: constant.other.datetime.toml
+
+    # Numbers: Float, Hex, Oct, Bin, Int
+    - match: '\b0[xX][0-9a-fA-F_]+\b'
+      scope: constant.numeric.hex.toml
+    - match: '\b0[oO][0-7_]+\b'
+      scope: constant.numeric.octal.toml
+    - match: '\b0[bB][01_]+\b'
+      scope: constant.numeric.binary.toml
+    - match: '[-+]?(?:0|[1-9][0-9_]*)(?:\.[0-9_]+)?(?:[eE][-+]?[0-9_]+)?\b'
+      scope: constant.numeric.decimal.toml
+
+    # Punctuation / delimiters
+    - match: '[{}\[\],=]'
+      scope: punctuation.terminator.toml
+
+  basic-string:
+    - meta_scope: string.quoted.double.toml
+    - match: '\\(?:[btnfru"\\/]|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8})'
+      scope: constant.character.escape.toml
+    - match: '"'
+      scope: punctuation.definition.string.end.toml
+      pop: true
+
+  literal-string:
+    - meta_scope: string.quoted.single.toml
+    - match: "'"
+      scope: punctuation.definition.string.end.toml
+      pop: true
+
+  ml-basic-string:
+    - meta_scope: string.quoted.triple.double.toml
+    - match: '\\(?:[btnfru"\\/]|u[0-9a-fA-F]{4}|U[0-9a-fA-F]{8})'
+      scope: constant.character.escape.toml
+    - match: '"""'
+      scope: punctuation.definition.string.end.toml
+      pop: true
+
+  ml-literal-string:
+    - meta_scope: string.quoted.triple.single.toml
+    - match: "'''"
+      scope: punctuation.definition.string.end.toml
+      pop: true
