@@ -58,11 +58,27 @@ pub fn handle_file_loaded_msg(
     app.handle_file_loaded(path, content)
 }
 
+#[derive(Clone, Copy)]
+enum WindowFocus {
+    Focus,
+    KeepUnfocused,
+}
+
 pub fn handle_daemon_open_with_playlist(
     app: &mut KglanceApp,
     path: String,
     content: PreviewData,
     playlist: Vec<String>,
+) -> Task<Message> {
+    open_with_playlist_impl(app, path, content, playlist, WindowFocus::Focus)
+}
+
+fn open_with_playlist_impl(
+    app: &mut KglanceApp,
+    path: String,
+    content: PreviewData,
+    playlist: Vec<String>,
+    focus: WindowFocus,
 ) -> Task<Message> {
     app.bench_start_time = Some(std::time::Instant::now());
     let config = app.load_config();
@@ -77,7 +93,10 @@ pub fn handle_daemon_open_with_playlist(
 
     app.state.set_playlist(playlist, &path);
     let file_task = app.handle_file_loaded(path, content);
-    let window_tasks = Task::batch(app.prepare_window_tasks());
+    let window_tasks = match focus {
+        WindowFocus::Focus => Task::batch(app.prepare_window_tasks()),
+        WindowFocus::KeepUnfocused => Task::none(),
+    };
     Task::batch(vec![tree_task, file_task, window_tasks])
 }
 
@@ -100,8 +119,7 @@ pub fn handle_daemon_update_window(
         .load(std::sync::atomic::Ordering::Relaxed);
 
     let file_task = handle_file_loaded_msg(app, path, content, current_gen);
-    let window_tasks = Task::batch(app.prepare_window_tasks());
-    Task::batch(vec![tree_task, file_task, window_tasks])
+    Task::batch(vec![tree_task, file_task])
 }
 
 pub fn handle_daemon_update_with_playlist(
@@ -113,13 +131,22 @@ pub fn handle_daemon_update_with_playlist(
     if !app.is_window_active() {
         return Task::none();
     }
-    handle_daemon_open_with_playlist(app, path, content, playlist)
+    open_with_playlist_impl(app, path, content, playlist, WindowFocus::KeepUnfocused)
 }
 
 pub fn handle_daemon_open_loading(
     app: &mut KglanceApp,
     path: String,
     playlist: Vec<String>,
+) -> Task<Message> {
+    open_loading_impl(app, path, playlist, WindowFocus::Focus)
+}
+
+fn open_loading_impl(
+    app: &mut KglanceApp,
+    path: String,
+    playlist: Vec<String>,
+    focus: WindowFocus,
 ) -> Task<Message> {
     app.bench_start_time = Some(std::time::Instant::now());
     let config = app.load_config();
@@ -141,7 +168,10 @@ pub fn handle_daemon_open_loading(
     let load_task = crate::app::update::navigation::load_file_task(app, path, |err_path| {
         crate::app::messages::SystemMsg::FilePreviewError(err_path).into()
     });
-    let window_tasks = Task::batch(app.prepare_window_tasks());
+    let window_tasks = match focus {
+        WindowFocus::Focus => Task::batch(app.prepare_window_tasks()),
+        WindowFocus::KeepUnfocused => Task::none(),
+    };
     Task::batch(vec![tree_task, window_tasks, load_task])
 }
 
@@ -153,7 +183,7 @@ pub fn handle_daemon_update_loading(
     if !app.is_window_active() {
         return Task::none();
     }
-    handle_daemon_open_loading(app, path, playlist)
+    open_loading_impl(app, path, playlist, WindowFocus::KeepUnfocused)
 }
 
 pub fn handle_file_preview_error(app: &mut KglanceApp, path: String) -> Task<Message> {
