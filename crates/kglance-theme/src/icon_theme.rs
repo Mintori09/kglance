@@ -315,6 +315,7 @@ pub fn icon_for_entry(name: &str, is_dir: bool) -> &'static str {
         "vue" => "text-x-vue",
         "svelte" => "text-x-svelte",
         "astro" => "text-x-astro",
+        "slint" => "text-x-slint",
 
         // =========================
         // Config

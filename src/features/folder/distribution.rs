@@ -89,7 +89,7 @@ impl FileCategory {
         match ext {
             "rs" | "py" | "js" | "jsx" | "ts" | "tsx" | "c" | "h" | "cpp" | "hpp" | "cc" | "go"
             | "java" | "kt" | "rb" | "php" | "sh" | "bash" | "zsh" | "html" | "css" | "scss"
-            | "vue" | "svelte" | "lua" | "nix" => Self::Code,
+            | "vue" | "svelte" | "lua" | "nix" | "slint" => Self::Code,
             "md" | "markdown" | "txt" | "pdf" | "doc" | "docx" | "odt" | "rtf" | "epub" | "typ"
             | "org" | "rst" => Self::Docs,
             "json" | "toml" | "yaml" | "yml" | "lock" | "csv" | "tsv" | "xml" | "ini" | "conf"

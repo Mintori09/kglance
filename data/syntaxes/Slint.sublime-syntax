@@ -1,0 +1,113 @@
+%YAML 1.2
+---
+name: Slint
+file_extensions:
+  - slint
+scope: source.slint
+
+contexts:
+  main:
+    # Comments
+    - match: '//.*$'
+      scope: comment.line.double-slash.slint
+    - match: '/\*'
+      scope: punctuation.definition.comment.begin.slint
+      push: block-comment
+
+    # Built-in macros / directives (@image-url, @tr, @children, @linear-gradient, ...)
+    - match: '@[a-zA-Z_][a-zA-Z0-9_-]*'
+      scope: support.function.macro.slint
+
+    # Component, struct, enum, global declarations
+    - match: '\b(component|struct|enum|global)\s+([A-Z][a-zA-Z0-9_-]*)'
+      captures:
+        1: storage.type.slint
+        2: entity.name.type.slint
+
+    # Keywords: imports, exports, inheritance
+    - match: '\b(export|import|from|as|inherits)\b'
+      scope: keyword.control.import.slint
+
+    # Keywords: control flow & states/animations
+    - match: '\b(if|else|for|return|states|when|animate|transitions)\b'
+      scope: keyword.control.slint
+
+    # Storage modifiers & member declarations
+    - match: '\b(in-out|in|out|private|public|pure|property|callback|function)\b'
+      scope: storage.modifier.slint
+
+    # Special references
+    - match: '\b(root|self|parent)\b'
+      scope: variable.language.slint
+
+    # Built-in primitive & UI types
+    - match: '\b(int|float|bool|string|color|brush|length|physical-length|logical-length|angle|duration|percent|relative-font-size|image|easing)\b'
+      scope: support.type.slint
+
+    # Booleans
+    - match: '\b(true|false)\b'
+      scope: constant.language.boolean.slint
+
+    # Hex colors (#RGB, #RGBA, #RRGGBB, #RRGGBBAA)
+    - match: '#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{4}|[0-9a-fA-F]{3})\b'
+      scope: constant.other.color.rgb-value.slint
+
+    # Numbers with optional Slint units (px, phx, rem, ms, s, deg, %, ...)
+    - match: '\b[0-9]+(?:\.[0-9]+)?(phx|px|pt|in|mm|cm|rem|deg|rad|turn|grad|ms|s|%)?'
+      captures:
+        0: constant.numeric.slint
+        1: keyword.other.unit.slint
+
+    # Strings (with \{...} interpolation)
+    - match: '"'
+      scope: punctuation.definition.string.begin.slint
+      push: double-string
+
+    # Element / Component names (PascalCase)
+    - match: '\b[A-Z][a-zA-Z0-9_-]*\b'
+      scope: entity.name.class.slint
+
+    # Property / callback binding: foo-bar: or foo-bar =>
+    - match: '\b([a-z_][a-zA-Z0-9_-]*)(?=\s*(?::(?!=)|=>))'
+      captures:
+        1: variable.other.property.slint
+
+    # Function / callback call: foo-bar(...)
+    - match: '\b([a-z_][a-zA-Z0-9_-]*)(?=\s*\()'
+      captures:
+        1: entity.name.function.slint
+
+    # Operators & punctuation
+    - match: '<=>|:=|=>|->|==|!=|<=|>=|&&|\|\||\+=|-=|\*=|/=|[+\-*/!?=<>]'
+      scope: keyword.operator.slint
+    - match: '[(){}\[\],;.:]'
+      scope: punctuation.terminator.slint
+
+  block-comment:
+    - meta_scope: comment.block.slint
+    # Slint supports nested block comments
+    - match: '/\*'
+      scope: punctuation.definition.comment.begin.slint
+      push: block-comment
+    - match: '\*/'
+      scope: punctuation.definition.comment.end.slint
+      pop: true
+
+  double-string:
+    - meta_scope: string.quoted.double.slint
+    # String interpolation: "Hello \{name}"
+    - match: '\\\{'
+      scope: punctuation.section.interpolation.begin.slint
+      push: string-interpolation
+    - match: '\\(?:u\{[0-9a-fA-F]+\}|.)'
+      scope: constant.character.escape.slint
+    - match: '"'
+      scope: punctuation.definition.string.end.slint
+      pop: true
+
+  string-interpolation:
+    - meta_scope: meta.interpolation.slint
+    - match: '\}'
+      scope: punctuation.section.interpolation.end.slint
+      pop: true
+    - include: main

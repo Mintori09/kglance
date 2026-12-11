@@ -20,6 +20,7 @@ impl Default for TextParser {
 
 fn extension_to_language(ext: &str) -> &'static str {
     match ext.to_ascii_lowercase().as_str() {
+        "slint" => "Slint",
         "rs" => "Rust",
         "py" | "pyw" => "Python",
         "js" | "mjs" | "cjs" => "JavaScript",
@@ -81,6 +82,7 @@ impl PreviewParser for TextParser {
             "md",
             "toml",
             "yml",
+            "slint",
             "yaml",
             "xml",
             "sh",

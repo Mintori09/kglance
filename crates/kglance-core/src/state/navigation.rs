@@ -102,6 +102,7 @@ pub const SUPPORTED_EXTS: &[&str] = &[
     "tgz",
     "toml",
     "ts",
+    "slint",
     "tsv",
     "tsx",
     "ttf",
