@@ -952,15 +952,18 @@ fn test_notebook_toggle_sidebar_via_shortcut() {
     assert_eq!(app.state.markdown.toc.len(), 1);
     assert!(!app.state.markdown.toc_visible);
 
+    let g_key: iced::keyboard::Key = iced::keyboard::Key::Character("g".into());
     let t_key: iced::keyboard::Key = iced::keyboard::Key::Character("t".into());
     let modifiers = iced::keyboard::Modifiers::default();
 
+    let _ = app.handle_scroll_shortcuts(&g_key, modifiers);
     let task = app.handle_scroll_shortcuts(&t_key, modifiers);
     assert!(task.is_some());
 
     let _ = app.update(crate::app::messages::MarkdownMsg::TocToggled.into());
     assert!(app.state.markdown.toc_visible);
 
+    let _ = app.handle_scroll_shortcuts(&g_key, modifiers);
     let task = app.handle_scroll_shortcuts(&t_key, modifiers);
     assert!(task.is_some());
     let _ = app.update(crate::app::messages::MarkdownMsg::TocToggled.into());

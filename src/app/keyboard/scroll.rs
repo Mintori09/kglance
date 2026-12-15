@@ -113,6 +113,7 @@ impl KglanceApp {
                         return Some(self.snap_to_bottom());
                     }
                     if chord == super::keymap::KeyChord::plain(super::keymap::KeyPattern::Char('t'))
+                        && self.pending_g
                     {
                         return self.toggle_sidebar();
                     }
