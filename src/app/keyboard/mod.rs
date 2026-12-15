@@ -187,43 +187,33 @@ impl super::KglanceApp {
             return Task::none();
         }
 
-        if self.state.lightbox.is_some()
-            && let Some(chord) = chord
-        {
-            let show_info = self
+        if let Some(chord) = chord
+            && let Some((show_info, close_msg, next_msg, prev_msg)) = self
                 .state
                 .lightbox
                 .as_ref()
-                .is_some_and(|lb| lb.image_state.show_info);
-            if let Some(task) = self.handle_lightbox_chord(
-                chord,
-                show_info,
-                crate::app::messages::LightboxMsg::Close.into(),
-                crate::app::messages::LightboxMsg::Next.into(),
-                crate::app::messages::LightboxMsg::Prev.into(),
-            ) {
-                return task;
-            }
-        }
-
-        if self.state.epub.lightbox.is_some()
-            && let Some(chord) = chord
+                .map(|lb| {
+                    (
+                        lb.image_state.show_info,
+                        crate::app::messages::LightboxMsg::Close.into(),
+                        crate::app::messages::LightboxMsg::Next.into(),
+                        crate::app::messages::LightboxMsg::Prev.into(),
+                    )
+                })
+                .or_else(|| {
+                    self.state.epub.lightbox.as_ref().map(|lb| {
+                        (
+                            lb.image_state.show_info,
+                            crate::app::messages::EpubMsg::CloseImageLightbox.into(),
+                            crate::app::messages::EpubMsg::NextLightboxImage.into(),
+                            crate::app::messages::EpubMsg::PrevLightboxImage.into(),
+                        )
+                    })
+                })
+            && let Some(task) =
+                self.handle_lightbox_chord(chord, show_info, close_msg, next_msg, prev_msg)
         {
-            let show_info = self
-                .state
-                .epub
-                .lightbox
-                .as_ref()
-                .is_some_and(|lb| lb.image_state.show_info);
-            if let Some(task) = self.handle_lightbox_chord(
-                chord,
-                show_info,
-                crate::app::messages::EpubMsg::CloseImageLightbox.into(),
-                crate::app::messages::EpubMsg::NextLightboxImage.into(),
-                crate::app::messages::EpubMsg::PrevLightboxImage.into(),
-            ) {
-                return task;
-            }
+            return task;
         }
 
         if self.state.image.show_info
