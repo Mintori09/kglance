@@ -15,10 +15,7 @@ pub fn handle_copy_text(app: &mut KglanceApp, text: String) -> Task<Message> {
 }
 
 pub fn handle_open_link(app: &mut KglanceApp, url: String) -> Task<Message> {
-    if matches!(
-        app.current_content.as_deref(),
-        Some(PreviewData::Epub { .. })
-    ) {
+    if matches!(app.content(), Some(PreviewData::Epub { .. })) {
         let (file_part, anchor_part) = crate::features::epub::anchor::parse_link_target(&url);
         if let Some(target_file) = file_part {
             if let Some(ch_idx) = crate::features::epub::anchor::find_chapter_index_by_file(
@@ -57,10 +54,7 @@ fn handle_anchor_jump(app: &mut KglanceApp, anchor: &str) -> Task<Message> {
         return Task::none();
     }
 
-    if matches!(
-        app.current_content.as_deref(),
-        Some(PreviewData::Epub { .. })
-    ) {
+    if matches!(app.content(), Some(PreviewData::Epub { .. })) {
         let active_chapter = app.state.epub.active_chapter;
         let target_block_idx = if app.state.config.ui.epub_reading_mode
             == crate::core::config::EpubReadingMode::Continuous
@@ -100,16 +94,12 @@ fn handle_anchor_jump(app: &mut KglanceApp, anchor: &str) -> Task<Message> {
             }
             return Task::none();
         }
-    } else if matches!(
-        app.current_content.as_deref(),
-        Some(PreviewData::Markdown { .. })
-    ) {
-        let block_idx =
-            if let Some(PreviewData::Markdown { blocks, .. }) = app.current_content.as_deref() {
-                crate::features::epub::parser::find_block_index(blocks, Some(anchor), None)
-            } else {
-                None
-            };
+    } else if matches!(app.content(), Some(PreviewData::Markdown { .. })) {
+        let block_idx = if let Some(PreviewData::Markdown { blocks, .. }) = app.content() {
+            crate::features::epub::parser::find_block_index(blocks, Some(anchor), None)
+        } else {
+            None
+        };
 
         if let Some(block_idx) = block_idx {
             let state = &mut app.state.markdown;
@@ -197,9 +187,7 @@ pub fn apply_resolved_theme(app: &mut KglanceApp) -> Task<Message> {
                 }
             }
             app.state.markdown.cached_mermaid_handles.clear();
-            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) =
-                app.current_content.as_deref()
-            {
+            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = app.content() {
                 mermaid_tasks = app.spawn_mermaid_render_tasks(blocks);
             }
         }
@@ -792,10 +780,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
         app.state.window_height = height;
         app.state.markdown.viewport_height = height;
         app.state.epub.markdown_state.viewport_height = height;
-        if matches!(
-            app.current_content.as_deref(),
-            Some(crate::core::PreviewData::Comic { .. })
-        ) {
+        if matches!(app.content(), Some(crate::core::PreviewData::Comic { .. })) {
             crate::features::comic::update::sync_viewport_from_window(app);
         }
 
@@ -840,10 +825,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
                     content_width,
                     app.state.config.ui.markdown_line_break_mode,
                 );
-            } else if matches!(
-                app.current_content.as_deref(),
-                Some(crate::core::PreviewData::Epub { .. })
-            ) {
+            } else if matches!(app.content(), Some(crate::core::PreviewData::Epub { .. })) {
                 let content_width = app.state.epub_content_width();
                 let old_y = app.state.epub.markdown_state.scroll_y;
                 if app.state.config.ui.epub_reading_mode
@@ -869,10 +851,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
                     }
                 }
                 app.state.epub.markdown_state.scroll_y = old_y;
-            } else if matches!(
-                app.current_content.as_deref(),
-                Some(crate::core::PreviewData::Text { .. })
-            ) {
+            } else if matches!(app.content(), Some(crate::core::PreviewData::Text { .. })) {
                 app.state.text.viewport_height = height;
                 let wrap_mode = if app.state.config.ui.word_wrap {
                     crate::features::text::WrapMode::Word
@@ -894,10 +873,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
                     scroll_y,
                     theme,
                 );
-            } else if matches!(
-                app.current_content.as_deref(),
-                Some(crate::core::PreviewData::Json { .. })
-            ) {
+            } else if matches!(app.content(), Some(crate::core::PreviewData::Json { .. })) {
                 app.state.json.raw_text.viewport_height = height;
                 let wrap_mode = if app.state.config.ui.word_wrap {
                     crate::features::text::WrapMode::Word
@@ -919,10 +895,7 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
                     scroll_y,
                     theme,
                 );
-            } else if matches!(
-                app.current_content.as_deref(),
-                Some(crate::core::PreviewData::Typst { .. })
-            ) {
+            } else if matches!(app.content(), Some(crate::core::PreviewData::Typst { .. })) {
                 app.state.typst.source_text.viewport_height = height;
                 let wrap_mode = if app.state.config.ui.word_wrap {
                     crate::features::text::WrapMode::Word

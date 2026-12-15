@@ -990,7 +990,7 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
             }
             crate::app::messages::MarkdownMsg::OpenImageLightbox(id) => {
                 if matches!(
-                    app.current_content.as_deref(),
+                    app.content(),
                     Some(crate::core::PreviewData::Notebook { .. })
                 ) {
                     crate::features::notebook::lightbox::handle_open_notebook_image_lightbox(
