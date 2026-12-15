@@ -1,12 +1,10 @@
 git_root := `git rev-parse --path-format=absolute --git-common-dir 2>/dev/null | sed 's|/\.git$||'`
 export CARGO_TARGET_DIR := env_var_or_default("CARGO_TARGET_DIR", git_root + "/target")
-export RUSTFLAGS := "-C link-arg=-fuse-ld=mold " + env_var_or_default("RUSTFLAGS", "")
-export LIBCLANG_PATH := env_var_or_default("LIBCLANG_PATH", "/usr/lib")
 
 all: build test clippy fmt-check kglance
 
 ci:
-    RUSTFLAGS='--deny warnings -C link-arg=-fuse-ld=mold' just all
+    CARGO_TARGET_DIR="{{git_root}}/target-ci" RUSTFLAGS='--deny warnings' just all
 
 pr: ci
     gh pr create --web
@@ -16,7 +14,6 @@ push: ci
 
 build:
     cargo build --all
-    -cargo sweep -m 25GB
     -notify-send "Build successfully!"
 
 sweep size="25GB":
