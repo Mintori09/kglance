@@ -8,8 +8,6 @@ use kglance::parsers::image::parser::ImageParser;
 use kglance::parsers::markdown::MarkdownParser;
 use kglance::parsers::text::parser::TextParser;
 
-#[allow(dead_code)]
-const DISPLAY_BUDGET: Duration = Duration::from_millis(300);
 const PARSE_BUDGET: Duration = Duration::from_millis(50);
 const BLOCKS_PARSE_BUDGET: Duration = Duration::from_millis(10);
 

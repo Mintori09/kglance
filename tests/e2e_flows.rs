@@ -1,26 +1,13 @@
+mod common;
+
 use kglance::app::KglanceApp;
 use kglance::app::messages::{Message, NavigationMsg, SystemMsg};
 use kglance::core::preview::{FilePreviewer, PreviewData};
 use kglance::core::read_positions::{ReadPosition, ReadPositions};
-use std::path::PathBuf;
-use std::sync::Arc;
 use std::sync::atomic::Ordering;
 
-fn test_app() -> KglanceApp {
-    KglanceApp {
-        registry: Arc::new(kglance::engine::registry::build_registry()),
-        ..KglanceApp::default()
-    }
-}
-
-fn fixture_path(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/e2e")
-        .join(name)
-}
-
 fn load_fixture_into_app(app: &mut KglanceApp, name: &str) {
-    let path = fixture_path(name);
+    let path = common::fixture_path(name);
     let path_str = path.to_string_lossy().to_string();
     let content = match FilePreviewer::parse(&*app.registry, &path) {
         Ok(data) => data,
@@ -36,7 +23,7 @@ fn load_fixture_into_app(app: &mut KglanceApp, name: &str) {
 
 #[test]
 fn e2e_multi_filetype_open_and_rapid_switch_clears_stale_state() {
-    let mut app = test_app();
+    let mut app = common::new_test_app();
 
     // 1. Markdown
     load_fixture_into_app(&mut app, "sample.md");
@@ -92,10 +79,10 @@ fn e2e_multi_filetype_open_and_rapid_switch_clears_stale_state() {
 
 #[test]
 fn e2e_error_handling_missing_empty_and_corrupt_files() {
-    let mut app = test_app();
+    let mut app = common::new_test_app();
 
     // Missing file
-    let missing = fixture_path("does_not_exist_12345.txt");
+    let missing = common::fixture_path("does_not_exist_12345.txt");
     let parse_res = FilePreviewer::parse(&*app.registry, &missing);
     assert!(parse_res.is_err(), "Missing file should return Err");
     load_fixture_into_app(&mut app, "does_not_exist_12345.txt");
@@ -125,10 +112,12 @@ fn e2e_read_positions_save_and_restore() {
     let temp_dir = tempfile::tempdir().expect("create temp dir");
     let rp_path = temp_dir.path().join("read_positions.json");
 
-    let mut app = test_app();
+    let mut app = common::new_test_app();
     app.read_positions_path = Some(rp_path.clone());
 
-    let md_path = fixture_path("sample.md").to_string_lossy().to_string();
+    let md_path = common::fixture_path("sample.md")
+        .to_string_lossy()
+        .to_string();
     app.state.read_positions.insert(
         md_path.clone(),
         ReadPosition {
@@ -150,6 +139,7 @@ fn e2e_read_positions_save_and_restore() {
     }
 
     let loaded = ReadPositions::load_from_path(&rp_path);
+    assert!(loaded.get("/nonexistent/file.pdf").is_none());
     let restored = loaded
         .get(&md_path)
         .expect("restored position should exist");
@@ -158,10 +148,16 @@ fn e2e_read_positions_save_and_restore() {
 
 #[test]
 fn e2e_navigation_next_prev_and_watcher_messages() {
-    let mut app = test_app();
-    let md_path = fixture_path("sample.md").to_string_lossy().to_string();
-    let json_path = fixture_path("sample.json").to_string_lossy().to_string();
-    let csv_path = fixture_path("sample.csv").to_string_lossy().to_string();
+    let mut app = common::new_test_app();
+    let md_path = common::fixture_path("sample.md")
+        .to_string_lossy()
+        .to_string();
+    let json_path = common::fixture_path("sample.json")
+        .to_string_lossy()
+        .to_string();
+    let csv_path = common::fixture_path("sample.csv")
+        .to_string_lossy()
+        .to_string();
 
     load_fixture_into_app(&mut app, "sample.md");
     app.state
@@ -179,7 +175,7 @@ fn e2e_navigation_next_prev_and_watcher_messages() {
 
     // Watcher messages should be handled cleanly without panic
     let _ = app.update(Message::System(SystemMsg::ActiveFileModified(md_path)));
-    let missing_path = fixture_path("does_not_exist_12345.txt")
+    let missing_path = common::fixture_path("does_not_exist_12345.txt")
         .to_string_lossy()
         .to_string();
     let _ = app.update(Message::System(SystemMsg::ActiveFileDeleted(missing_path)));

@@ -31,9 +31,20 @@ fn get_fixtures() -> &'static AudioTestFixtures {
         let folder_cover_audio_path = folder_cover_dir.join("track.wav");
         let folder_cover_img_path = folder_cover_dir.join("cover.jpg");
 
+        fn run_ffmpeg_silent(args: &[&str], err_msg: &str) {
+            let status = Command::new("ffmpeg")
+                .args(args)
+                .stdin(Stdio::null())
+                .stdout(Stdio::null())
+                .stderr(Stdio::null())
+                .status()
+                .expect("ffmpeg must be installed");
+            assert!(status.success(), "{err_msg}");
+        }
+
         // 1. Generate standard MP3 with tags (3 seconds)
-        let status = Command::new("ffmpeg")
-            .args([
+        run_ffmpeg_silent(
+            &[
                 "-f",
                 "lavfi",
                 "-i",
@@ -46,34 +57,26 @@ fn get_fixtures() -> &'static AudioTestFixtures {
                 "album=Synthesis Collection",
                 "-y",
                 mp3_path.to_str().unwrap(),
-            ])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .expect("ffmpeg must be installed");
-        assert!(status.success(), "Failed to generate test mp3");
+            ],
+            "Failed to generate test mp3",
+        );
 
         // 2. Generate WAV (2 seconds)
-        let status = Command::new("ffmpeg")
-            .args([
+        run_ffmpeg_silent(
+            &[
                 "-f",
                 "lavfi",
                 "-i",
                 "anullsrc=r=44100:cl=stereo:d=2",
                 "-y",
                 wav_path.to_str().unwrap(),
-            ])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .expect("ffmpeg must be installed");
-        assert!(status.success(), "Failed to generate test wav");
+            ],
+            "Failed to generate test wav",
+        );
 
         // 3. Generate FLAC (2 seconds)
-        let status = Command::new("ffmpeg")
-            .args([
+        run_ffmpeg_silent(
+            &[
                 "-f",
                 "lavfi",
                 "-i",
@@ -86,18 +89,14 @@ fn get_fixtures() -> &'static AudioTestFixtures {
                 "album=Frequency Suite",
                 "-y",
                 flac_path.to_str().unwrap(),
-            ])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .expect("ffmpeg must be installed");
-        assert!(status.success(), "Failed to generate test flac");
+            ],
+            "Failed to generate test flac",
+        );
 
         // 4. Generate 100x100 PNG image for cover art test
         let temp_img = dir.path().join("temp_cover.png");
-        let status = Command::new("ffmpeg")
-            .args([
+        run_ffmpeg_silent(
+            &[
                 "-f",
                 "lavfi",
                 "-i",
@@ -106,17 +105,13 @@ fn get_fixtures() -> &'static AudioTestFixtures {
                 "1",
                 "-y",
                 temp_img.to_str().unwrap(),
-            ])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .expect("ffmpeg must be installed");
-        assert!(status.success(), "Failed to generate cover image");
+            ],
+            "Failed to generate cover image",
+        );
 
         // 5. Generate MP3 with embedded cover art
-        let status = Command::new("ffmpeg")
-            .args([
+        run_ffmpeg_silent(
+            &[
                 "-f",
                 "lavfi",
                 "-i",
@@ -143,31 +138,23 @@ fn get_fixtures() -> &'static AudioTestFixtures {
                 "artist=Cover Artist",
                 "-y",
                 cover_mp3_path.to_str().unwrap(),
-            ])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .expect("ffmpeg must be installed");
-        assert!(status.success(), "Failed to generate mp3 with cover");
+            ],
+            "Failed to generate mp3 with cover",
+        );
 
         // 6. Generate folder-fallback audio + cover.jpg in album_dir
         std::fs::copy(&temp_img, &folder_cover_img_path).expect("copy cover.jpg");
-        let status = Command::new("ffmpeg")
-            .args([
+        run_ffmpeg_silent(
+            &[
                 "-f",
                 "lavfi",
                 "-i",
                 "anullsrc=r=44100:cl=stereo:d=1",
                 "-y",
                 folder_cover_audio_path.to_str().unwrap(),
-            ])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null())
-            .status()
-            .expect("ffmpeg must be installed");
-        assert!(status.success(), "Failed to generate folder audio");
+            ],
+            "Failed to generate folder audio",
+        );
 
         AudioTestFixtures {
             _temp_dir: dir,
@@ -178,21 +165,6 @@ fn get_fixtures() -> &'static AudioTestFixtures {
             folder_cover_audio_path,
         }
     })
-}
-
-// ── 1. Dependency checks ───────────────────────────────────────────────────
-
-#[test]
-fn test_audio_tools_available() {
-    let status = Command::new("ffmpeg")
-        .arg("-version")
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
-    assert!(
-        status.is_ok(),
-        "ffmpeg must be installed to run audio tests"
-    );
 }
 
 // ── 2. Parser Metadata Tests ───────────────────────────────────────────────

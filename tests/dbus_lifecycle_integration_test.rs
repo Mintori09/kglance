@@ -1,35 +1,15 @@
-use kglance::dbus::{
-    DaemonCommand, is_gui_open_at, run_zbus_with_name, send_multiple_via_dbus_to, send_via_dbus_to,
-};
-use kglance::engine::build_registry;
+mod common;
+
+use kglance::dbus::{DaemonCommand, send_multiple_via_dbus_to, send_via_dbus_to};
 use std::fs::File;
 use std::io::Write;
-use std::sync::Arc;
-use std::sync::atomic::AtomicBool;
 use std::time::Duration;
 use tempfile::tempdir;
 
 #[tokio::test]
 async fn test_dbus_full_lifecycle_ipc() {
-    let service_name = format!("org.mintori.Kglance.TestLifecycle_{}", std::process::id());
-    let (tx, mut rx) = tokio::sync::mpsc::channel(100);
-    let registry = Arc::new(build_registry());
-    let is_gui_open = Arc::new(AtomicBool::new(false));
-    let is_gui_open_clone = Arc::clone(&is_gui_open);
-    let name_clone = service_name.clone();
-
-    tokio::spawn(async move {
-        let _ = run_zbus_with_name(&name_clone, registry, tx, is_gui_open_clone, None).await;
-    });
-
-    // Wait for DBus daemon to register on session bus
-    let start_wait = std::time::Instant::now();
-    while start_wait.elapsed() < Duration::from_secs(3) {
-        if is_gui_open_at(&service_name).is_ok() {
-            break;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
+    let (service_name, mut rx, _is_gui_open, _) =
+        common::spawn_test_dbus_daemon("Lifecycle", false).await;
 
     let dir = tempdir().expect("Failed to create tempdir");
     let file1 = dir.path().join("doc1.txt");

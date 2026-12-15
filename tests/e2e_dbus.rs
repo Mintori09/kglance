@@ -1,39 +1,18 @@
+mod common;
+
 use std::fs::File;
 use std::io::Write;
 use std::process::Command;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
+use std::sync::atomic::Ordering;
 use std::time::Duration;
 
 use iced::futures::StreamExt;
 use kglance::core::preview::PreviewData;
 use kglance::dbus::{
-    DaemonCommand, PreviewDisplayedEvent, is_gui_open_at, quit_via_dbus_to, run_zbus_with_name,
+    DaemonCommand, PreviewDisplayedEvent, is_gui_open_at, quit_via_dbus_to,
     send_multiple_update_via_dbus_to, send_multiple_via_dbus_to,
 };
-use kglance::engine::build_registry;
 use tempfile::tempdir;
-
-static TEST_COUNTER: AtomicUsize = AtomicUsize::new(0);
-
-fn unique_service_name(prefix: &str) -> String {
-    let id = TEST_COUNTER.fetch_add(1, Ordering::Relaxed);
-    format!(
-        "org.mintori.Kglance.E2E_{prefix}_{}_{id}",
-        std::process::id()
-    )
-}
-
-async fn wait_for_service(service_name: &str) {
-    let start = std::time::Instant::now();
-    while start.elapsed() < Duration::from_secs(3) {
-        if is_gui_open_at(service_name).is_ok() {
-            return;
-        }
-        tokio::time::sleep(Duration::from_millis(50)).await;
-    }
-    panic!("Timed out waiting for DBus service {service_name} to register");
-}
 
 #[test]
 fn test_cli_version_flag() {
@@ -87,18 +66,8 @@ fn test_cli_help_flag() {
 
 #[tokio::test]
 async fn test_dbus_is_gui_open_and_quit() {
-    let service_name = unique_service_name("GuiOpenQuit");
-    let (tx, _rx) = tokio::sync::mpsc::channel(16);
-    let registry = Arc::new(build_registry());
-    let is_gui_open = Arc::new(AtomicBool::new(false));
-    let is_gui_open_clone = Arc::clone(&is_gui_open);
-    let name_clone = service_name.clone();
-
-    tokio::spawn(async move {
-        let _ = run_zbus_with_name(&name_clone, registry, tx, is_gui_open_clone, None).await;
-    });
-
-    wait_for_service(&service_name).await;
+    let (service_name, _rx, is_gui_open, _) =
+        common::spawn_test_dbus_daemon("GuiOpenQuit", false).await;
 
     let open_initial = is_gui_open_at(&service_name).expect("is_gui_open_at failed");
     assert!(!open_initial, "Expected is_gui_open to be false initially");
@@ -113,18 +82,8 @@ async fn test_dbus_is_gui_open_and_quit() {
 
 #[tokio::test]
 async fn test_dbus_show_and_update_multiple_previews() {
-    let service_name = unique_service_name("MultiPreview");
-    let (tx, mut rx) = tokio::sync::mpsc::channel(32);
-    let registry = Arc::new(build_registry());
-    let is_gui_open = Arc::new(AtomicBool::new(false));
-    let is_gui_open_clone = Arc::clone(&is_gui_open);
-    let name_clone = service_name.clone();
-
-    tokio::spawn(async move {
-        let _ = run_zbus_with_name(&name_clone, registry, tx, is_gui_open_clone, None).await;
-    });
-
-    wait_for_service(&service_name).await;
+    let (service_name, mut rx, is_gui_open, _) =
+        common::spawn_test_dbus_daemon("MultiPreview", false).await;
 
     let dir = tempdir().expect("Failed to create tempdir");
     let file1 = dir.path().join("first.txt");
@@ -201,18 +160,9 @@ async fn test_dbus_show_and_update_multiple_previews() {
 
 #[tokio::test]
 async fn test_dbus_preview_displayed_signal() {
-    let service_name = unique_service_name("Signal");
-    let (tx, _rx) = tokio::sync::mpsc::channel(16);
-    let registry = Arc::new(build_registry());
-    let is_gui_open = Arc::new(AtomicBool::new(false));
-    let (preview_tx, preview_rx) = tokio::sync::mpsc::channel(16);
-    let name_clone = service_name.clone();
-
-    tokio::spawn(async move {
-        let _ = run_zbus_with_name(&name_clone, registry, tx, is_gui_open, Some(preview_rx)).await;
-    });
-
-    wait_for_service(&service_name).await;
+    let (service_name, _rx, _is_gui_open, preview_tx) =
+        common::spawn_test_dbus_daemon("Signal", true).await;
+    let preview_tx = preview_tx.expect("preview_tx");
 
     let client_conn = zbus::Connection::session()
         .await

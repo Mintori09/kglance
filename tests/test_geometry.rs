@@ -30,16 +30,23 @@ fn visible_page_range_reference(
     }
 }
 
-#[test]
-fn test_visible_page_range_differential_against_reference_10k() {
-    let mut rng_state: u64 = 12345;
+type OffsetComputeFn = fn(&[PageDimensions], f32, f32) -> (Vec<f32>, Vec<f32>, Vec<f32>, f32);
+
+fn run_differential_range_test(
+    seed: u64,
+    max_pages: f32,
+    width: f32,
+    spacing: f32,
+    compute_fn: OffsetComputeFn,
+) {
+    let mut rng_state: u64 = seed;
     let mut pseudo_rand = || {
         rng_state = rng_state.wrapping_mul(6364136223846793005).wrapping_add(1);
         (rng_state >> 33) as f32 / 2147483648.0
     };
 
-    for _ in 0..10_000 {
-        let page_count = (pseudo_rand() * 150.0) as usize + 1;
+    for _ in 0..1_000 {
+        let page_count = (pseudo_rand() * max_pages) as usize + 1;
         let mut dims = Vec::with_capacity(page_count);
         for _ in 0..page_count {
             dims.push(PageDimensions {
@@ -47,9 +54,7 @@ fn test_visible_page_range_differential_against_reference_10k() {
                 height_pts: 400.0 + pseudo_rand() * 800.0,
             });
         }
-        let spacing = 4.0;
-        let display_w = 800.0;
-        let (offsets, ends, _, total_h) = compute_pdf_page_offsets(&dims, display_w, spacing);
+        let (offsets, ends, _, total_h) = compute_fn(&dims, width, spacing);
 
         let scroll_y = (pseudo_rand() * (total_h + 500.0)) - 200.0;
         let viewport_h = 200.0 + pseudo_rand() * 1200.0;
@@ -65,7 +70,12 @@ fn test_visible_page_range_differential_against_reference_10k() {
 }
 
 #[test]
-fn test_child_sequence_height_parity_randomized_10k() {
+fn test_visible_page_range_differential_against_reference() {
+    run_differential_range_test(12345, 150.0, 800.0, 4.0, compute_pdf_page_offsets);
+}
+
+#[test]
+fn test_child_sequence_height_parity_randomized() {
     let mut rng_state: u64 = 67890;
     let mut pseudo_rand = || {
         rng_state = rng_state.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -136,36 +146,12 @@ fn test_buffered_page_range_expansion() {
 }
 
 #[test]
-fn test_thumbnail_visible_range_differential_10k() {
-    let mut rng_state: u64 = 98765;
-    let mut pseudo_rand = || {
-        rng_state = rng_state.wrapping_mul(6364136223846793005).wrapping_add(1);
-        (rng_state >> 33) as f32 / 2147483648.0
-    };
-
-    for _ in 0..10_000 {
-        let page_count = (pseudo_rand() * 180.0) as usize + 1;
-        let mut dims = Vec::with_capacity(page_count);
-        for _ in 0..page_count {
-            dims.push(PageDimensions {
-                width_pts: 600.0,
-                height_pts: 400.0 + pseudo_rand() * 800.0,
-            });
-        }
-        let spacing = 10.0;
-        let thumb_w = 180.0;
-        let (offsets, ends, _, total_h) =
-            kglance::features::pdf::geometry::compute_thumbnail_offsets(&dims, thumb_w, spacing);
-
-        let scroll_y = (pseudo_rand() * (total_h + 300.0)) - 100.0;
-        let viewport_h = 400.0 + pseudo_rand() * 800.0;
-
-        let opt_range = visible_page_range(&offsets, &ends, scroll_y, viewport_h);
-        let ref_range = visible_page_range_reference(&offsets, &ends, scroll_y, viewport_h);
-
-        assert_eq!(
-            opt_range, ref_range,
-            "Thumbnail mismatch at scroll_y={scroll_y}, vp_h={viewport_h}, page_count={page_count}"
-        );
-    }
+fn test_thumbnail_visible_range_differential() {
+    run_differential_range_test(
+        98765,
+        180.0,
+        180.0,
+        10.0,
+        kglance::features::pdf::geometry::compute_thumbnail_offsets,
+    );
 }

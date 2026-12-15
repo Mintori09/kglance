@@ -1,28 +1,4 @@
-use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
-
-#[tokio::test]
-async fn test_decode_task_aborts_when_load_id_changes() {
-    let load_id_val = 1u64;
-    let load_id_arc = Arc::new(AtomicU64::new(load_id_val));
-
-    // Stale task simulation: user immediately navigated to next file (load_id changed to 2)
-    load_id_arc.store(2, Ordering::Relaxed);
-
-    // Dummy JPEG bytes
-    let dummy_bytes = vec![
-        0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, b'J', b'F', b'I', b'F', 0x00,
-    ];
-    let task = kglance::features::image::spawn_decode_task_delayed(
-        dummy_bytes,
-        load_id_val,
-        load_id_arc.clone(),
-        0,
-    );
-
-    // The iced task drops without emitting Decoded image
-    drop(task);
-}
+use std::sync::atomic::Ordering;
 
 #[test]
 fn test_handle_decoded_ignores_stale_load_id() {

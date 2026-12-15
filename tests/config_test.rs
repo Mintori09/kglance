@@ -69,42 +69,32 @@ fn test_config_serialization_round_trip() {
 }
 
 #[test]
-fn test_get_theme_light() {
-    let config = AppConfig {
-        ui: UiConfig {
-            theme: Some("Light".into()),
+fn test_get_theme_variants() {
+    for (name, expected) in [
+        ("Light", AppTheme::Light),
+        ("Dark", AppTheme::Dark),
+        ("Nord", AppTheme::Nord),
+    ] {
+        let config = AppConfig {
+            ui: UiConfig {
+                theme: Some(name.into()),
+                ..Default::default()
+            },
             ..Default::default()
-        },
-        ..Default::default()
-    };
-    assert_eq!(ConfigManager::get_theme_setting(&config), "Light");
-    assert_eq!(ConfigManager::resolve_theme("Light"), AppTheme::Light);
-}
+        };
+        assert_eq!(ConfigManager::get_theme_setting(&config), name);
+        assert_eq!(ConfigManager::resolve_theme(name), expected);
+    }
 
-#[test]
-fn test_get_theme_dark() {
     let config = AppConfig {
         ui: UiConfig {
-            theme: Some("Dark".into()),
+            theme: None,
             ..Default::default()
         },
         ..Default::default()
     };
-    assert_eq!(ConfigManager::get_theme_setting(&config), "Dark");
-    assert_eq!(ConfigManager::resolve_theme("Dark"), AppTheme::Dark);
-}
-
-#[test]
-fn test_get_theme_nord() {
-    let config = AppConfig {
-        ui: UiConfig {
-            theme: Some("Nord".into()),
-            ..Default::default()
-        },
-        ..Default::default()
-    };
-    assert_eq!(ConfigManager::get_theme_setting(&config), "Nord");
-    assert_eq!(ConfigManager::resolve_theme("Nord"), AppTheme::Nord);
+    let theme_setting = ConfigManager::get_theme_setting(&config);
+    assert_eq!(ConfigManager::resolve_theme(&theme_setting), AppTheme::Dark);
 }
 
 #[test]
@@ -182,16 +172,6 @@ fn test_all_themes_round_trip_through_iced() {
         let iced_theme = iced::Theme::from(theme);
         assert_eq!(AppTheme::from(&iced_theme), theme, "{theme:?}");
     }
-}
-
-#[test]
-fn test_get_theme_none_falls_back_to_system() {
-    let mut config = AppConfig::default();
-    config.ui.theme = None;
-    assert!(config.ui.theme.is_none());
-    let theme_setting = ConfigManager::get_theme_setting(&config);
-    let resolved = ConfigManager::resolve_theme(&theme_setting);
-    assert_eq!(resolved, AppTheme::Dark);
 }
 
 #[test]

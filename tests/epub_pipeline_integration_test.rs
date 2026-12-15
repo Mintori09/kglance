@@ -7,17 +7,14 @@ use tempfile::tempdir;
 use zip::ZipWriter;
 use zip::write::SimpleFileOptions;
 
-fn create_mock_epub(dir_path: &std::path::Path) -> std::path::PathBuf {
-    let epub_path = dir_path.join("complete_book.epub");
-    let file = File::create(&epub_path).expect("Failed to create mock epub file");
+fn write_epub_zip(epub_path: &std::path::Path, opf_xml: &[u8], extra_files: &[(&str, &[u8])]) {
+    let file = File::create(epub_path).expect("Failed to create mock epub file");
     let mut zip = ZipWriter::new(file);
     let options = SimpleFileOptions::default();
 
-    // 1. mimetype
     zip.start_file("mimetype", options).unwrap();
     zip.write_all(b"application/epub+zip").unwrap();
 
-    // 2. META-INF/container.xml
     zip.start_file("META-INF/container.xml", options).unwrap();
     zip.write_all(
         br#"<?xml version="1.0"?>
@@ -29,10 +26,20 @@ fn create_mock_epub(dir_path: &std::path::Path) -> std::path::PathBuf {
     )
     .unwrap();
 
-    // 3. OEBPS/content.opf
     zip.start_file("OEBPS/content.opf", options).unwrap();
-    zip.write_all(
-        br#"<?xml version="1.0" encoding="utf-8"?>
+    zip.write_all(opf_xml).unwrap();
+
+    for (name, bytes) in extra_files {
+        zip.start_file(*name, options).unwrap();
+        zip.write_all(bytes).unwrap();
+    }
+
+    zip.finish().expect("Failed to write zip content");
+}
+
+fn create_mock_epub(dir_path: &std::path::Path) -> std::path::PathBuf {
+    let epub_path = dir_path.join("complete_book.epub");
+    let opf = br#"<?xml version="1.0" encoding="utf-8"?>
 <package version="2.0" unique-identifier="BookId" xmlns="http://www.idpf.org/2007/opf">
   <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
     <dc:title>Kglance Comprehensive Test Book</dc:title>
@@ -49,14 +56,15 @@ fn create_mock_epub(dir_path: &std::path::Path) -> std::path::PathBuf {
     <itemref idref="ch1"/>
     <itemref idref="ch2"/>
   </spine>
-</package>"#,
-    )
-    .unwrap();
+</package>"#;
 
-    // 4. OEBPS/toc.ncx
-    zip.start_file("OEBPS/toc.ncx", options).unwrap();
-    zip.write_all(
-        br#"<?xml version="1.0" encoding="UTF-8"?>
+    write_epub_zip(
+        &epub_path,
+        opf,
+        &[
+            (
+                "OEBPS/toc.ncx",
+                br#"<?xml version="1.0" encoding="UTF-8"?>
 <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1">
   <head>
     <meta name="dtb:uid" content="urn:uuid:12345"/>
@@ -73,13 +81,10 @@ fn create_mock_epub(dir_path: &std::path::Path) -> std::path::PathBuf {
     </navPoint>
   </navMap>
 </ncx>"#,
-    )
-    .unwrap();
-
-    // 5. OEBPS/chapter1.xhtml
-    zip.start_file("OEBPS/chapter1.xhtml", options).unwrap();
-    zip.write_all(
-        br#"<!DOCTYPE html>
+            ),
+            (
+                "OEBPS/chapter1.xhtml",
+                br#"<!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head><title>Chapter 1</title></head>
 <body>
@@ -89,13 +94,10 @@ fn create_mock_epub(dir_path: &std::path::Path) -> std::path::PathBuf {
   <p><img src="images/cover.png" alt="Cover Image"/></p>
 </body>
 </html>"#,
-    )
-    .unwrap();
-
-    // 6. OEBPS/chapter2.xhtml
-    zip.start_file("OEBPS/chapter2.xhtml", options).unwrap();
-    zip.write_all(
-        br#"<!DOCTYPE html>
+            ),
+            (
+                "OEBPS/chapter2.xhtml",
+                br#"<!DOCTYPE html>
 <html xmlns="http://www.w3.org/1999/xhtml">
 <head><title>Chapter 2</title></head>
 <body>
@@ -106,15 +108,13 @@ fn create_mock_epub(dir_path: &std::path::Path) -> std::path::PathBuf {
   </div>
 </body>
 </html>"#,
-    )
-    .unwrap();
-
-    // 7. OEBPS/images/cover.png
-    zip.start_file("OEBPS/images/cover.png", options).unwrap();
-    zip.write_all(&[137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13])
-        .unwrap();
-
-    zip.finish().expect("Failed to write zip content");
+            ),
+            (
+                "OEBPS/images/cover.png",
+                &[137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13],
+            ),
+        ],
+    );
     epub_path
 }
 
@@ -207,29 +207,10 @@ fn test_html_converter_svg_image() {
 fn test_epub_unicode_byte_offset_metadata_and_headings() {
     let temp_dir = tempdir().expect("Failed to create temp dir");
     let epub_path = temp_dir.path().join("unicode_test.epub");
-    let file = File::create(&epub_path).expect("Failed to create mock epub file");
-    let mut zip = ZipWriter::new(file);
-    let options = SimpleFileOptions::default();
-
-    zip.start_file("mimetype", options).unwrap();
-    zip.write_all(b"application/epub+zip").unwrap();
-
-    zip.start_file("META-INF/container.xml", options).unwrap();
-    zip.write_all(
-        br#"<?xml version="1.0"?>
-<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
-  <rootfiles>
-    <rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/>
-  </rootfiles>
-</container>"#,
-    )
-    .unwrap();
 
     // OPF containing Kelvin sign 'K' (U+212A, 3 bytes -> 1 byte), German 'ẞ' (U+1E9E, 3 bytes -> 2 bytes),
     // Turkish 'İ' (U+0130, 2 bytes -> 3 bytes), Cherokee (U+13A0, 3 bytes -> 4 bytes)
-    zip.start_file("OEBPS/content.opf", options).unwrap();
-    zip.write_all(
-        "<?xml version=\"1.0\" encoding=\"utf-8\"?>
+    let opf = "<?xml version=\"1.0\" encoding=\"utf-8\"?>
 <package version=\"2.0\" unique-identifier=\"BookId\" xmlns=\"http://www.idpf.org/2007/opf\">
   <metadata xmlns:dc=\"http://purl.org/dc/elements/1.1/\">
     <dc:title>KKelvin and ẞGroße Title</dc:title>
@@ -243,13 +224,9 @@ fn test_epub_unicode_byte_offset_metadata_and_headings() {
     <itemref idref=\"ch1\"/>
   </spine>
 </package>"
-            .as_bytes(),
-    )
-    .unwrap();
+        .as_bytes();
 
-    zip.start_file("OEBPS/chapter1.xhtml", options).unwrap();
-    zip.write_all(
-        "<!DOCTYPE html>
+    let chapter1 = "<!DOCTYPE html>
 <html xmlns=\"http://www.w3.org/1999/xhtml\">
 <head><title>Chapter 1</title></head>
 <body>
@@ -257,11 +234,9 @@ fn test_epub_unicode_byte_offset_metadata_and_headings() {
   <p>Content text</p>
 </body>
 </html>"
-            .as_bytes(),
-    )
-    .unwrap();
+        .as_bytes();
 
-    zip.finish().expect("Failed to write zip content");
+    write_epub_zip(&epub_path, opf, &[("OEBPS/chapter1.xhtml", chapter1)]);
 
     let registry = build_registry();
     let preview_data = FilePreviewer::parse(&registry, &epub_path);

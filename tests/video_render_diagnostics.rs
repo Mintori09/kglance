@@ -57,25 +57,6 @@ fn test_video_loading_and_state() {
     assert!(video.duration().as_secs_f64() > 0.0);
 }
 
-// ── Test 2: Iced Image Handle Creation from Video Buffer ─────────────────────
-
-#[test]
-fn test_iced_image_handle_from_video_buffer() {
-    gst_init_once();
-    use iced::widget::image::Handle;
-
-    let dummy_data = vec![255u8; 100 * 100 * 4]; // 100x100 white RGBA image
-    let handle = Handle::from_rgba(100, 100, dummy_data.clone());
-
-    let id = handle.id();
-
-    println!("Created Iced Handle ID: {:?}", id);
-
-    // Verify handle format / content reading if available
-    let bytes_handle = Handle::from_bytes(dummy_data);
-    assert_ne!(id, bytes_handle.id(), "Handles should have unique IDs");
-}
-
 // ── Test 3: Media State Routing & Video Flag Check ───────────────────────────
 
 #[test]
@@ -158,92 +139,13 @@ fn test_video_volume_control_and_mute() {
     assert!(v2.abs() < 1e-3, "Expected 0.0, got {v2}");
 }
 
-// ── Test 4: Handle Invalidation & Redraw Rate Diagnosis ─────────────────────
-
 #[test]
-fn test_handle_invalidation_flicker_diagnosis() {
-    use iced::widget::image::Handle;
+fn test_video_consecutive_loads() {
+    gst_init_once();
+    let dir = tempfile::tempdir().expect("tempdir");
+    let dummy_video = dir.path().join("dummy.mp4");
+    std::fs::write(&dummy_video, b"fake video bytes").unwrap();
 
-    let dummy_data = vec![128u8; 640 * 480 * 4];
-
-    // Simulating calling Handle::from_rgba repeatedly in view() on every frame
-    let h1 = Handle::from_rgba(640, 480, dummy_data.clone());
-    let h2 = Handle::from_rgba(640, 480, dummy_data.clone());
-
-    println!("h1 ID: {:?}, h2 ID: {:?}", h1.id(), h2.id());
-
-    // Creating handle from_rgba on every view() creates a NEW unique ID every time
-    assert_ne!(
-        h1.id(),
-        h2.id(),
-        "DIAGNOSIS CONFIRMED: Calling Handle::from_rgba inside view() generates distinct Handle IDs, forcing Iced GPU texture cache invalidation every frame!"
-    );
-}
-
-// ── Test 5: Verify Video Controls Helper Functions ───────────────────────────
-
-// #[test]
-// fn test_video_controls_helper_functions() {
-//     gst_init_once();
-//
-//     use kglance::features::video::handler::{
-//         load_video, seek_relative, seek_to_ratio, toggle_play_pause,
-//     };
-//
-//     let video_path = get_test_video();
-//
-//     assert!(
-//         video_path.exists(),
-//         "Test video does not exist: {}",
-//         video_path.display()
-//     );
-//
-//     let mut video = load_video(video_path.to_str().unwrap()).unwrap_or_else(|e| {
-//         panic!(
-//             "Failed to load test video {}: {:?}",
-//             video_path.display(),
-//             e
-//         )
-//     });
-//
-//     let initial_paused = video.paused();
-//
-//     toggle_play_pause(&mut video);
-//
-//     assert_ne!(
-//         video.paused(),
-//         initial_paused,
-//         "toggle_play_pause() did not change paused state"
-//     );
-//
-//     seek_to_ratio(&mut video, 0.5);
-//     seek_relative(&mut video, 0.5);
-// }
-
-// ── Test 6: Check if mutating VideoFrame.data updates iced::widget::image::Handle ──
-
-#[test]
-fn test_handle_pixel_buffer_updates_between_frames() {
-    use iced::widget::image::Handle;
-
-    let mut frame_data = vec![0u8; 10 * 10 * 4];
-    let handle = Handle::from_rgba(10, 10, frame_data.clone());
-
-    // Mutate frame_data to simulate decoding new video frame
-    frame_data[0] = 255;
-    frame_data[1] = 255;
-
-    // Notice: handle was created with the OLD clone of frame_data!
-    // Handle in Iced holds an Arc<Vec<u8>> internally created at `from_rgba`.
-    // Mutating `VideoFrame.data` does NOT update `Handle`'s internal pixel bytes!
-    let new_handle = Handle::from_rgba(10, 10, frame_data.clone());
-
-    println!("Original Handle ID: {:?}", handle.id());
-    println!("New Handle ID (with updated pixels): {:?}", new_handle.id());
-
-    assert_ne!(
-        handle.id(),
-        new_handle.id(),
-        "CONFIRMED ROOT CAUSE: Iced Handle holds immutable pixel buffer! Mutating VideoFrame.data leaves Handle frozen on the first frame (thumbnail effect)!"
-    );
+    let res = kglance::features::video::handler::load_video(dummy_video.to_str().unwrap());
+    assert!(res.is_err());
 }

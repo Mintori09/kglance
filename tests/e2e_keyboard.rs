@@ -1,4 +1,5 @@
-use std::path::PathBuf;
+mod common;
+
 use std::sync::Arc;
 use std::sync::atomic::AtomicBool;
 
@@ -13,11 +14,7 @@ use kglance::engine::registry::build_registry;
 use kglance::features::sheet::types::CellCoord;
 
 fn fixture_path(name: &str) -> String {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("tests/fixtures/e2e")
-        .join(name)
-        .to_string_lossy()
-        .into_owned()
+    common::fixture_path(name).to_string_lossy().into_owned()
 }
 
 fn create_test_app(fixture: &str) -> KglanceApp {
