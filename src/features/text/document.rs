@@ -13,10 +13,44 @@ pub struct CodeDocument {
     max_digits: usize,
 }
 
+const TAB_WIDTH: usize = 4;
+
+fn expand_tabs(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut col = 0usize;
+    for ch in input.chars() {
+        match ch {
+            '\t' => {
+                let spaces = TAB_WIDTH - (col % TAB_WIDTH);
+                out.push_str(&"    "[..spaces]);
+                col += spaces;
+            }
+            '\n' => {
+                out.push('\n');
+                col = 0;
+            }
+            '\r' => {
+                out.push('\r');
+                col = 0;
+            }
+            _ => {
+                out.push(ch);
+                col += 1;
+            }
+        }
+    }
+    out
+}
+
 impl CodeDocument {
     /// Initializes CodeDocument from text content with SIMD newline indexing.
     pub fn new(content: impl Into<Arc<str>>) -> Self {
         let raw_text: Arc<str> = content.into();
+        let raw_text: Arc<str> = if memchr::memchr(b'\t', raw_text.as_bytes()).is_some() {
+            Arc::from(expand_tabs(&raw_text))
+        } else {
+            raw_text
+        };
         let bytes = raw_text.as_bytes();
 
         // Estimate offset vector capacity (average 40 bytes/line)
@@ -263,5 +297,17 @@ mod tests {
 
         let clamped = doc.extract_range(0, 0, 99, 999);
         assert_eq!(clamped, "alpha\nbeta");
+    }
+
+    #[test]
+    fn test_tab_expansion_respects_tab_stops() {
+        let code = "\tlocal x = 1\n\t\tlocal y = 2\na\tb\n1234\tc\r\n\td";
+        let doc = CodeDocument::new(code);
+
+        assert_eq!(doc.get_line(0), "    local x = 1");
+        assert_eq!(doc.get_line(1), "        local y = 2");
+        assert_eq!(doc.get_line(2), "a   b");
+        assert_eq!(doc.get_line(3), "1234    c");
+        assert_eq!(doc.get_line(4), "    d");
     }
 }
