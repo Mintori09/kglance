@@ -124,4 +124,11 @@ mod tests {
         assert_eq!(natural_cmp("01.jpg", "1.jpg"), Ordering::Greater);
         assert_eq!(natural_cmp("page.jpg", "page.jpg"), Ordering::Equal);
     }
+
+    #[test]
+    fn test_natural_sort_empty_and_prefix() {
+        assert_eq!(natural_cmp("", "a"), Ordering::Less);
+        assert_eq!(natural_cmp("", ""), Ordering::Equal);
+        assert_eq!(natural_cmp("page", "page2"), Ordering::Less);
+    }
 }

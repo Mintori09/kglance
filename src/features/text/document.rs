@@ -237,4 +237,31 @@ mod tests {
         assert_eq!(doc.total_lines(), 1);
         assert_eq!(doc.get_line(0), "");
     }
+
+    #[test]
+    fn test_get_line_out_of_range_returns_empty() {
+        let doc = CodeDocument::new("only line");
+        assert_eq!(doc.get_line(99), "");
+        assert_eq!(doc.get_line_raw(99), "");
+    }
+
+    #[test]
+    fn test_extract_range_inverted_normalizes_order() {
+        let code = "hello world\nrust language\niced gui";
+        let doc = CodeDocument::new(code);
+
+        let reversed = doc.extract_range(2, 4, 0, 6);
+        let forward = doc.extract_range(0, 6, 2, 4);
+        assert_eq!(reversed, forward);
+        assert_eq!(forward, "world\nrust language\niced");
+    }
+
+    #[test]
+    fn test_extract_range_clamps_out_of_bounds() {
+        let code = "alpha\nbeta";
+        let doc = CodeDocument::new(code);
+
+        let clamped = doc.extract_range(0, 0, 99, 999);
+        assert_eq!(clamped, "alpha\nbeta");
+    }
 }

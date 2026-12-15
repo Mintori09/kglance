@@ -119,19 +119,21 @@ pub fn trim_process_memory() {
 pub fn trim_process_memory() {}
 
 pub fn resolve_path(path: &str, file_path: &str) -> PathBuf {
+    let home = env::var_os("HOME").map(PathBuf::from);
+    resolve_path_with_home(path, file_path, home.as_deref())
+}
+
+fn resolve_path_with_home(path: &str, file_path: &str, home: Option<&Path>) -> PathBuf {
     let path = path.trim();
 
     let expanded = if path == "~" || path == "$HOME" {
-        env::var_os("HOME")
-            .map(PathBuf::from)
+        home.map(PathBuf::from)
             .unwrap_or_else(|| PathBuf::from(path))
     } else if let Some(rest) = path.strip_prefix("~/") {
-        env::var_os("HOME")
-            .map(|home| PathBuf::from(home).join(rest))
+        home.map(|home| home.join(rest))
             .unwrap_or_else(|| PathBuf::from(path))
     } else if let Some(rest) = path.strip_prefix("$HOME/") {
-        env::var_os("HOME")
-            .map(|home| PathBuf::from(home).join(rest))
+        home.map(|home| home.join(rest))
             .unwrap_or_else(|| PathBuf::from(path))
     } else {
         PathBuf::from(path)
@@ -231,16 +233,12 @@ pub fn reveal_in_file_manager(path: &Path) -> std::io::Result<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::env;
-    use std::path::PathBuf;
 
     const HOME: &str = "/home/user";
     const FILE: &str = "/home/user/Documents/project/document.md";
 
     fn resolve(path: &str) -> PathBuf {
-        // SAFETY: tests run single-threaded for this environment variable.
-        unsafe { env::set_var("HOME", HOME) };
-        resolve_path(path, FILE)
+        resolve_path_with_home(path, FILE, Some(Path::new(HOME)))
     }
 
     #[test]
@@ -327,6 +325,10 @@ mod tests {
         assert_eq!(format_number_thousands(1000), "1,000");
         assert_eq!(format_number_thousands(235116), "235,116");
         assert_eq!(format_number_thousands(12345678), "12,345,678");
+        assert_eq!(
+            format_number_thousands(u64::MAX),
+            "18,446,744,073,709,551,615"
+        );
     }
 
     #[test]
@@ -335,5 +337,40 @@ mod tests {
         let shortened = shorten_path(path, 30);
         assert!(shortened.len() <= 35);
         assert!(shortened.contains('…'));
+    }
+
+    #[test]
+    fn shorten_path_leaves_short_path_unchanged() {
+        let path = "/tmp/a.txt";
+        assert_eq!(shorten_path(path, 30), path);
+    }
+
+    #[test]
+    fn parent_above_root_is_ignored() {
+        assert_eq!(resolve("/../etc/passwd"), PathBuf::from("/etc/passwd"));
+    }
+
+    #[test]
+    fn empty_path_resolves_to_parent_dir() {
+        assert_eq!(
+            resolve("   "),
+            PathBuf::from("/home/user/Documents/project")
+        );
+    }
+
+    #[test]
+    fn tilde_without_home_stays_relative() {
+        assert_eq!(
+            resolve_path_with_home("~/Pictures/image.png", FILE, None),
+            PathBuf::from("/home/user/Documents/project/~/Pictures/image.png")
+        );
+    }
+
+    #[test]
+    fn home_var_without_home_stays_relative() {
+        assert_eq!(
+            resolve_path_with_home("$HOME/Pictures/image.png", FILE, None),
+            PathBuf::from("/home/user/Documents/project/$HOME/Pictures/image.png")
+        );
     }
 }

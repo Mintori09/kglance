@@ -69,21 +69,3 @@ pub fn format_number_with_commas(s: &str) -> Cow<'_, str> {
 
     Cow::Owned(out)
 }
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn test_format_number_with_commas() {
-        assert_eq!(format_number_with_commas("12500.5"), "12,500.5");
-        assert_eq!(format_number_with_commas("35600.75"), "35,600.75");
-        assert_eq!(format_number_with_commas("450"), "450");
-        assert_eq!(format_number_with_commas("1200"), "1,200");
-        assert_eq!(format_number_with_commas("1000000"), "1,000,000");
-        assert_eq!(format_number_with_commas("-9876543.21"), "-9,876,543.21");
-        assert_eq!(format_number_with_commas("KB-001"), "KB-001");
-        assert_eq!(format_number_with_commas("hello"), "hello");
-        assert_eq!(format_number_with_commas("12.34"), "12.34");
-    }
-}

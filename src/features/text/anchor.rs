@@ -78,4 +78,29 @@ mod tests {
         let restored = anchor.restore_with_delta(line_height, 40.0);
         assert_eq!(restored, (5.0 * 20.0) + 10.0 + 40.0);
     }
+
+    #[test]
+    fn test_viewport_anchor_zero_height_or_lines_returns_default() {
+        assert_eq!(
+            ViewportAnchor::from_scroll_y(100.0, 0.0, 100),
+            ViewportAnchor::new(0, 0.0)
+        );
+        assert_eq!(
+            ViewportAnchor::from_scroll_y(100.0, 20.0, 0),
+            ViewportAnchor::new(0, 0.0)
+        );
+    }
+
+    #[test]
+    fn test_viewport_anchor_clamps_negative_scroll() {
+        let anchor = ViewportAnchor::from_scroll_y(-50.0, 20.0, 100);
+        assert_eq!(anchor, ViewportAnchor::new(0, 0.0));
+    }
+
+    #[test]
+    fn test_viewport_anchor_clamps_to_last_line() {
+        let anchor = ViewportAnchor::from_scroll_y(1_000_000.0, 20.0, 10);
+        assert_eq!(anchor.logical_line, 9);
+        assert!(anchor.visual_offset_px >= 0.0);
+    }
 }

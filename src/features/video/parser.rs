@@ -152,4 +152,12 @@ mod tests {
         let result = extract_video_thumbnail(&video_path).expect("should hit cache");
         assert_eq!(result, fake_thumb);
     }
+
+    #[test]
+    fn test_probe_nonexistent_path_returns_defaults() {
+        let temp_dir = tempdir().unwrap();
+        let missing = temp_dir.path().join("does_not_exist.mp4");
+
+        assert_eq!(probe_video_info(&missing), (0.0, 1280, 720));
+    }
 }

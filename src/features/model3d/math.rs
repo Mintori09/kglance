@@ -129,4 +129,20 @@ mod tests {
         assert_eq!(dot(x, y), 0.0);
         assert_eq!(dot(x, x), 1.0);
     }
+
+    #[test]
+    fn test_normalize_zero_vector_is_zero() {
+        assert_eq!(normalize([0.0, 0.0, 0.0]), [0.0, 0.0, 0.0]);
+    }
+
+    #[test]
+    fn test_normalize_scales_to_unit_length() {
+        assert_eq!(normalize([0.0, 3.0, 0.0]), [0.0, 1.0, 0.0]);
+    }
+
+    #[test]
+    fn test_look_at_with_parallel_up_produces_finite_matrix() {
+        let m = look_at([0.0, 0.0, 5.0], [0.0, 0.0, 0.0], [0.0, 0.0, 1.0]);
+        assert!(m.iter().all(|v| v.is_finite()));
+    }
 }

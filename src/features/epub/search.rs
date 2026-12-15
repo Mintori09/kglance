@@ -140,46 +140,7 @@ pub fn block_to_searchable_text(block: &Block) -> String {
     out
 }
 
-/// Creates a 1-2 line context snippet around a match index in text.
-pub fn create_search_snippet(text: &str, match_start: usize, match_len: usize) -> (String, usize) {
-    const CONTEXT_CHARS: usize = 36;
-
-    let char_indices: Vec<(usize, char)> = text.char_indices().collect();
-    if char_indices.is_empty() {
-        return (String::new(), 0);
-    }
-
-    // Find char index corresponding to byte offset
-    let match_char_idx = char_indices
-        .iter()
-        .position(|&(byte_offset, _)| byte_offset >= match_start)
-        .unwrap_or(0);
-
-    let start_char_idx = match_char_idx.saturating_sub(CONTEXT_CHARS);
-    let end_char_idx = (match_char_idx + match_len + CONTEXT_CHARS).min(char_indices.len());
-
-    let prefix_ellipsis = if start_char_idx > 0 { "..." } else { "" };
-    let suffix_ellipsis = if end_char_idx < char_indices.len() {
-        "..."
-    } else {
-        ""
-    };
-
-    let start_byte = char_indices[start_char_idx].0;
-    let end_byte = if end_char_idx < char_indices.len() {
-        char_indices[end_char_idx].0
-    } else {
-        text.len()
-    };
-
-    let raw_slice = &text[start_byte..end_byte];
-    // Clean up excessive whitespace/newlines in snippet
-    let cleaned: String = raw_slice.split_whitespace().collect::<Vec<_>>().join(" ");
-
-    let snippet = format!("{prefix_ellipsis}{cleaned}{suffix_ellipsis}");
-    let relative_offset = prefix_ellipsis.len() + (match_start.saturating_sub(start_byte));
-    (snippet, relative_offset)
-}
+pub use crate::features::common::search::create_search_snippet;
 
 pub const MAX_SEARCH_RESULTS: usize = 200;
 
@@ -347,17 +308,6 @@ mod tests {
             align_center: false,
         };
         assert_eq!(block_to_searchable_text(&heading), "Introduction");
-    }
-
-    #[test]
-    fn test_create_search_snippet() {
-        let long_text = "Before context here. This is a crucial keyword inside a long paragraph with after context.";
-        let match_start = long_text.find("crucial keyword").unwrap();
-        let (snippet, offset) =
-            create_search_snippet(long_text, match_start, "crucial keyword".len());
-
-        assert!(snippet.contains("crucial keyword"));
-        assert!(offset > 0);
     }
 
     #[test]
