@@ -9,11 +9,21 @@ pub struct ModifierSet {
     pub shift: bool,
 }
 
-#[cfg(test)]
 impl ModifierSet {
+    pub const NONE: Self = Self {
+        ctrl: false,
+        alt: false,
+        shift: false,
+    };
+    #[cfg(test)]
     pub const CTRL: Self = Self {
         ctrl: true,
         alt: false,
+        shift: false,
+    };
+    pub const ALT: Self = Self {
+        ctrl: false,
+        alt: true,
         shift: false,
     };
     pub const SHIFT: Self = Self {
@@ -21,18 +31,11 @@ impl ModifierSet {
         alt: false,
         shift: true,
     };
+    #[cfg(test)]
     pub const CTRL_SHIFT: Self = Self {
         ctrl: true,
         alt: false,
         shift: true,
-    };
-}
-
-impl ModifierSet {
-    pub const NONE: Self = Self {
-        ctrl: false,
-        alt: false,
-        shift: false,
     };
 
     /// Builds a normalized `ModifierSet` from Iced `Modifiers`.
@@ -79,7 +82,6 @@ pub struct KeyChord {
     pub modifiers: ModifierSet,
 }
 
-#[cfg(test)]
 impl KeyChord {
     pub const fn new(key: KeyPattern, modifiers: ModifierSet) -> Self {
         Self { key, modifiers }
@@ -89,14 +91,20 @@ impl KeyChord {
         Self::new(key, ModifierSet::NONE)
     }
 
+    #[cfg(test)]
     pub const fn ctrl(key: KeyPattern) -> Self {
         Self::new(key, ModifierSet::CTRL)
+    }
+
+    pub const fn alt(key: KeyPattern) -> Self {
+        Self::new(key, ModifierSet::ALT)
     }
 
     pub const fn shift(key: KeyPattern) -> Self {
         Self::new(key, ModifierSet::SHIFT)
     }
 
+    #[cfg(test)]
     pub const fn ctrl_shift(key: KeyPattern) -> Self {
         Self::new(key, ModifierSet::CTRL_SHIFT)
     }

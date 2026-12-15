@@ -100,23 +100,28 @@ impl KglanceApp {
             {
                 Some(self.scroll_horizontal_by(SCROLL_LINE_AMOUNT * 1.5))
             }
-            Key::Character(character) if character == "g" && !modifiers.shift() => {
-                self.handle_g_shortcut()
-            }
-            Key::Character(character)
-                if character == "G" || (character == "g" && modifiers.shift()) =>
-            {
-                Some(self.snap_to_bottom())
-            }
             Key::Named(Named::Home) => self.handle_home_shortcut(),
             Key::Named(Named::End) => Some(self.snap_to_bottom()),
-            Key::Character(character) if character.eq_ignore_ascii_case("t") => {
-                self.toggle_sidebar()
-            }
-            Key::Character(character) if character == "e" && self.pending_g => {
-                self.toggle_file_tree()
-            }
             _ => {
+                if let Some(chord) = super::keymap::KeyChord::from_iced(key, modifiers) {
+                    if chord == super::keymap::KeyChord::plain(super::keymap::KeyPattern::Char('g'))
+                    {
+                        return self.handle_g_shortcut();
+                    }
+                    if chord == super::keymap::KeyChord::shift(super::keymap::KeyPattern::Char('g'))
+                    {
+                        return Some(self.snap_to_bottom());
+                    }
+                    if chord == super::keymap::KeyChord::plain(super::keymap::KeyPattern::Char('t'))
+                    {
+                        return self.toggle_sidebar();
+                    }
+                    if chord == super::keymap::KeyChord::plain(super::keymap::KeyPattern::Char('e'))
+                        && self.pending_g
+                    {
+                        return self.toggle_file_tree();
+                    }
+                }
                 self.reset_scroll_pending();
                 None
             }

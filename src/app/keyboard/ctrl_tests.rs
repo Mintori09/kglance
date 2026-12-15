@@ -506,21 +506,35 @@ fn test_file_navigation_next_file_shortcuts() {
     // 1. Ctrl + Shift + ArrowRight -> NextFile
     app.ctrl_held = true;
     app.shift_held = true;
-    let arrow_right = iced::keyboard::Key::Named(Named::ArrowRight);
-    let task = app.handle_file_navigation(&arrow_right);
+    let arrow_right = super::super::keymap::KeyChord::ctrl_shift(
+        super::super::keymap::KeyPattern::Named(Named::ArrowRight),
+    );
+    let task = app.handle_file_navigation(arrow_right);
     assert!(task.is_some());
 
     // 2. Ctrl + PageDown (without Shift) -> NextFile
     app.ctrl_held = true;
     app.shift_held = false;
-    let page_down = iced::keyboard::Key::Named(Named::PageDown);
-    let task = app.handle_file_navigation(&page_down);
+    let page_down = super::super::keymap::KeyChord::ctrl(super::super::keymap::KeyPattern::Named(
+        Named::PageDown,
+    ));
+    let task = app.handle_file_navigation(page_down);
     assert!(task.is_some());
 
     // 3. Without Ctrl -> None
     app.ctrl_held = false;
     app.shift_held = true;
-    assert!(app.handle_file_navigation(&arrow_right).is_none());
+    assert!(
+        app.handle_file_navigation(super::super::keymap::KeyChord::plain(
+            super::super::keymap::KeyPattern::Named(Named::ArrowRight),
+        ))
+        .is_none()
+    );
+
+    // 4. chord.modifiers.ctrl works even when app.ctrl_held is false
+    app.ctrl_held = false;
+    app.shift_held = false;
+    assert!(app.handle_file_navigation(page_down).is_some());
 }
 
 #[test]
@@ -532,21 +546,30 @@ fn test_file_navigation_prev_file_shortcuts() {
     // 1. Ctrl + Shift + ArrowLeft -> PrevFile
     app.ctrl_held = true;
     app.shift_held = true;
-    let arrow_left = iced::keyboard::Key::Named(Named::ArrowLeft);
-    let task = app.handle_file_navigation(&arrow_left);
+    let arrow_left = super::super::keymap::KeyChord::ctrl_shift(
+        super::super::keymap::KeyPattern::Named(Named::ArrowLeft),
+    );
+    let task = app.handle_file_navigation(arrow_left);
     assert!(task.is_some());
 
     // 2. Ctrl + PageUp (without Shift) -> PrevFile
     app.ctrl_held = true;
     app.shift_held = false;
-    let page_up = iced::keyboard::Key::Named(Named::PageUp);
-    let task = app.handle_file_navigation(&page_up);
+    let page_up = super::super::keymap::KeyChord::ctrl(super::super::keymap::KeyPattern::Named(
+        Named::PageUp,
+    ));
+    let task = app.handle_file_navigation(page_up);
     assert!(task.is_some());
 
     // 3. Without Ctrl -> None
     app.ctrl_held = false;
     app.shift_held = false;
-    assert!(app.handle_file_navigation(&page_up).is_none());
+    assert!(
+        app.handle_file_navigation(super::super::keymap::KeyChord::plain(
+            super::super::keymap::KeyPattern::Named(Named::PageUp),
+        ))
+        .is_none()
+    );
 }
 
 #[test]
@@ -976,4 +999,30 @@ fn test_lightbox_info_toggle_and_escape_dismissal() {
         iced::keyboard::Modifiers::empty(),
     );
     assert!(app.state.epub.lightbox.is_none());
+}
+
+#[test]
+fn test_ctrl_shift_equals_and_zero_zoom_markdown_page_width() {
+    let mut app = test_app(Some(crate::core::PreviewData::Markdown {
+        raw_text: String::new(),
+        blocks: Vec::new(),
+    }));
+    let initial_width = app.state.markdown_max_text_width().unwrap_or(820.0);
+
+    // Ctrl+Shift+= (or Ctrl+Shift++) increases markdown page width
+    let _ = app.handle_ctrl_shortcuts(
+        &iced::keyboard::Key::Character("=".into()),
+        iced::keyboard::Modifiers::CTRL | iced::keyboard::Modifiers::SHIFT,
+    );
+    assert!(app.state.markdown_max_text_width().unwrap_or(0.0) > initial_width);
+
+    // Ctrl+Shift+0 resets markdown page width to default
+    let _ = app.handle_ctrl_shortcuts(
+        &iced::keyboard::Key::Character("0".into()),
+        iced::keyboard::Modifiers::CTRL | iced::keyboard::Modifiers::SHIFT,
+    );
+    assert_eq!(
+        app.state.markdown_max_text_width(),
+        Some(crate::features::markdown::update::DEFAULT_PAGE_WIDTH)
+    );
 }

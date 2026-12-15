@@ -18,7 +18,8 @@ impl KglanceApp {
             _ => return None,
         };
 
-        let shift_active = self.shift_held || modifiers.shift();
+        let chord = super::keymap::KeyChord::from_iced(key, modifiers);
+        let shift_active = self.shift_held || chord.is_some_and(|ch| ch.modifiers.shift);
 
         match c {
             "c" | "C" | "\u{3}" => {
@@ -71,7 +72,7 @@ impl KglanceApp {
             }
             "w" | "W" | "\u{17}" => crate::features::text::update::handle_toggle_word_wrap(self),
             "z" | "Z" | "\u{1a}" => {
-                if !self.shift_held && !modifiers.shift() {
+                if !shift_active {
                     Some(self.update(crate::app::messages::TrashMsg::UndoTrash.into()))
                 } else {
                     None
@@ -430,8 +431,13 @@ impl KglanceApp {
         key: &iced::keyboard::Key,
         modifiers: iced::keyboard::Modifiers,
     ) -> Option<Task<Message>> {
-        match key {
-            iced::keyboard::Key::Character(c) if (c == "+" || c == "=") && modifiers.shift() => {
+        let chord = super::keymap::KeyChord::from_iced(key, modifiers)?;
+        let shift_active = self.shift_held || chord.modifiers.shift;
+        if !shift_active {
+            return None;
+        }
+        match chord.key {
+            super::keymap::KeyPattern::Char('+' | '=') => {
                 let default_size = self.state.config.ui.font_size;
                 match self.current_content {
                     Some(PreviewData::Pdf { .. }) => {
@@ -474,19 +480,17 @@ impl KglanceApp {
                 }
             }
 
-            iced::keyboard::Key::Character(c) if (c == "0" || c == ")") && modifiers.shift() => {
-                match self.current_content {
-                    Some(
-                        PreviewData::Markdown { .. }
-                        | PreviewData::Epub { .. }
-                        | PreviewData::Notebook { .. },
-                    ) => crate::features::markdown::update::rescale_markdown_page_width(
-                        self,
-                        crate::features::markdown::update::DEFAULT_PAGE_WIDTH,
-                    ),
-                    _ => None,
-                }
-            }
+            super::keymap::KeyPattern::Char('0' | ')') => match self.current_content {
+                Some(
+                    PreviewData::Markdown { .. }
+                    | PreviewData::Epub { .. }
+                    | PreviewData::Notebook { .. },
+                ) => crate::features::markdown::update::rescale_markdown_page_width(
+                    self,
+                    crate::features::markdown::update::DEFAULT_PAGE_WIDTH,
+                ),
+                _ => None,
+            },
 
             _ => None,
         }
