@@ -197,9 +197,7 @@ fn load_thumbnail_handle(path: &str) -> Option<iced::widget::image::Handle> {
 }
 
 fn has_extension(path: &str, extensions: &[&str]) -> bool {
-    extensions
-        .iter()
-        .any(|extension| path.ends_with(&format!(".{extension}")))
+    crate::app::has_extension(path, extensions)
 }
 
 fn load_typst_thumbnail(path: &str) -> Option<iced::widget::image::Handle> {

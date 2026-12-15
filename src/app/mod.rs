@@ -90,6 +90,14 @@ impl Default for KglanceApp {
     }
 }
 
+pub(crate) fn has_extension(path: impl AsRef<std::path::Path>, extensions: &[&str]) -> bool {
+    path.as_ref().extension().is_some_and(|ext| {
+        extensions
+            .iter()
+            .any(|candidate| ext.eq_ignore_ascii_case(candidate))
+    })
+}
+
 impl KglanceApp {
     #[inline]
     pub fn is_window_active(&self) -> bool {
@@ -1310,23 +1318,12 @@ impl KglanceApp {
 
     fn prepare_media_tasks(&mut self, path: &str) -> Vec<Task<Message>> {
         let mut tasks = Vec::new();
-        let path_lower = path.to_lowercase();
-        let is_video = path_lower.ends_with(".mp4")
-            || path_lower.ends_with(".mkv")
-            || path_lower.ends_with(".avi")
-            || path_lower.ends_with(".mov")
-            || path_lower.ends_with(".wmv")
-            || path_lower.ends_with(".flv")
-            || path_lower.ends_with(".m4v")
-            || path_lower.ends_with(".webm");
+        let is_video = has_extension(
+            path,
+            &["mp4", "mkv", "avi", "mov", "wmv", "flv", "m4v", "webm"],
+        );
 
-        let is_audio = path_lower.ends_with(".mp3")
-            || path_lower.ends_with(".wav")
-            || path_lower.ends_with(".flac")
-            || path_lower.ends_with(".ogg")
-            || path_lower.ends_with(".aac")
-            || path_lower.ends_with(".m4a")
-            || path_lower.ends_with(".opus");
+        let is_audio = has_extension(path, &["mp3", "wav", "flac", "ogg", "aac", "m4a", "opus"]);
 
         self.state.media.has_video = is_video;
         self.state.media.error = None;
