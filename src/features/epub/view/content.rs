@@ -1,14 +1,14 @@
 use crate::parsers::markdown::BlockLayout;
-use crate::ui::components::measured::Measured;
 use iced::widget::container;
 use iced::{Element, Length, Padding};
+use kglance_ui::measured::Measured;
 use std::cell::Cell;
 
 use crate::app::Message;
 use crate::core::types::EpubState;
 use crate::features::epub::view::constants::CONTENT_SPACING;
-use crate::ui::components::content_layout::scrollable_content;
 use crate::ui::types::RenderContext;
+use kglance_ui::content_layout::scrollable_content;
 
 pub const VIRTUAL_THRESHOLD: usize = 60;
 

@@ -7,9 +7,9 @@ use super::types::{
 };
 use crate::app::Message;
 use crate::app::messages::ComicMsg;
-use crate::ui::components::sidebar::sidebar_entry_style;
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::tokens::{border, sidebar as sidebar_tokens, spacing, typography};
+use kglance_ui::sidebar::sidebar_entry_style;
 
 pub fn view_comic<'a>(
     state: &'a ComicState,

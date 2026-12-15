@@ -4,10 +4,10 @@ use iced::{Alignment, Border, Element, Length, Padding};
 use crate::app::Message;
 use crate::features::text::display_map::DisplayMap;
 use crate::features::text::outline::CodeSymbol;
-use crate::ui::components::scroll_pane::scroll_pane;
-use crate::ui::components::sidebar::sidebar_entry_style;
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::tokens::{spacing, typography};
+use kglance_ui::scroll_pane::scroll_pane;
+use kglance_ui::sidebar::sidebar_entry_style;
 
 const OUTLINE_ITEM_SPACING: f32 = spacing::XXS;
 const OUTLINE_PADDING: Padding = Padding {

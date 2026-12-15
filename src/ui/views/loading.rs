@@ -5,8 +5,8 @@ use iced::widget::{Space, column, container, text};
 use iced::{Alignment, Color, Element, Length};
 
 use crate::app::Message;
-use crate::ui::components::spinner::Spinner;
 use crate::ui::theme::AppTheme;
+use kglance_ui::spinner::Spinner;
 
 pub fn view_loading<'a>(
     file_name: &str,

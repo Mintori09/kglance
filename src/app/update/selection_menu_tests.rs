@@ -326,10 +326,11 @@ fn test_action_result_non_popup_clears_document_selection() {
     app.state.markdown.selection_range = Some(crate::core::SelectionRange { start: pt, end: pt });
     app.state.markdown.selected_text = Some("Word".to_string());
     app.state.pdf.selected_text = Some("Word".to_string());
-    let t_start = crate::ui::components::code_viewer::selection::TextPosition::new(0, 0);
-    let t_end = crate::ui::components::code_viewer::selection::TextPosition::new(0, 4);
-    app.state.text.selection =
-        Some(crate::ui::components::code_viewer::selection::SelectionRange::new(t_start, t_end));
+    let t_start = kglance_ui::code_viewer::selection::TextPosition::new(0, 0);
+    let t_end = kglance_ui::code_viewer::selection::TextPosition::new(0, 4);
+    app.state.text.selection = Some(kglance_ui::code_viewer::selection::SelectionRange::new(
+        t_start, t_end,
+    ));
 
     let _ = handle_selection_menu_msg(
         &mut app,

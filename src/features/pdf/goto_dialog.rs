@@ -109,7 +109,7 @@ pub fn view_goto_dialog<'a>(
                 .align_y(Alignment::Center),
         )
         .on_press(Message::Pdf(PdfMsg::GotoPageClose))
-        .style(crate::ui::components::button::breeze_close)
+        .style(kglance_ui::button::breeze_close)
         .padding([spacing::XS, spacing::S]),
         text("Close").size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,

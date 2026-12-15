@@ -7,11 +7,11 @@ use crate::features::markdown::view::components::inline::{
     InlineStyleOptions, render_inlines_with_options, resolve_body_font_size,
 };
 use crate::parsers::markdown::{Block, Inline, ListItem};
-use crate::ui::components::selectable_text::ruby_top_padding;
 use crate::ui::theme::font::get_main_font;
 use crate::ui::types::RenderContext;
 use iced::widget::{column, container, row, text};
 use iced::{Border, Color, Element, Length, Padding};
+use kglance_ui::selectable_text::ruby_top_padding;
 
 struct ListPrefixArgs<'a> {
     ordered: bool,

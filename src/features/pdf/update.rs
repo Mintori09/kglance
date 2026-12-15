@@ -822,7 +822,7 @@ fn scroll_to_page(host: &mut impl PdfHost, page_index: usize) -> Task<Message> {
 }
 
 pub fn handle_sidebar_resized(host: &mut impl PdfHost, width: f32) -> Task<Message> {
-    use crate::ui::components::sidebar::{PDF_MAX_SIDEBAR_WIDTH, PDF_MIN_SIDEBAR_WIDTH};
+    use kglance_ui::sidebar::{PDF_MAX_SIDEBAR_WIDTH, PDF_MIN_SIDEBAR_WIDTH};
 
     let win_w = host.state_mut().current_window_size.width;
     let pdf_state = active_pdf_state_mut(host);

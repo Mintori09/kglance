@@ -56,7 +56,7 @@ fn test_text_drag_and_auto_scroll() {
     app.state.text = create_text_state(content, "txt", 14.0, false, AppTheme::Dark, 800.0);
     app.state.text.viewport_height = 400.0;
 
-    let start_pos = crate::ui::components::code_viewer::TextPosition::new(10, 2);
+    let start_pos = kglance_ui::code_viewer::TextPosition::new(10, 2);
     let _ = handle_selection_drag_started(&mut app, start_pos);
     assert!(app.state.text.is_dragging_selection);
     assert_eq!(app.state.text.drag_start, Some(start_pos));
@@ -136,8 +136,8 @@ fn test_text_selection_drag_ended_triggers_selection_menu() {
         crate::core::selection_action::SelectionMenuState::Hidden
     ));
 
-    let start_pos = crate::ui::components::code_viewer::TextPosition::new(0, 6);
-    let end_pos = crate::ui::components::code_viewer::TextPosition::new(0, 11);
+    let start_pos = kglance_ui::code_viewer::TextPosition::new(0, 6);
+    let end_pos = kglance_ui::code_viewer::TextPosition::new(0, 11);
     let _ = handle_selection_changed(&mut app, Some(SelectionRange::new(start_pos, end_pos)));
 
     let _ = handle_selection_drag_ended(&mut app);

@@ -104,7 +104,7 @@ fn test_extract_multiple_spans_concat() {
 
 #[test]
 fn test_cross_block_effective_selection_calculation() {
-    use crate::core::{SelectionPoint, SelectionRange};
+    use crate::selectable_text::{SelectionPoint, SelectionRange};
 
     let range = SelectionRange {
         start: SelectionPoint {
@@ -262,74 +262,6 @@ fn test_ruby_glyph_hit_test_in_cosmic_buffer() {
 }
 
 #[test]
-fn test_ruby_center_alignment() {
-    let md = "## 9. <ruby>詳<rt>くわ</rt></ruby>しい (くわしい) `[3]`";
-    let blocks = crate::parsers::markdown::parse_to_blocks(md);
-    let content = match &blocks[0] {
-        crate::parsers::markdown::Block::Heading { content, .. } => content,
-        _ => panic!("expected heading"),
-    };
-    let counter = std::cell::Cell::new(0);
-    let span_ctx = crate::features::markdown::view::components::inline_spans::SpanCtx {
-        font_family: None,
-        font_family_mono: None,
-        search_query: "",
-        active_match: 0,
-        counter: &counter,
-        palette: crate::ui::theme::AppTheme::Dark.palette(),
-        base_weight: Some(iced::font::Weight::Bold),
-        base_style: None,
-        base_color: None,
-        base_underline: false,
-        base_strikethrough: false,
-        font_size: 24.0,
-        ruby_display_mode: crate::core::config::RubyDisplayMode::Stacked,
-        line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
-        footnotes: None,
-    };
-    let (spans, _links, rubies, _tooltips) =
-        crate::features::markdown::view::components::inline_spans::inlines_to_spans_with_links(
-            content, &span_ctx,
-        );
-    assert_eq!(rubies.len(), 1);
-    assert_eq!(rubies[0].ruby, "くわ");
-    assert_eq!(rubies[0].start, 3);
-    assert_eq!(rubies[0].end, 6);
-
-    use iced::advanced::text::Paragraph;
-    use iced::{Font, Pixels, Size, alignment};
-
-    let text_input = iced::advanced::text::Text {
-        content: &spans[..],
-        bounds: Size::new(500.0, f32::INFINITY),
-        size: Pixels(24.0),
-        line_height: iced::advanced::text::LineHeight::Relative(1.5),
-        font: Font::default(),
-        align_x: alignment::Horizontal::Left.into(),
-        align_y: alignment::Vertical::Top,
-        shaping: iced::advanced::text::Shaping::Advanced,
-        wrapping: iced::advanced::text::Wrapping::Word,
-    };
-    let p = iced::advanced::graphics::text::Paragraph::with_spans(text_input);
-    let buffer = p.buffer();
-
-    let mut k_min_x: Option<f32> = None;
-    let mut k_max_x: Option<f32> = None;
-    for run in buffer.layout_runs() {
-        for glyph in run.glyphs {
-            if glyph.end > rubies[0].start && glyph.start < rubies[0].end {
-                k_min_x = Some(k_min_x.map_or(glyph.x, |m| m.min(glyph.x)));
-                k_max_x = Some(k_max_x.map_or(glyph.x + glyph.w, |m| m.max(glyph.x + glyph.w)));
-            }
-        }
-    }
-    assert!(k_min_x.is_some() && k_max_x.is_some());
-    let center_x = (k_min_x.unwrap() + k_max_x.unwrap()) * 0.5;
-    // Base kanji "詳" starts after "9. " (which has width > 0)
-    assert!(center_x > 25.0, "center_x must be placed over 詳, not 9.");
-}
-
-#[test]
 fn test_wrapped_line_no_phantom_selection_on_unselected_run() {
     let mut font_system = cosmic_text::FontSystem::new();
     let metrics = cosmic_text::Metrics::new(14.0, 14.0 * 1.5);
@@ -369,12 +301,11 @@ fn test_wrapped_line_no_phantom_selection_on_unselected_run() {
 #[test]
 fn test_ruby_top_padding_fits_ruby_box() {
     let font_size = 14.0;
-    let widget =
-        SelectableText::<crate::app::Message>::new(Vec::new(), font_size).rubies(vec![TextRuby {
-            start: 0,
-            end: 3,
-            ruby: "わたし".to_string(),
-        }]);
+    let widget = SelectableText::<()>::new(Vec::new(), font_size).rubies(vec![TextRuby {
+        start: 0,
+        end: 3,
+        ruby: "わたし".to_string(),
+    }]);
     assert_eq!(
         widget.top_padding(),
         ruby_box_height(font_size) + 2.0,
@@ -403,7 +334,7 @@ fn test_selectable_text_tooltips_builder() {
             content: "`code`".to_string(),
         },
     ];
-    let widget = SelectableText::<crate::app::Message>::new(Vec::new(), 14.0)
+    let widget = SelectableText::<()>::new(Vec::new(), 14.0)
         .tooltips(tooltips.clone())
         .app_theme(AppTheme::Dark);
 
@@ -415,17 +346,17 @@ fn test_selectable_text_tooltips_builder() {
 
 #[test]
 fn test_selectable_text_drag_active_builder() {
-    let range = crate::core::SelectionRange {
-        start: crate::core::SelectionPoint {
+    let range = crate::selectable_text::SelectionRange {
+        start: crate::selectable_text::SelectionPoint {
             block: 0,
             offset: 0,
         },
-        end: crate::core::SelectionPoint {
+        end: crate::selectable_text::SelectionPoint {
             block: 0,
             offset: 5,
         },
     };
-    let widget = SelectableText::<crate::app::Message>::new(Vec::new(), 14.0)
+    let widget = SelectableText::<()>::new(Vec::new(), 14.0)
         .block_index(0)
         .drag_active(true)
         .selection_range(Some(range));

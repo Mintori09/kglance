@@ -14,17 +14,7 @@ pub struct TocEntry {
     pub y_offset: f32,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SelectionPoint {
-    pub block: usize,
-    pub offset: usize,
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub struct SelectionRange {
-    pub start: SelectionPoint,
-    pub end: SelectionPoint,
-}
+pub use kglance_ui::selectable_text::{SelectionPoint, SelectionRange};
 
 pub use kglance_core::shared_types::MarkdownSidebarTab;
 

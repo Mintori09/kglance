@@ -10,13 +10,13 @@ use crate::core::MarkdownState;
 use crate::features::markdown::view::toc::render_toc_sidebar;
 use crate::parsers::markdown::Block;
 use crate::parsers::markdown::BlockLayout;
-use crate::ui::components::content_layout::scrollable_content;
-use crate::ui::components::measured::Measured;
-use crate::ui::components::selectable_text::SelectableText;
-use crate::ui::components::sidebar::with_sidebar_layout;
 use crate::ui::types::RenderContext;
 use iced::widget::container;
 use iced::{Element, Length, Padding};
+use kglance_ui::content_layout::scrollable_content;
+use kglance_ui::measured::Measured;
+use kglance_ui::selectable_text::SelectableText;
+use kglance_ui::sidebar::with_sidebar_layout;
 
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn build_selectable<'a>(
@@ -83,9 +83,9 @@ fn attach_selection_callbacks<'a>(
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn build_selectable_with_links<'a>(
     spans: Vec<iced::widget::text::Span<'a, (), iced::Font>>,
-    links: Vec<crate::ui::components::selectable_text::TextLink>,
-    rubies: Vec<crate::ui::components::selectable_text::TextRuby>,
-    tooltips: Vec<crate::ui::components::selectable_text::TextTooltip>,
+    links: Vec<kglance_ui::selectable_text::TextLink>,
+    rubies: Vec<kglance_ui::selectable_text::TextRuby>,
+    tooltips: Vec<kglance_ui::selectable_text::TextTooltip>,
     font_size: f32,
     block_index: Option<usize>,
     width: Length,

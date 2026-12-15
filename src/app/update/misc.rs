@@ -232,7 +232,7 @@ pub fn handle_toast_dismissed(app: &mut KglanceApp, id: u64) -> Task<Message> {
 }
 
 pub fn handle_markdown_sidebar_resized(app: &mut KglanceApp, width: f32) -> Task<Message> {
-    use crate::ui::components::sidebar::{DEFAULT_MAX_SIDEBAR_WIDTH, DEFAULT_MIN_SIDEBAR_WIDTH};
+    use kglance_ui::sidebar::{DEFAULT_MAX_SIDEBAR_WIDTH, DEFAULT_MIN_SIDEBAR_WIDTH};
 
     let new_w = width.clamp(DEFAULT_MIN_SIDEBAR_WIDTH, DEFAULT_MAX_SIDEBAR_WIDTH);
     if (app.state.markdown.sidebar_width - new_w).abs() > 1.0 {
@@ -258,7 +258,7 @@ pub fn handle_epub_sidebar_resized(app: &mut KglanceApp, width: f32) -> Task<Mes
         capture_continuous_anchor, capture_single_chapter_anchor,
         resolve_continuous_anchor_scroll_y, resolve_single_chapter_anchor_scroll_y,
     };
-    use crate::ui::components::sidebar::{DEFAULT_MAX_SIDEBAR_WIDTH, DEFAULT_MIN_SIDEBAR_WIDTH};
+    use kglance_ui::sidebar::{DEFAULT_MAX_SIDEBAR_WIDTH, DEFAULT_MIN_SIDEBAR_WIDTH};
 
     let new_w = width.clamp(DEFAULT_MIN_SIDEBAR_WIDTH, DEFAULT_MAX_SIDEBAR_WIDTH);
     if (app.state.epub.sidebar_width - new_w).abs() > 1.0 {
@@ -316,7 +316,7 @@ pub fn handle_epub_sidebar_resized(app: &mut KglanceApp, width: f32) -> Task<Mes
 }
 
 pub fn handle_sidebar_drag_started(app: &mut KglanceApp) -> Task<Message> {
-    use crate::ui::components::sidebar::start_sidebar_drag;
+    use kglance_ui::sidebar::start_sidebar_drag;
 
     for (resizing, start_x, start_w, width) in [
         (
@@ -356,7 +356,7 @@ pub fn handle_sidebar_drag_started(app: &mut KglanceApp) -> Task<Message> {
 }
 
 pub fn handle_sidebar_drag_ended(app: &mut KglanceApp) -> Task<Message> {
-    use crate::ui::components::sidebar::end_sidebar_drag;
+    use kglance_ui::sidebar::end_sidebar_drag;
 
     for resizing in [
         &mut app.state.markdown.sidebar_resizing,
@@ -519,7 +519,7 @@ pub fn handle_mouse_moved(app: &mut KglanceApp, x: f32, y: f32) -> Task<Message>
         return Task::none();
     }
 
-    use crate::ui::components::sidebar::{
+    use kglance_ui::sidebar::{
         DEFAULT_MAX_SIDEBAR_WIDTH, DEFAULT_MIN_SIDEBAR_WIDTH, PDF_MAX_SIDEBAR_WIDTH,
         PDF_MIN_SIDEBAR_WIDTH, apply_sidebar_drag,
     };

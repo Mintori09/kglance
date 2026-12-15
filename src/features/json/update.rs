@@ -240,7 +240,7 @@ pub fn handle_smooth_scroll_tick(
 
 pub fn handle_raw_selection_changed(
     host: &mut impl JsonHost,
-    selection: Option<crate::ui::components::code_viewer::SelectionRange>,
+    selection: Option<kglance_ui::code_viewer::SelectionRange>,
 ) -> Task<Message> {
     host.state_mut().json.raw_text.selection = selection;
     Task::none()

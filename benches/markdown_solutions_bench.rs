@@ -7,8 +7,8 @@ use kglance::core::types::MarkdownState;
 use kglance::features::markdown::parser::{Block, BlockLayout, Inline, parse_to_blocks};
 use kglance::features::markdown::state::{apply_measured_block_heights, recompute_markdown_layout};
 use kglance::features::markdown::view::components::inline_spans::{SpanCtx, inlines_to_spans};
-use kglance::ui::components::selectable_text::SelectableText;
 use kglance::ui::theme::AppTheme;
+use kglance_ui::selectable_text::SelectableText;
 use std::cell::Cell;
 use std::sync::Arc;
 

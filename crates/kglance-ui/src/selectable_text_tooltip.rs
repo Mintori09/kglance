@@ -3,7 +3,7 @@ use iced::advanced::renderer;
 use iced::advanced::text::Text;
 use iced::{Background, Border, Font, Pixels, Point, Rectangle, Size};
 
-use crate::ui::theme::AppTheme;
+use kglance_theme::AppTheme;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TextTooltip {
@@ -105,17 +105,17 @@ where
                 bounds,
                 border: Border {
                     color: border_color,
-                    width: crate::ui::theme::tokens::border::THIN,
-                    radius: crate::ui::theme::tokens::radius::MD.into(),
+                    width: kglance_theme::tokens::border::THIN,
+                    radius: kglance_theme::tokens::radius::MD.into(),
                 },
-                shadow: crate::ui::theme::tokens::elevation::medium(palette.base.shadow),
+                shadow: kglance_theme::tokens::elevation::medium(palette.base.shadow),
                 snap: false,
             },
             Background::Color(bg),
         );
 
-        let padding_h = crate::ui::theme::tokens::spacing::S;
-        let padding_v = crate::ui::theme::tokens::spacing::XS + 1.0;
+        let padding_h = kglance_theme::tokens::spacing::S;
+        let padding_v = kglance_theme::tokens::spacing::XS + 1.0;
         let text_pos = Point::new(bounds.x + padding_h, bounds.y + padding_v);
         let text_bounds = Size::new(
             (bounds.width - padding_h * 2.0).max(0.0),

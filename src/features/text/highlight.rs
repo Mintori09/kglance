@@ -4,24 +4,13 @@ use crate::features::text::syntax::{
 };
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::color::primitive::syntect_to_iced_color;
-use iced::{Color, Font};
+use iced::Font;
 use lru::LruCache;
 use std::num::NonZeroUsize;
 use syntect::highlighting::{HighlightIterator, HighlightState, Highlighter};
 use syntect::parsing::{ParseState, ScopeStack, SyntaxReference};
 
-/// Structure representing a syntax-highlighted span.
-#[derive(Debug, Clone, PartialEq)]
-pub struct HighlightedSpan {
-    /// Starting byte index in the line.
-    pub start_byte: usize,
-    /// Ending byte index in the line.
-    pub end_byte: usize,
-    /// Color from theme.
-    pub color: Color,
-    /// Font style.
-    pub font: Font,
-}
+pub use kglance_ui::code_viewer::HighlightedSpan;
 
 /// Checkpoint storing Syntect parse state for fast arbitrary line seeking.
 #[derive(Clone)]

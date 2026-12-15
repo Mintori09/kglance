@@ -163,12 +163,12 @@ fn test_extract_rubies() {
     assert_eq!(
         rubies,
         vec![
-            crate::ui::components::selectable_text::TextRuby {
+            kglance_ui::selectable_text::TextRuby {
                 start: 0,
                 end: "私".len(),
                 ruby: "わたし".to_string(),
             },
-            crate::ui::components::selectable_text::TextRuby {
+            kglance_ui::selectable_text::TextRuby {
                 start: "私は".len(),
                 end: "私は彼".len(),
                 ruby: "かれ".to_string(),

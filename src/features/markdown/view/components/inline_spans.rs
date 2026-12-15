@@ -656,8 +656,8 @@ fn apply_italic_to_children(
 
 pub(crate) fn extract_links(
     cached_spans: &[CachedSpan],
-) -> Vec<crate::ui::components::selectable_text::TextLink> {
-    let mut links: Vec<crate::ui::components::selectable_text::TextLink> = Vec::new();
+) -> Vec<kglance_ui::selectable_text::TextLink> {
+    let mut links: Vec<kglance_ui::selectable_text::TextLink> = Vec::new();
     let mut current_offset = 0;
     for span in cached_spans {
         let span_len = span.text.len();
@@ -670,7 +670,7 @@ pub(crate) fn extract_links(
             {
                 last.end = span_end;
             } else {
-                links.push(crate::ui::components::selectable_text::TextLink {
+                links.push(kglance_ui::selectable_text::TextLink {
                     start: span_start,
                     end: span_end,
                     url: url.clone(),
@@ -684,8 +684,8 @@ pub(crate) fn extract_links(
 
 pub(crate) fn extract_rubies(
     cached_spans: &[CachedSpan],
-) -> Vec<crate::ui::components::selectable_text::TextRuby> {
-    let mut rubies: Vec<crate::ui::components::selectable_text::TextRuby> = Vec::new();
+) -> Vec<kglance_ui::selectable_text::TextRuby> {
+    let mut rubies: Vec<kglance_ui::selectable_text::TextRuby> = Vec::new();
     let mut current_offset = 0;
     for span in cached_spans {
         let span_len = span.text.len();
@@ -698,7 +698,7 @@ pub(crate) fn extract_rubies(
             {
                 last.end = span_end;
             } else {
-                rubies.push(crate::ui::components::selectable_text::TextRuby {
+                rubies.push(kglance_ui::selectable_text::TextRuby {
                     start: span_start,
                     end: span_end,
                     ruby: ruby_str.clone(),
@@ -712,8 +712,8 @@ pub(crate) fn extract_rubies(
 
 pub(crate) fn extract_tooltips(
     cached_spans: &[CachedSpan],
-) -> Vec<crate::ui::components::selectable_text::TextTooltip> {
-    let mut tooltips: Vec<crate::ui::components::selectable_text::TextTooltip> = Vec::new();
+) -> Vec<kglance_ui::selectable_text::TextTooltip> {
+    let mut tooltips: Vec<kglance_ui::selectable_text::TextTooltip> = Vec::new();
     let mut current_offset = 0;
     for span in cached_spans {
         let span_len = span.text.len();
@@ -726,7 +726,7 @@ pub(crate) fn extract_tooltips(
             {
                 last.end = span_end;
             } else {
-                tooltips.push(crate::ui::components::selectable_text::TextTooltip {
+                tooltips.push(kglance_ui::selectable_text::TextTooltip {
                     start: span_start,
                     end: span_end,
                     content: content.clone(),
@@ -740,9 +740,9 @@ pub(crate) fn extract_tooltips(
 
 pub type InlinesSpansResult<'a> = (
     Vec<Span<'a, (), Font>>,
-    Vec<crate::ui::components::selectable_text::TextLink>,
-    Vec<crate::ui::components::selectable_text::TextRuby>,
-    Vec<crate::ui::components::selectable_text::TextTooltip>,
+    Vec<kglance_ui::selectable_text::TextLink>,
+    Vec<kglance_ui::selectable_text::TextRuby>,
+    Vec<kglance_ui::selectable_text::TextTooltip>,
 );
 
 pub fn inlines_to_spans_with_links(

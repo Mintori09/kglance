@@ -1,5 +1,3 @@
-use crate::ui::theme::modern::{ModernPalette, chrome};
-use crate::ui::theme::{default_root, default_scrollable};
 use iced::advanced::graphics::core::event::Event;
 use iced::advanced::graphics::core::layout::{self, Layout};
 use iced::advanced::graphics::core::mouse;
@@ -9,6 +7,8 @@ use iced::advanced::graphics::core::{Clipboard, Shell};
 use iced::widget::{container, scrollable};
 use iced::{Element, Length, Padding};
 use iced::{Rectangle, Size, Vector};
+use kglance_theme::modern::{ModernPalette, chrome};
+use kglance_theme::{default_root, default_scrollable};
 
 pub fn scroll_pane<'a, Message: 'static>(
     id: &'static str,

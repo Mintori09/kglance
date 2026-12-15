@@ -58,14 +58,14 @@ pub(crate) const STYLE: MarkdownStyle = MarkdownStyle {
         padding: 8,
     },
     toc: TocStyle {
-        indent_per_level: crate::ui::components::sidebar::INDENT_PER_LEVEL,
-        entry_font_size: crate::ui::components::sidebar::SIDEBAR_ENTRY_FONT_SIZE,
+        indent_per_level: kglance_ui::sidebar::INDENT_PER_LEVEL,
+        entry_font_size: kglance_ui::sidebar::SIDEBAR_ENTRY_FONT_SIZE,
         entry_padding: [
-            crate::ui::components::sidebar::SIDEBAR_ENTRY_PADDING_V as u16,
+            kglance_ui::sidebar::SIDEBAR_ENTRY_PADDING_V as u16,
             spacing::XS as u16,
         ],
         container_padding: spacing::S,
-        item_spacing: crate::ui::components::sidebar::SIDEBAR_ITEM_SPACING,
+        item_spacing: kglance_ui::sidebar::SIDEBAR_ITEM_SPACING,
         chevron_placeholder_width: 15.0,
     },
 };

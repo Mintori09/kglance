@@ -1,9 +1,9 @@
 use crate::app::Message;
 use crate::core::TypstState;
-use crate::ui::components::code_viewer::VirtualCodeViewer;
-use crate::ui::components::scroll_pane::scroll_pane;
 use crate::ui::theme::font::get_code_font;
 use iced::Element;
+use kglance_ui::code_viewer::VirtualCodeViewer;
+use kglance_ui::scroll_pane::scroll_pane;
 
 pub fn view_typst<'a>(
     state: &'a TypstState,

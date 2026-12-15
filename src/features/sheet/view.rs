@@ -1,7 +1,6 @@
 use crate::app::Message;
 use crate::core::SpreadsheetState;
 use crate::features::sheet::types::{ColumnMeta, ColumnType, SheetInfo};
-use crate::ui::components::scroll_pane::scroll_pane;
 use crate::ui::components::search_bar::{SearchKind, search_bar};
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::color::primitive;
@@ -9,6 +8,7 @@ use crate::ui::theme::tokens::{radius, spacing, typography};
 use iced::alignment;
 use iced::widget::{button, column, container, mouse_area, row, text};
 use iced::{Border, Color, Element, Length, Shadow, Theme};
+use kglance_ui::scroll_pane::scroll_pane;
 
 use crate::features::sheet::font::{
     bottom_bar_height, cell_padding_x, cell_padding_y, cell_text_size, empty_state_text_size,

@@ -4,9 +4,9 @@ use iced::{Alignment, Border, Element, Length, Shadow};
 use super::types::LightboxState;
 use crate::app::Message;
 use crate::app::messages::{LightboxMsg, SystemMsg};
-use crate::ui::components::button::breeze_close;
 use crate::ui::theme::tokens::{border, radius, spacing, typography};
 use crate::ui::theme::{AppTheme, default_tooltip};
+use kglance_ui::button::breeze_close;
 
 pub fn render_lightbox<'a>(
     lightbox: &'a LightboxState,

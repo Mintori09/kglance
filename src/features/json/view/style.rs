@@ -1,6 +1,6 @@
 use iced::Color;
 
-use crate::ui::components::button;
+use kglance_ui::button;
 
 use crate::ui::theme::AppTheme;
 

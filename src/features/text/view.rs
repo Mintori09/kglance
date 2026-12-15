@@ -3,13 +3,13 @@ pub mod outline;
 use crate::app::Message;
 use crate::core::TextState;
 use crate::features::text::view::outline::render_outline_sidebar;
-use crate::ui::components::code_viewer::VirtualCodeViewer;
-use crate::ui::components::scroll_pane::scroll_pane;
 use crate::ui::components::search_bar::{SearchKind, goto_line_bar, search_bar};
-use crate::ui::components::sidebar::with_sidebar_layout;
 use crate::ui::theme::font::get_code_font;
 use iced::Element;
 use iced::widget::column;
+use kglance_ui::code_viewer::VirtualCodeViewer;
+use kglance_ui::scroll_pane::scroll_pane;
+use kglance_ui::sidebar::with_sidebar_layout;
 
 use crate::ui::theme::tokens::spacing;
 

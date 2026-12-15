@@ -2,11 +2,11 @@ use crate::app::Message;
 use crate::core::PdfState;
 use crate::core::preview::compute_pdf_page_offsets;
 use crate::core::types::PdfSidebarMode;
-use crate::ui::components::scroll_pane::scroll_pane;
-use crate::ui::components::sidebar::{sidebar_entry_style, with_sidebar_layout};
 use crate::ui::theme::tokens::{radius, spacing, typography};
 use iced::widget::{button, column, container, image, row, text};
 use iced::{Alignment, Border, Element, Length};
+use kglance_ui::scroll_pane::scroll_pane;
+use kglance_ui::sidebar::{sidebar_entry_style, with_sidebar_layout};
 
 const PAGE_SPACING: f32 = spacing::S;
 

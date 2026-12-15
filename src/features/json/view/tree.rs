@@ -1,10 +1,10 @@
 use crate::app::Message;
 use crate::core::types::JsonState;
 use crate::parsers::json::JsonNode;
-use crate::ui::components::button as ui_btn;
 use crate::ui::theme::tokens::spacing;
 use iced::widget::{button, column, container, row, text};
 use iced::{Color, Element, Length, Padding};
+use kglance_ui::button as ui_btn;
 use std::collections::HashSet;
 
 use super::style::{dim_color, selection_color, string_color, text_color, type_color};

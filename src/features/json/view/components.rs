@@ -1,11 +1,11 @@
 use crate::app::Message;
 use crate::core::types::JsonState;
 use crate::parsers::json::JsonNode;
-use crate::ui::components::code_viewer::VirtualCodeViewer;
-use crate::ui::components::scroll_pane::scroll_pane;
 use crate::ui::theme::tokens::spacing;
 use iced::widget::{button, container, row, text};
 use iced::{Element, Length, Padding};
+use kglance_ui::code_viewer::VirtualCodeViewer;
+use kglance_ui::scroll_pane::scroll_pane;
 
 use super::style::{dim_color, link_color, text_color};
 
@@ -93,7 +93,7 @@ pub fn render_breadcrumbs<'a>(
                 )
                 .on_press(crate::app::messages::JsonMsg::BreadcrumbClicked(*idx).into())
                 .padding(0)
-                .style(crate::ui::components::button::transparent),
+                .style(kglance_ui::button::transparent),
             ));
         }
     }
@@ -177,7 +177,7 @@ fn breadcrumb_action_button<'a>(
     button(text(label).size(font_size * 0.7).color(dim_color(theme)))
         .on_press(msg.into())
         .padding(Padding::from([spacing::XXS, spacing::XS]))
-        .style(crate::ui::components::button::breeze_tool)
+        .style(kglance_ui::button::breeze_tool)
         .into()
 }
 

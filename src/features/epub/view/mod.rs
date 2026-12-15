@@ -15,8 +15,8 @@ use crate::features::epub::view::content::build_epub_content;
 use crate::features::epub::view::helpers::clamp_active_chapter;
 use crate::features::epub::view::sidebar::render_chapter_sidebar;
 use crate::features::markdown::Block;
-use crate::ui::components::sidebar::with_sidebar_layout;
 use crate::ui::types::RenderContext;
+use kglance_ui::sidebar::with_sidebar_layout;
 
 #[allow(clippy::too_many_arguments)]
 pub fn view_epub<'a>(

@@ -224,6 +224,30 @@ impl Default for CodeDocument {
     }
 }
 
+impl kglance_ui::code_viewer::CodeDocumentSource for CodeDocument {
+    fn total_lines(&self) -> usize {
+        self.total_lines()
+    }
+
+    fn max_digits(&self) -> usize {
+        self.max_digits()
+    }
+
+    fn get_line(&self, line_idx: usize) -> &str {
+        self.get_line(line_idx)
+    }
+
+    fn extract_range(
+        &self,
+        start_line: usize,
+        start_col: usize,
+        end_line: usize,
+        end_col: usize,
+    ) -> String {
+        self.extract_range(start_line, start_col, end_line, end_col)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

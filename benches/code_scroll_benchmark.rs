@@ -4,8 +4,8 @@ use kglance::features::text::display_map::{DisplayMap, WrapMode};
 use kglance::features::text::document::CodeDocument;
 use kglance::features::text::highlight::SyntaxCache;
 use kglance::features::text::policy::PerformancePolicy;
-use kglance::ui::components::code_viewer::{SelectionRange, TextPosition};
 use kglance::ui::theme::AppTheme;
+use kglance_ui::code_viewer::{SelectionRange, TextPosition};
 use std::hint::black_box;
 use std::time::Instant;
 

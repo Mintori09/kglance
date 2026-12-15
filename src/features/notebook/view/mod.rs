@@ -5,11 +5,11 @@ use crate::app::Message;
 use crate::features::markdown::view::toc::render_toc_sidebar;
 use crate::features::notebook::types::NotebookData;
 use crate::features::notebook::view::cell::render_cell;
-use crate::ui::components::content_layout::scrollable_content;
-use crate::ui::components::sidebar::with_sidebar_layout;
 use crate::ui::theme::AppTheme;
 use iced::widget::{container, text};
 use iced::{Element, Length, Padding};
+use kglance_ui::content_layout::scrollable_content;
+use kglance_ui::sidebar::with_sidebar_layout;
 
 pub const NOTEBOOK_SCROLL_ID: &str = "content_scroll";
 const CONTENT_PADDING: f32 = 24.0;

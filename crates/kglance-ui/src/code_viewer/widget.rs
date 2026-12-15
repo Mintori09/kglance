@@ -1,10 +1,9 @@
-use crate::features::text::display_map::{DisplayMap, str_display_width};
-use crate::features::text::document::CodeDocument;
-use crate::features::text::highlight::HighlightedSpan;
-use crate::ui::components::code_viewer::selection::{
+use crate::code_viewer::selection::{
     CODE_PADDING_BOTTOM, CODE_PADDING_LEFT, CODE_PADDING_TOP, SelectionRange, TextPosition,
 };
-use crate::ui::theme::AppTheme;
+use crate::code_viewer::source::{
+    CodeDocumentSource, DisplayMapSource, HighlightedSpan, char_display_width, str_display_width,
+};
 use iced::advanced::graphics::core::event::Event;
 use iced::advanced::graphics::core::layout::{self, Layout};
 use iced::advanced::graphics::core::mouse::{self, click};
@@ -14,6 +13,7 @@ use iced::advanced::graphics::core::{Clipboard, Element, Shell};
 use iced::advanced::text::Text;
 use iced::keyboard::{self, Key};
 use iced::{Background, Border, Color, Font, Length, Pixels, Point, Rectangle, Shadow, Size};
+use kglance_theme::AppTheme;
 
 /// Internal interaction state of VirtualCodeViewer stored in the Widget Tree.
 #[derive(Default)]
@@ -32,8 +32,8 @@ type CopyCallback<'a, Message> = Box<dyn Fn(String) -> Message + 'a>;
 
 /// Custom 1-Pass virtualized source code viewer widget for Kglance.
 pub struct VirtualCodeViewer<'a, Message, Theme = iced::Theme, Renderer = iced::Renderer> {
-    doc: &'a CodeDocument,
-    display_map: Option<&'a DisplayMap>,
+    doc: &'a dyn CodeDocumentSource,
+    display_map: Option<&'a dyn DisplayMapSource>,
     tokens: &'a [Vec<HighlightedSpan>],
     tokens_start_line: usize,
     font_size: f32,
@@ -53,7 +53,12 @@ pub struct VirtualCodeViewer<'a, Message, Theme = iced::Theme, Renderer = iced::
 }
 
 impl<'a, Message, Theme, Renderer> VirtualCodeViewer<'a, Message, Theme, Renderer> {
-    pub fn new(doc: &'a CodeDocument, font_size: f32, font: Font, theme: AppTheme) -> Self {
+    pub fn new(
+        doc: &'a dyn CodeDocumentSource,
+        font_size: f32,
+        font: Font,
+        theme: AppTheme,
+    ) -> Self {
         Self {
             doc,
             display_map: None,
@@ -76,7 +81,7 @@ impl<'a, Message, Theme, Renderer> VirtualCodeViewer<'a, Message, Theme, Rendere
         }
     }
 
-    pub fn display_map(mut self, display_map: &'a DisplayMap) -> Self {
+    pub fn display_map(mut self, display_map: &'a dyn DisplayMapSource) -> Self {
         self.display_map = Some(display_map);
         self
     }
@@ -152,21 +157,21 @@ impl<'a, Message, Theme, Renderer> VirtualCodeViewer<'a, Message, Theme, Rendere
     #[inline]
     fn line_height(&self) -> f32 {
         self.display_map
-            .map(|d| d.line_height)
+            .map(|d| d.line_height())
             .unwrap_or(self.font_size * 1.50)
     }
 
     #[inline]
     fn char_width(&self) -> f32 {
         self.display_map
-            .map(|d| d.char_width)
+            .map(|d| d.char_width())
             .unwrap_or(self.font_size * 0.60)
     }
 
     #[inline]
     fn gutter_width(&self) -> f32 {
         if let Some(d) = self.display_map {
-            d.gutter_width
+            d.gutter_width()
         } else {
             let digits = self.doc.max_digits();
             ((digits as f32) * self.char_width() + 28.0).max(44.0)
@@ -176,12 +181,12 @@ impl<'a, Message, Theme, Renderer> VirtualCodeViewer<'a, Message, Theme, Rendere
     #[inline]
     fn total_visual_rows(&self) -> usize {
         self.display_map
-            .map(|d| d.total_visual_rows)
+            .map(|d| d.total_visual_rows())
             .unwrap_or(self.doc.total_lines())
     }
 
     fn hit_test_position(&self, rel_pos: Point) -> TextPosition {
-        crate::ui::components::code_viewer::selection::hit_test_position(
+        crate::code_viewer::selection::hit_test_position(
             self.doc,
             self.display_map,
             self.wrap,
@@ -495,9 +500,9 @@ where
                 }
             });
             let sub_slices = if self.wrap {
-                crate::features::text::display_map::wrap_line_to_slices(line_text, max_cols)
+                crate::code_viewer::source::wrap_line_to_slices(line_text, max_cols)
             } else {
-                vec![crate::features::text::display_map::VisualSubSlice {
+                vec![crate::code_viewer::source::VisualSubSlice {
                     start_byte: 0,
                     end_byte: line_text.len(),
                     start_col: 0,
@@ -600,14 +605,14 @@ where
                         let prefix_cols = if row_sel_start > sub_start_col {
                             line_chars[sub_start_col..row_sel_start]
                                 .iter()
-                                .map(|c| crate::features::text::display_map::char_display_width(*c))
+                                .map(|c| char_display_width(*c))
                                 .sum::<usize>()
                         } else {
                             0
                         };
                         let sel_display_cols = line_chars[row_sel_start..row_sel_end]
                             .iter()
-                            .map(|c| crate::features::text::display_map::char_display_width(*c))
+                            .map(|c| char_display_width(*c))
                             .sum::<usize>();
 
                         let sel_x = code_x + (prefix_cols as f32 * char_w);
@@ -644,20 +649,14 @@ where
                                 let prefix_cols = if row_hl_start > sub_start_col {
                                     line_chars[sub_start_col..row_hl_start]
                                         .iter()
-                                        .map(|c| {
-                                            crate::features::text::display_map::char_display_width(
-                                                *c,
-                                            )
-                                        })
+                                        .map(|c| char_display_width(*c))
                                         .sum::<usize>()
                                 } else {
                                     0
                                 };
                                 let hl_display_cols = line_chars[row_hl_start..row_hl_end]
                                     .iter()
-                                    .map(|c| {
-                                        crate::features::text::display_map::char_display_width(*c)
-                                    })
+                                    .map(|c| char_display_width(*c))
                                     .sum::<usize>();
 
                                 let hl_x = code_x + (prefix_cols as f32 * char_w);

@@ -11,13 +11,13 @@ use crate::features::epub::view::constants::{
 use crate::features::epub::view::helpers::{
     EntryVisualState, calculate_indent, entry_font_size, entry_font_weight, entry_text_color,
 };
-use crate::ui::components::scroll_pane::scroll_pane;
-use crate::ui::components::sidebar::{
+use crate::ui::theme::color::primitive;
+use crate::ui::theme::default_text_input;
+use kglance_ui::scroll_pane::scroll_pane;
+use kglance_ui::sidebar::{
     SIDEBAR_BORDER_WIDTH as BORDER_WIDTH, SIDEBAR_ITEM_SPACING as CHAPTER_LIST_SPACING,
     collapse_arrow, sidebar_entry_style,
 };
-use crate::ui::theme::color::primitive;
-use crate::ui::theme::default_text_input;
 
 use crate::ui::theme::AppTheme;
 

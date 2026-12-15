@@ -1,7 +1,7 @@
 use iced::widget::{button, container, mouse_area, text};
 use iced::{Background, Border, Color, Element, Length, Shadow, mouse};
 
-use crate::ui::theme::AppTheme;
+use kglance_theme::AppTheme;
 
 const BORDER_RADIUS: f32 = 4.0;
 const ARROW_FONT_SIZE: f32 = 9.0;

@@ -6,12 +6,12 @@ use crate::features::markdown::view::blocks::render_block;
 use crate::features::markdown::view::highlight::highlight_code;
 use crate::features::notebook::types::NotebookCell;
 use crate::features::notebook::view::output::render_cell_output;
-use crate::ui::components::selectable_text::SelectableText;
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::font::{get_code_font, get_main_font};
 use crate::ui::types::RenderContext;
 use iced::widget::{button, column, container, row, text};
 use iced::{Element, Length, Padding};
+use kglance_ui::selectable_text::SelectableText;
 
 #[allow(clippy::too_many_arguments)]
 pub fn render_cell<'a>(

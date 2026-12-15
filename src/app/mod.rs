@@ -1669,11 +1669,11 @@ impl KglanceApp {
             && (has_lightbox
                 || (!self.state.file_name.is_empty()
                     && matches!(self.state.view_mode, crate::core::ViewMode::Detail)));
-        let drag_filtered = crate::ui::components::drag_out::DragOutFilter::new(window)
+        let drag_filtered = kglance_ui::drag_out::DragOutFilter::new(window)
             .ctrl_held(is_mod)
             .enabled(can_drag_out)
             .on_drag_out(|| crate::app::messages::ActionMsg::StartDragOut.into());
-        crate::ui::components::scroll_pane::ScrollFilter::new(drag_filtered, is_mod).into()
+        kglance_ui::scroll_pane::ScrollFilter::new(drag_filtered, is_mod).into()
     }
 
     /// Variant for [`iced::daemon`] which requires a `window::Id` parameter.

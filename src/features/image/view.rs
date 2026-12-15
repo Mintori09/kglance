@@ -68,7 +68,7 @@ fn render_info_card<'a>(state: &'a ImageState, font_family: Option<&str>) -> Ele
         iced::widget::tooltip(
             button(text("✕").size(typography::CAPTION).font(font))
                 .on_press(crate::app::messages::ImageMsg::CloseInfo.into())
-                .style(crate::ui::components::button::breeze_close)
+                .style(kglance_ui::button::breeze_close)
                 .padding([spacing::NONE, spacing::XS]),
             text("Close info").size(typography::CAPTION).font(font),
             iced::widget::tooltip::Position::Left,

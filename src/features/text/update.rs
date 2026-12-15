@@ -15,8 +15,8 @@ pub trait TextHost {
 use crate::features::text::anchor::ViewportAnchor;
 use crate::features::text::display_map::WrapMode;
 use crate::features::text::indexer::IndexResult;
-use crate::ui::components::code_viewer::SelectionRange;
 use iced::Task;
+use kglance_ui::code_viewer::SelectionRange;
 
 pub const CONTENT_SCROLL_ID: &str = "content_scroll";
 
@@ -33,7 +33,7 @@ pub fn handle_selection_changed(
 
 pub fn handle_selection_drag_started(
     host: &mut impl TextHost,
-    pos: crate::ui::components::code_viewer::TextPosition,
+    pos: kglance_ui::code_viewer::TextPosition,
 ) -> Task<Message> {
     host.state_mut().text.is_dragging_selection = true;
     host.state_mut().text.drag_start = Some(pos);
@@ -101,13 +101,13 @@ pub fn handle_auto_scroll_tick(host: &mut impl TextHost) -> Task<Message> {
                     let last_col = text_state.document.get_line(last_line).chars().count();
                     text_state.selection = Some(SelectionRange::new(
                         start_pos,
-                        crate::ui::components::code_viewer::TextPosition::new(last_line, last_col),
+                        kglance_ui::code_viewer::TextPosition::new(last_line, last_col),
                     ));
                 }
             } else if delta < 0.0 {
                 text_state.selection = Some(SelectionRange::new(
                     start_pos,
-                    crate::ui::components::code_viewer::TextPosition::new(0, 0),
+                    kglance_ui::code_viewer::TextPosition::new(0, 0),
                 ));
             }
         }
@@ -126,7 +126,7 @@ pub fn handle_auto_scroll_tick(host: &mut impl TextHost) -> Task<Message> {
         let rel_x = cursor_pt.x.max(0.0);
         let rel_y = (cursor_pt.y + new_scroll_y).max(0.0);
         let state = host.state_mut();
-        let current_pos = crate::ui::components::code_viewer::selection::hit_test_position(
+        let current_pos = kglance_ui::code_viewer::selection::hit_test_position(
             &state.text.document,
             Some(&state.text.display_map),
             state.config.ui.word_wrap,

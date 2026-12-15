@@ -306,9 +306,9 @@ fn test_dynamic_copy_selection_and_ctrl_c() {
     };
     preview.populate_state(&mut app.state);
     app.set_content(preview);
-    app.state.text.selection = Some(crate::ui::components::code_viewer::SelectionRange {
-        start: crate::ui::components::code_viewer::TextPosition::new(0, 0),
-        end: crate::ui::components::code_viewer::TextPosition::new(0, 7),
+    app.state.text.selection = Some(kglance_ui::code_viewer::SelectionRange {
+        start: kglance_ui::code_viewer::TextPosition::new(0, 0),
+        end: kglance_ui::code_viewer::TextPosition::new(0, 7),
     });
 
     assert!(app.has_selection());

@@ -36,11 +36,11 @@ pub(crate) fn estimate_toc_entry_height(
     sidebar_width: f32,
 ) -> f32 {
     let indent = if has_subheadings {
-        (level.saturating_sub(1) as f32) * crate::ui::components::sidebar::INDENT_PER_LEVEL
+        (level.saturating_sub(1) as f32) * kglance_ui::sidebar::INDENT_PER_LEVEL
     } else {
         0.0
     };
-    let font_size = crate::ui::components::sidebar::SIDEBAR_ENTRY_FONT_SIZE;
+    let font_size = kglance_ui::sidebar::SIDEBAR_ENTRY_FONT_SIZE;
     // Reserved horizontal space: container padding (8*2) + entry padding (4*2) + indent + chevron/placeholder (15 + 4)
     let extra_w = 16.0 + 8.0 + indent + if has_subheadings { 19.0 } else { 0.0 };
     let available_w = (sidebar_width - extra_w).max(80.0);
@@ -130,7 +130,7 @@ pub(crate) fn calculate_toc_target_scroll_y(
             skip_until_level = Some(entry.level);
         }
 
-        accumulated_y += entry_h + crate::ui::components::sidebar::SIDEBAR_ITEM_SPACING;
+        accumulated_y += entry_h + kglance_ui::sidebar::SIDEBAR_ITEM_SPACING;
     }
 
     (accumulated_y - center_offset).max(0.0)

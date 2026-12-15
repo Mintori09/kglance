@@ -1,8 +1,8 @@
-use crate::ui::theme::color::base::BaseColors;
-use crate::ui::theme::color::{primitive, roles};
-use crate::ui::theme::tokens::radius;
 pub use iced::widget::button::{Status, Style};
 use iced::{Background, Border, Color, Shadow, Theme};
+use kglance_theme::color::base::BaseColors;
+use kglance_theme::color::{primitive, roles};
+use kglance_theme::tokens::radius;
 
 pub fn breeze(theme: &Theme, status: Status) -> Style {
     let p = BaseColors::palette(theme);

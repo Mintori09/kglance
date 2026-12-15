@@ -4,8 +4,8 @@ use crate::features::text::{
     BackgroundIndexer, CodeDocument, CodeSymbol, DisplayMap, HighlightedSpan, PerformancePolicy,
     SyntaxCache, ViewportAnchor,
 };
-use crate::ui::components::code_viewer::{SelectionRange, TextPosition};
 use iced::Point;
+use kglance_ui::code_viewer::{SelectionRange, TextPosition};
 
 #[derive(Debug, Clone)]
 pub struct TextState {

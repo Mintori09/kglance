@@ -19,7 +19,19 @@ mod tooltip;
 pub use tooltip::TextTooltip;
 use tooltip::{HoveredTooltip, compute_inline_rect, create_tooltip_overlay};
 
-use crate::ui::theme::AppTheme;
+use kglance_theme::AppTheme;
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SelectionPoint {
+    pub block: usize,
+    pub offset: usize,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SelectionRange {
+    pub start: SelectionPoint,
+    pub end: SelectionPoint,
+}
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TextLink {
@@ -50,7 +62,7 @@ where
     selection_color: Color,
     app_theme: Option<AppTheme>,
     block_index: Option<usize>,
-    selection_range: Option<crate::core::SelectionRange>,
+    selection_range: Option<crate::selectable_text::SelectionRange>,
     on_selection_change: Option<Box<dyn Fn(Option<String>) -> Message + 'a>>,
     on_link_click: Option<Box<dyn Fn(String) -> Message + 'a>>,
     on_drag_start: Option<Box<dyn Fn(usize, usize) -> Message + 'a>>,
@@ -155,7 +167,10 @@ where
         self
     }
 
-    pub fn selection_range(mut self, range: Option<crate::core::SelectionRange>) -> Self {
+    pub fn selection_range(
+        mut self,
+        range: Option<crate::selectable_text::SelectionRange>,
+    ) -> Self {
         self.selection_range = range;
         self
     }

@@ -1,8 +1,7 @@
-use crate::app::Message;
-use crate::ui::components::scroll_pane::{ScrollPaneBuilder, scroll_pane};
+use crate::scroll_pane::{ScrollPaneBuilder, scroll_pane};
 use iced::{Element, Length};
 
-pub fn scrollable_content<'a>(
+pub fn scrollable_content<'a, Message: 'static>(
     content_elements: impl IntoIterator<Item = Element<'a, Message>>,
     max_text_width: Option<f32>,
     content_padding: f32,

@@ -2,13 +2,13 @@ use crate::app::Message;
 use crate::core::{MarkdownState, TocEntry};
 use crate::features::markdown::types::MarkdownSidebarTab;
 use crate::features::markdown::view::components::style::STYLE;
-use crate::ui::components::button::breeze_tool;
-use crate::ui::components::scroll_pane::scroll_pane;
-use crate::ui::components::sidebar::{collapse_arrow, sidebar_entry_style};
 use crate::ui::theme::tokens::{border, radius, spacing, typography};
 use crate::ui::theme::{AppTheme, default_text_input};
 use iced::widget::{Space, button, column, container, row, text, text_input, tooltip};
 use iced::{Alignment, Border, Color, Element, Font, Length, Padding, Shadow};
+use kglance_ui::button::breeze_tool;
+use kglance_ui::scroll_pane::scroll_pane;
+use kglance_ui::sidebar::{collapse_arrow, sidebar_entry_style};
 
 pub fn render_toc_sidebar<'a>(
     toc: &'a [TocEntry],

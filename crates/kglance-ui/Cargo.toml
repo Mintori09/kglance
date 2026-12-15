@@ -1,0 +1,15 @@
+[package]
+name = "kglance-ui"
+version = "0.5.4"
+edition = "2024"
+
+[features]
+profile-telemetry = []
+
+[dependencies]
+iced = { workspace = true }
+kglance-core = { workspace = true }
+kglance-theme = { workspace = true }
+lru = { workspace = true }
+rustc-hash = { workspace = true }
+unicode-width = { workspace = true }

@@ -114,7 +114,7 @@ fn content_with_file_tree<'a>(
         state.app_theme,
         state.config.ui.font_family.as_deref(),
     );
-    let drag = crate::ui::components::sidebar::drag_handle(
+    let drag = kglance_ui::sidebar::drag_handle(
         state.file_tree.sidebar_resizing,
         state.app_theme,
         Message::SidebarDragStarted,
