@@ -3,10 +3,7 @@ use crate::app::messages::{GlobalMenuMsg, Message, NavigationMsg, SettingsMsg};
 use iced::Task;
 
 fn self_is_audio(app: &KglanceApp) -> bool {
-    matches!(
-        app.current_content,
-        Some(crate::core::PreviewData::Audio { .. })
-    )
+    matches!(app.content(), Some(crate::core::PreviewData::Audio { .. }))
 }
 
 pub fn handle_global_menu_msg(app: &mut KglanceApp, msg: GlobalMenuMsg) -> Task<Message> {

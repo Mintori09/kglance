@@ -457,7 +457,7 @@ fn test_spreadsheet_smooth_scroll_and_touchpad_inertia() {
 
     let mut app = KglanceApp::default();
     populate_state(&mut app.state, std::slice::from_ref(&sheet), 0);
-    app.current_content = Some(PreviewData::Spreadsheet {
+    app.set_content(PreviewData::Spreadsheet {
         sheets: vec![sheet],
         active_sheet: 0,
     });
@@ -644,7 +644,7 @@ fn test_spreadsheet_wheel_scrolled_when_smooth_scroll_disabled() {
 
     let mut app = KglanceApp::default();
     populate_state(&mut app.state, std::slice::from_ref(&sheet), 0);
-    app.current_content = Some(PreviewData::Spreadsheet {
+    app.set_content(PreviewData::Spreadsheet {
         sheets: vec![sheet],
         active_sheet: 0,
     });
@@ -930,7 +930,7 @@ fn test_spreadsheet_font_scaling_and_geometry_rescale() {
 
     let mut app = KglanceApp::default();
     populate_state(&mut app.state, std::slice::from_ref(&sheet), 0);
-    app.current_content = Some(PreviewData::Spreadsheet {
+    app.set_content(PreviewData::Spreadsheet {
         sheets: vec![sheet],
         active_sheet: 0,
     });

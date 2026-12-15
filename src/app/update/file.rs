@@ -33,7 +33,7 @@ pub fn handle_preload_completed(
 pub fn handle_file_loaded_msg(
     app: &mut KglanceApp,
     path: String,
-    content: PreviewData,
+    content: std::sync::Arc<PreviewData>,
     generation_id: usize,
 ) -> Task<Message> {
     if generation_id
@@ -92,7 +92,7 @@ fn open_with_playlist_impl(
     app.state.config.keybindings = config.keybindings;
 
     app.state.set_playlist(playlist, &path);
-    let file_task = app.handle_file_loaded(path, content);
+    let file_task = app.handle_file_loaded(path, std::sync::Arc::new(content));
     let window_tasks = match focus {
         WindowFocus::Focus => Task::batch(app.prepare_window_tasks()),
         WindowFocus::KeepUnfocused => Task::none(),
@@ -118,7 +118,7 @@ pub fn handle_daemon_update_window(
         .generation_id
         .load(std::sync::atomic::Ordering::Relaxed);
 
-    let file_task = handle_file_loaded_msg(app, path, content, current_gen);
+    let file_task = handle_file_loaded_msg(app, path, std::sync::Arc::new(content), current_gen);
     Task::batch(vec![tree_task, file_task])
 }
 
@@ -462,7 +462,7 @@ mod tests {
         let mut app = test_app(None);
         app.state.file_name = "/tmp/non_existent_deleted_file_12345.md".to_string();
         app.state.content_ready = true;
-        app.current_content = Some(PreviewData::Text {
+        app.set_content(PreviewData::Text {
             content: "deleted soon".to_string(),
             line_numbers: "1".into(),
             language: "".into(),
@@ -525,7 +525,7 @@ mod tests {
         app.state.playlist = vec!["/path/to/b.txt".to_string()];
         app.state.current_index = 0;
         app.state.content_ready = true;
-        app.current_content = Some(PreviewData::Text {
+        app.set_content(PreviewData::Text {
             content: "hello".to_string(),
             line_numbers: "1".into(),
             language: "".into(),

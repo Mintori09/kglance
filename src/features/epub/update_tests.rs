@@ -127,7 +127,7 @@ fn test_handle_chapter_clicked_loads_empty_chapter_from_disk() {
     // Verify images were loaded into PreviewData and cached handles populated in markdown_state
     if let Some(crate::core::PreviewData::Epub {
         images, chapters, ..
-    }) = &app.current_content
+    }) = app.content()
     {
         assert!(images.contains_key("images/ch2.png") || images.contains_key("ch2.png"));
         assert!(!chapters[1].blocks.is_empty());
@@ -1315,7 +1315,7 @@ fn test_ensure_chapter_loaded_propagates_shared_file_href() {
         },
     ];
 
-    app.current_content = Some(crate::core::PreviewData::Epub {
+    app.set_content(crate::core::PreviewData::Epub {
         title: "Test".to_string(),
         author: "Author".to_string(),
         chapters: app.state.epub.chapters.clone(),
@@ -1330,7 +1330,7 @@ fn test_ensure_chapter_loaded_propagates_shared_file_href() {
     assert_eq!(app.state.epub.active_chapter, 1);
     assert_eq!(app.state.epub.chapters[1].blocks.len(), 1);
 
-    if let Some(crate::core::PreviewData::Epub { chapters, .. }) = &app.current_content {
+    if let Some(crate::core::PreviewData::Epub { chapters, .. }) = app.content() {
         assert_eq!(chapters[1].blocks.len(), 1);
     }
 }

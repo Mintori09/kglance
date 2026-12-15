@@ -105,7 +105,7 @@ fn handle_start_drag_out(app: &KglanceApp) -> Task<Message> {
         return Task::none();
     }
     let path = std::path::Path::new(&app.state.file_name);
-    crate::core::dnd::start_file_drag(window_id, path, &app.state, app.current_content.as_ref())
+    crate::core::dnd::start_file_drag(window_id, path, &app.state, app.content())
 }
 
 pub fn update(app: &mut KglanceApp, message: Message) -> Task<Message> {
@@ -131,7 +131,7 @@ fn sync_virtual_windows(app: &mut KglanceApp) {
         );
     }
 
-    if let Some(crate::core::PreviewData::Epub { images, .. }) = &app.current_content
+    if let Some(crate::core::PreviewData::Epub { images, .. }) = app.current_content.as_deref()
         && app.state.config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous
     {
         let window = app.state.epub.markdown_state.virtual_window.clone();
@@ -203,7 +203,7 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 content,
                 generation_id,
             } => match content.downcast_arc::<crate::core::PreviewData>() {
-                Ok(arc) => file::handle_file_loaded_msg(app, path, (*arc).clone(), generation_id),
+                Ok(arc) => file::handle_file_loaded_msg(app, path, arc, generation_id),
                 Err(_) => iced::Task::none(),
             },
             crate::app::messages::SystemMsg::WindowEvent(id, event) => {
@@ -932,7 +932,7 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 png_bytes,
             } => handle_mermaid_rendered(
                 &mut app.state,
-                app.current_content.as_mut(),
+                app.current_content.as_mut().map(std::sync::Arc::make_mut),
                 generation_id,
                 index,
                 png_bytes,
@@ -949,7 +949,7 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 });
                 handle_markdown_image_loaded(
                     &mut app.state,
-                    app.current_content.as_ref(),
+                    app.current_content.as_deref(),
                     generation_id,
                     path,
                     payload,
@@ -990,14 +990,14 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
             }
             crate::app::messages::MarkdownMsg::OpenImageLightbox(id) => {
                 if matches!(
-                    app.current_content,
+                    app.current_content.as_deref(),
                     Some(crate::core::PreviewData::Notebook { .. })
                 ) {
                     crate::features::notebook::lightbox::handle_open_notebook_image_lightbox(
                         app, &id,
                     )
                 } else if let Some(crate::core::PreviewData::Markdown { blocks, .. }) =
-                    &app.current_content
+                    app.content()
                     && let Some((items, initial_index)) =
                         crate::features::markdown::lightbox::prepare_markdown_image_lightbox(
                             blocks,
@@ -1011,10 +1011,7 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 }
             }
             crate::app::messages::MarkdownMsg::AnimationTick => {
-                let is_epub = matches!(
-                    app.current_content,
-                    Some(crate::core::PreviewData::Epub { .. })
-                );
+                let is_epub = matches!(app.content(), Some(crate::core::PreviewData::Epub { .. }));
                 crate::features::markdown::view::components::image::handle_markdown_animation_tick(
                     &mut app.state,
                     is_epub,
@@ -1160,7 +1157,7 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
         Message::Trash(msg) => trash::handle_trash_msg(app, msg),
 
         // Global Layout / Input Events
-        Message::SmoothScrollTick(now) => match app.current_content {
+        Message::SmoothScrollTick(now) => match app.content() {
             Some(
                 crate::core::PreviewData::Markdown { .. }
                 | crate::core::PreviewData::Epub { .. }

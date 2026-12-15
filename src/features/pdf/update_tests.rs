@@ -85,7 +85,7 @@ fn test_pdf_auto_scroll_tick() {
 #[test]
 fn test_handle_goto_page_workflow() {
     let mut app = test_app(None);
-    app.current_content = Some(crate::core::PreviewData::Pdf {
+    app.set_content(crate::core::PreviewData::Pdf {
         page_count: 5,
         current_page: 0,
         data: Vec::new(),
@@ -144,7 +144,7 @@ fn test_handle_goto_page_workflow() {
 #[test]
 fn test_handle_toc_item_clicked_updates_page_and_scroll() {
     let mut app = test_app(None);
-    app.current_content = Some(crate::core::PreviewData::Pdf {
+    app.set_content(crate::core::PreviewData::Pdf {
         page_count: 5,
         current_page: 0,
         data: Vec::new(),
@@ -213,7 +213,7 @@ fn test_handle_toc_item_clicked_updates_page_and_scroll() {
 #[test]
 fn test_resize_pdf_preview_and_reset_toast() {
     let mut app = test_app(None);
-    app.current_content = Some(crate::core::PreviewData::Pdf {
+    app.set_content(crate::core::PreviewData::Pdf {
         page_count: 3,
         current_page: 0,
         data: Vec::new(),
@@ -273,7 +273,7 @@ fn test_resize_pdf_preview_and_reset_toast() {
 #[test]
 fn test_handle_scroll_delta_ctrl_resizes_pdf_and_replaces_toast() {
     let mut app = test_app(None);
-    app.current_content = Some(crate::core::PreviewData::Pdf {
+    app.set_content(crate::core::PreviewData::Pdf {
         page_count: 3,
         current_page: 0,
         data: Vec::new(),
@@ -321,7 +321,7 @@ fn test_pdf_record_and_restore_read_position() {
     let mut app = test_app(None);
     let path = "/test/doc.pdf";
     app.state.file_name = path.to_string();
-    app.current_content = Some(crate::core::PreviewData::Pdf {
+    app.set_content(crate::core::PreviewData::Pdf {
         page_count: 5,
         current_page: 0,
         data: Vec::new(),

@@ -1138,7 +1138,7 @@ fn test_active_scroll_id_and_zero_viewport_height_fallback() {
     assert_eq!(app.active_scroll_id(), "content_scroll");
 
     // 3. Typst source mode: active_scroll_id must be "typst_source_scroll"
-    app.current_content = Some(crate::core::PreviewData::Typst {
+    app.set_content(crate::core::PreviewData::Typst {
         page_count: 1,
         current_page: 0,
         data: vec![],
@@ -1154,7 +1154,7 @@ fn test_active_scroll_id_and_zero_viewport_height_fallback() {
     assert_eq!(app.active_scroll_id(), "typst_source_scroll");
 
     // 4. Initial file open with zero viewport_height does NOT return early Task::none
-    app.current_content = Some(crate::core::PreviewData::Json {
+    app.set_content(crate::core::PreviewData::Json {
         nodes: vec![],
         content: "{}".to_string(),
         pretty: "{}".to_string(),

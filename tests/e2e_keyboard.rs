@@ -35,7 +35,7 @@ fn create_test_app(fixture: &str) -> KglanceApp {
 fn set_preview_content(app: &mut KglanceApp, fixture: &str, data: PreviewData) {
     let path = fixture_path(fixture);
     data.populate_state(&mut app.state);
-    app.current_content = Some(data);
+    app.current_content = Some(std::sync::Arc::new(data));
     app.state.file_name = fixture.to_string();
     if !app.state.playlist.contains(&path) {
         app.state.playlist.push(path);

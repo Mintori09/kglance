@@ -31,7 +31,7 @@ pub struct KglanceApp {
     pub is_gui_open: Arc<std::sync::atomic::AtomicBool>,
     pub window_id: Option<iced::window::Id>,
     pub is_window_opening: bool,
-    pub current_content: Option<PreviewData>,
+    pub current_content: Option<Arc<PreviewData>>,
     pub video: Option<iced_video_player::Video>,
     pub audio: Option<crate::features::audio::AudioPlayer>,
     pub ctrl_held: bool,
@@ -105,8 +105,19 @@ impl KglanceApp {
     }
 
     #[inline]
+    pub(crate) fn content(&self) -> Option<&PreviewData> {
+        self.current_content.as_deref()
+    }
+
+    #[cfg(test)]
+    #[inline]
+    pub(crate) fn set_content(&mut self, content: PreviewData) {
+        self.current_content = Some(Arc::new(content));
+    }
+
+    #[inline]
     pub fn active_code_viewer(&self) -> Option<&crate::core::TextState> {
-        match self.current_content {
+        match self.content() {
             Some(PreviewData::Text { .. }) => Some(&self.state.text),
             Some(PreviewData::Json { .. }) if !self.state.config.ui.json_tree_view => {
                 Some(&self.state.json.raw_text)
@@ -146,7 +157,7 @@ impl KglanceApp {
             return viewer.selection.as_ref().is_some_and(|s| !s.is_empty());
         }
 
-        match &self.current_content {
+        match self.content() {
             Some(crate::core::PreviewData::Spreadsheet { .. }) => {
                 self.state.spreadsheet.selection.is_some()
             }
@@ -191,7 +202,7 @@ impl KglanceApp {
 
         let snapshot = crate::dbus::global_menu::GlobalMenuSyncSnapshot::from_parts(
             &self.state,
-            self.current_content.as_ref(),
+            self.content(),
             self.has_selection(),
         );
 
@@ -208,7 +219,7 @@ impl KglanceApp {
         }) {
             crate::dbus::global_menu::update_context_menu(
                 handle,
-                self.current_content.as_ref(),
+                self.content(),
                 &snapshot.context,
             );
         }
@@ -228,11 +239,7 @@ impl KglanceApp {
     pub fn sync_global_menu_context(&self) {
         if let Some(ref handle) = self.menu_handle {
             let options = crate::dbus::global_menu::ContextMenuOptions::from_state(&self.state);
-            crate::dbus::global_menu::update_context_menu(
-                handle,
-                self.current_content.as_ref(),
-                &options,
-            );
+            crate::dbus::global_menu::update_context_menu(handle, self.content(), &options);
         }
     }
 
@@ -520,7 +527,7 @@ impl KglanceApp {
         if path.is_empty() {
             return;
         }
-        let pos = match &self.current_content {
+        let pos = match self.content() {
             Some(crate::core::PreviewData::Text { .. }) => crate::core::ReadPosition {
                 scroll_y: self.state.text.scroll_y,
                 chapter: 0,
@@ -556,7 +563,7 @@ impl KglanceApp {
         let scroll_y = pos.map(|p| p.scroll_y).unwrap_or(0.0);
         let chapter = pos.map(|p| p.chapter).unwrap_or(0);
 
-        let applies_content_scroll = match &self.current_content {
+        let applies_content_scroll = match self.content() {
             Some(crate::core::PreviewData::Text { .. }) => {
                 self.state.text.scroll_y = scroll_y;
                 true
@@ -828,7 +835,7 @@ impl KglanceApp {
         }
     }
 
-    fn prepare_file_tasks(&mut self, path: &str, content: &PreviewData) -> Vec<Task<Message>> {
+    fn prepare_file_tasks(&mut self, path: &str, content: &Arc<PreviewData>) -> Vec<Task<Message>> {
         let mut tasks = self.prepare_markdown_tasks(content, path);
         tasks.extend(self.prepare_epub_tasks(content));
 
@@ -846,7 +853,7 @@ impl KglanceApp {
             tasks.push(task);
         }
 
-        if matches!(content, PreviewData::Comic { .. }) {
+        if matches!(content.as_ref(), PreviewData::Comic { .. }) {
             tasks.push(iced::widget::operation::scroll_to(
                 iced::widget::Id::new(crate::features::comic::types::COMIC_CONTINUOUS_SCROLL_ID),
                 iced::widget::scrollable::AbsoluteOffset { x: 0.0, y: 0.0 },
@@ -860,7 +867,7 @@ impl KglanceApp {
             }
         }
 
-        if let PreviewData::Font { data, .. } = content {
+        if let PreviewData::Font { data, .. } = content.as_ref() {
             tasks.push(iced::font::load(data.clone()).map(|_| Message::None));
         }
 
@@ -869,7 +876,7 @@ impl KglanceApp {
             width,
             height,
             ..
-        } = content
+        } = content.as_ref()
         {
             if self.state.image.display_handle.is_none() {
                 // Either downsampled preview is active (needs upgrade) or uncached (needs decode)
@@ -900,7 +907,7 @@ impl KglanceApp {
                 self.state.cache.put(
                     path.to_string(),
                     crate::core::CachedContent::DecodedImage {
-                        preview: Some(std::sync::Arc::new(content.clone())),
+                        preview: Some(Arc::clone(content)),
                         handle: handle.clone(),
                         width: *width,
                         height: *height,
@@ -914,7 +921,7 @@ impl KglanceApp {
             pretty,
             has_parse_error,
             ..
-        } = content
+        } = content.as_ref()
         {
             let cache_hit = self.state.cache.contains(path);
             if !cache_hit {
@@ -922,7 +929,7 @@ impl KglanceApp {
                 self.state.cache.put(
                     path.to_string(),
                     crate::core::CachedContent::ParsedJson {
-                        preview: Some(std::sync::Arc::new(content.clone())),
+                        preview: Some(Arc::clone(content)),
                         nodes: nodes.clone(),
                         pretty: pretty.clone(),
                         has_error: *has_parse_error,
@@ -931,13 +938,13 @@ impl KglanceApp {
             }
         }
 
-        match content {
+        match content.as_ref() {
             PreviewData::Image { .. } | PreviewData::Json { .. } => {}
             _ => {
                 if !self.state.cache.contains(path) {
                     self.state.cache.put(
                         path.to_string(),
-                        crate::core::CachedContent::Preview(std::sync::Arc::new(content.clone())),
+                        crate::core::CachedContent::Preview(Arc::clone(content)),
                     );
                 }
             }
@@ -946,7 +953,7 @@ impl KglanceApp {
         tasks
     }
 
-    pub fn handle_file_loaded(&mut self, path: String, content: PreviewData) -> Task<Message> {
+    pub fn handle_file_loaded(&mut self, path: String, content: Arc<PreviewData>) -> Task<Message> {
         self.state.pending_preloads.clear();
         self.invalidate_render_generations();
         self.save_current_read_position();
@@ -967,7 +974,7 @@ impl KglanceApp {
         Task::batch(tasks)
     }
 
-    fn update_loaded_file_state(&mut self, path: &str, content: &PreviewData) {
+    fn update_loaded_file_state(&mut self, path: &str, content: &Arc<PreviewData>) {
         self.state.file_name = path.to_string();
         let path_obj = std::path::Path::new(path);
         if path_obj.is_dir() {
@@ -987,7 +994,7 @@ impl KglanceApp {
         }
 
         content.populate_state(&mut self.state);
-        self.current_content = Some(content.clone());
+        self.current_content = Some(Arc::clone(content));
     }
 
     pub(crate) fn spawn_mermaid_render_tasks(&self, blocks: &[Block]) -> Vec<Task<Message>> {
@@ -1475,7 +1482,7 @@ impl KglanceApp {
                 self.state.spinner_angle,
                 self.state.app_theme,
             )
-        } else if let Some(content) = &self.current_content {
+        } else if let Some(content) = self.content() {
             match content {
                 PreviewData::Text { .. } => crate::ui::views::view_text(
                     &self.state.text,
@@ -1650,7 +1657,7 @@ impl KglanceApp {
                 .into()
         };
 
-        let hide_footer = matches!(self.current_content, Some(PreviewData::Unsupported(_)));
+        let hide_footer = matches!(self.content(), Some(PreviewData::Unsupported(_)));
         let window =
             crate::ui::window::view_window_with_options(&self.state, preview_body, hide_footer);
         let is_mod = self.ctrl_held;
@@ -1823,7 +1830,7 @@ impl KglanceApp {
             Subscription::none()
         };
 
-        let is_epub = matches!(self.current_content, Some(PreviewData::Epub { .. }));
+        let is_epub = matches!(self.content(), Some(PreviewData::Epub { .. }));
         let has_markdown_anim = if is_epub {
             !self.state.epub.markdown_state.animated_gifs.is_empty()
         } else {
@@ -1856,7 +1863,7 @@ impl KglanceApp {
             Subscription::none()
         };
 
-        let is_model3d = matches!(self.current_content, Some(PreviewData::Model3d { .. }));
+        let is_model3d = matches!(self.content(), Some(PreviewData::Model3d { .. }));
         let model3d_anim_sub = if is_model3d && self.state.model3d.auto_rotate && gui_open {
             iced::time::every(std::time::Duration::from_millis(16))
                 .map(|_| crate::app::messages::Model3dMsg::Tick.into())
@@ -1908,7 +1915,7 @@ impl KglanceApp {
     }
 
     pub(crate) fn is_active_smooth_scrolling(&self) -> bool {
-        match self.current_content {
+        match self.content() {
             Some(
                 crate::core::PreviewData::Markdown { .. }
                 | crate::core::PreviewData::Epub { .. }
@@ -2006,7 +2013,7 @@ pub(crate) mod test_util {
             is_gui_open: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
             window_id: None,
             is_window_opening: false,
-            current_content: content,
+            current_content: content.map(Arc::new),
             video: None,
             audio: None,
             ctrl_held: false,

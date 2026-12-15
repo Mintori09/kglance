@@ -39,7 +39,9 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     st, old_size, s, word_wrap, win_w, theme,
                 );
             });
-            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content {
+            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) =
+                app.current_content.as_deref()
+            {
                 let content_width = app.state.markdown_content_width();
                 crate::features::markdown::rescale_and_update_markdown_layout(
                     &mut app.state.markdown,
@@ -48,10 +50,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     s,
                     content_width,
                 );
-            } else if matches!(
-                app.current_content,
-                Some(crate::core::PreviewData::Epub { .. })
-            ) {
+            } else if matches!(app.content(), Some(crate::core::PreviewData::Epub { .. })) {
                 let content_width = app.state.epub_content_width();
                 let blocks = if app.state.config.ui.epub_reading_mode
                     == crate::core::config::EpubReadingMode::Continuous
@@ -75,7 +74,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     );
                 }
             } else if matches!(
-                app.current_content,
+                app.content(),
                 Some(crate::core::PreviewData::Spreadsheet { .. })
             ) {
                 crate::features::sheet::update::rescale_spreadsheet_geometry(
@@ -90,7 +89,9 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
         }
         SettingsMsg::FontFamilySelected(f) => {
             app.state.config.ui.font_family = Some(f.clone());
-            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content {
+            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) =
+                app.current_content.as_deref()
+            {
                 let content_width = app.state.markdown_content_width();
                 let s = app.state.font_size;
                 crate::features::markdown::rescale_and_update_markdown_layout(
@@ -101,10 +102,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                     content_width,
                 );
             } else if app.state.config.ui.epub_font_family.is_none()
-                && matches!(
-                    app.current_content,
-                    Some(crate::core::PreviewData::Epub { .. })
-                )
+                && matches!(app.content(), Some(crate::core::PreviewData::Epub { .. }))
             {
                 let content_width = app.state.epub_content_width();
                 let blocks = if app.state.config.ui.epub_reading_mode
@@ -151,10 +149,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
         }
         SettingsMsg::EpubFontFamilySelected(f) => {
             app.state.config.ui.epub_font_family = Some(f.clone());
-            if matches!(
-                app.current_content,
-                Some(crate::core::PreviewData::Epub { .. })
-            ) {
+            if matches!(app.content(), Some(crate::core::PreviewData::Epub { .. })) {
                 let content_width = app.state.epub_content_width();
                 let blocks = if app.state.config.ui.epub_reading_mode
                     == crate::core::config::EpubReadingMode::Continuous
@@ -191,10 +186,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
         }
         SettingsMsg::EpubOverrideBookFontToggled(enabled) => {
             app.state.config.ui.epub_override_book_font = enabled;
-            if matches!(
-                app.current_content,
-                Some(crate::core::PreviewData::Epub { .. })
-            ) {
+            if matches!(app.content(), Some(crate::core::PreviewData::Epub { .. })) {
                 let content_width = app.state.epub_content_width();
                 let blocks = if app.state.config.ui.epub_reading_mode
                     == crate::core::config::EpubReadingMode::Continuous
@@ -404,10 +396,7 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             task
         }
         SettingsMsg::ComicReadingModeChanged(mode) => {
-            let task = if matches!(
-                app.current_content,
-                Some(crate::core::PreviewData::Comic { .. })
-            ) {
+            let task = if matches!(app.content(), Some(crate::core::PreviewData::Comic { .. })) {
                 crate::features::comic::update::handle_reading_mode_changed(app, mode)
             } else {
                 app.state.config.ui.comic_reading_mode = mode;
@@ -423,7 +412,9 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
         }
         SettingsMsg::MarkdownLineBreakModeChanged(mode) => {
             app.state.config.ui.markdown_line_break_mode = mode;
-            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content {
+            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) =
+                app.current_content.as_deref()
+            {
                 let content_width = app.state.markdown_content_width();
                 crate::features::markdown::recompute_markdown_layout(
                     &mut app.state.markdown,
@@ -634,10 +625,8 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             app.state.config.ui.epub_font_family = default_config.ui.epub_font_family.clone();
             app.state.font_combos.reset();
             app.state.config.ui.epub_override_book_font = default_config.ui.epub_override_book_font;
-            let epub_task = if matches!(
-                app.current_content,
-                Some(crate::core::PreviewData::Epub { .. })
-            ) {
+            let epub_task = if matches!(app.content(), Some(crate::core::PreviewData::Epub { .. }))
+            {
                 crate::features::epub::update::handle_reading_mode_changed(
                     app,
                     default_config.ui.epub_reading_mode,
@@ -661,18 +650,16 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             app.state.config.ui.ruby_display_mode = default_config.ui.ruby_display_mode;
             app.state.config.ui.markdown_line_break_mode =
                 default_config.ui.markdown_line_break_mode;
-            let comic_task = if matches!(
-                app.current_content,
-                Some(crate::core::PreviewData::Comic { .. })
-            ) {
-                crate::features::comic::update::handle_reading_mode_changed(
-                    app,
-                    default_config.ui.comic_reading_mode,
-                )
-            } else {
-                app.state.config.ui.comic_reading_mode = default_config.ui.comic_reading_mode;
-                Task::none()
-            };
+            let comic_task =
+                if matches!(app.content(), Some(crate::core::PreviewData::Comic { .. })) {
+                    crate::features::comic::update::handle_reading_mode_changed(
+                        app,
+                        default_config.ui.comic_reading_mode,
+                    )
+                } else {
+                    app.state.config.ui.comic_reading_mode = default_config.ui.comic_reading_mode;
+                    Task::none()
+                };
             app.state.config.ui.max_text_width = default_config.ui.max_text_width;
             app.state.window_default_size = iced::Size::new(
                 default_config.ui.default_width as f32,
@@ -727,7 +714,9 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
                 old_size,
                 default_config.ui.font_size,
             );
-            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content {
+            if let Some(crate::core::PreviewData::Markdown { blocks, .. }) =
+                app.current_content.as_deref()
+            {
                 let content_width = app.state.markdown_content_width();
                 crate::features::markdown::recompute_markdown_layout(
                     &mut app.state.markdown,

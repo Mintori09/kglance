@@ -83,7 +83,7 @@ impl KglanceApp {
     }
 
     fn handle_json_shortcut(&mut self, key: &str) -> Option<Task<Message>> {
-        if !matches!(self.current_content, Some(PreviewData::Json { .. })) {
+        if !matches!(self.content(), Some(PreviewData::Json { .. })) {
             return None;
         }
 
@@ -111,7 +111,7 @@ impl KglanceApp {
     }
 
     fn active_code_viewer_mut(&mut self) -> Option<&mut crate::core::TextState> {
-        match self.current_content {
+        match self.content() {
             Some(PreviewData::Text { .. }) => Some(&mut self.state.text),
             Some(PreviewData::Json { .. }) if !self.state.config.ui.json_tree_view => {
                 Some(&mut self.state.json.raw_text)
@@ -128,7 +128,7 @@ impl KglanceApp {
             viewer.select_all();
             return Some(Task::none());
         }
-        match &self.current_content {
+        match self.content() {
             Some(PreviewData::Markdown { .. } | PreviewData::Epub { .. }) => {
                 Some(crate::features::markdown::update::handle_select_all(self))
             }
@@ -182,7 +182,7 @@ impl KglanceApp {
             }
         }
 
-        if let Some(PreviewData::Image { data, .. }) = &self.current_content {
+        if let Some(PreviewData::Image { data, .. }) = self.content() {
             if data.is_empty() {
                 return None;
             }
@@ -194,7 +194,7 @@ impl KglanceApp {
         let (text, html) = if let Some(viewer) = self.active_code_viewer() {
             (viewer.selected_text(), None)
         } else {
-            match self.current_content {
+            match self.content() {
                 Some(PreviewData::Spreadsheet { .. }) => {
                     (self.state.spreadsheet.selected_text(), None)
                 }
@@ -260,7 +260,7 @@ impl KglanceApp {
     pub(crate) fn handle_zoom_reset(&mut self) -> Option<Task<Message>> {
         if self.state.lightbox.is_some()
             || self.state.epub.lightbox.is_some()
-            || matches!(self.current_content, Some(PreviewData::Image { .. }))
+            || matches!(self.content(), Some(PreviewData::Image { .. }))
         {
             crate::features::image::update::handle_image_reset(self)
         } else {
@@ -276,7 +276,7 @@ impl KglanceApp {
             return crate::features::image::update::handle_image_zoom_step(self, direction);
         }
 
-        match self.current_content {
+        match self.content() {
             Some(PreviewData::Image { .. }) => {
                 crate::features::image::update::handle_image_zoom_step(self, direction)
             }
@@ -321,7 +321,7 @@ impl KglanceApp {
     }
 
     pub(crate) fn handle_ctrl_f(&mut self) -> Option<Task<Message>> {
-        match self.current_content {
+        match self.content() {
             Some(PreviewData::Json { .. }) => {
                 self.state.json.search_visible = !self.state.json.search_visible;
 
@@ -415,7 +415,7 @@ impl KglanceApp {
     }
 
     fn handle_ctrl_g(&mut self) -> Option<Task<Message>> {
-        match self.current_content {
+        match self.content() {
             Some(PreviewData::Text { .. }) => {
                 Some(crate::features::text::update::handle_goto_line_toggle(self))
             }
@@ -439,7 +439,7 @@ impl KglanceApp {
         match chord.key {
             super::keymap::KeyPattern::Char('+' | '=') => {
                 let default_size = self.state.config.ui.font_size;
-                match self.current_content {
+                match self.content() {
                     Some(PreviewData::Pdf { .. }) => {
                         Some(crate::features::pdf::update::reset_pdf_width(self))
                     }
@@ -480,7 +480,7 @@ impl KglanceApp {
                 }
             }
 
-            super::keymap::KeyPattern::Char('0' | ')') => match self.current_content {
+            super::keymap::KeyPattern::Char('0' | ')') => match self.content() {
                 Some(
                     PreviewData::Markdown { .. }
                     | PreviewData::Epub { .. }

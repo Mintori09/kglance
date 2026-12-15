@@ -89,7 +89,7 @@ impl KglanceApp {
 
     fn is_folder_navigation_available(&self) -> bool {
         !self.state.folder.rows.is_empty()
-            && matches!(self.current_content, Some(PreviewData::Folder { .. }))
+            && matches!(self.content(), Some(PreviewData::Folder { .. }))
     }
 
     fn move_selection_down(&mut self) {
@@ -310,7 +310,7 @@ mod tests {
     #[test]
     fn test_folder_navigation_selection_and_bounds() {
         let mut app = test_app(None);
-        app.current_content = Some(PreviewData::Folder {
+        app.set_content(PreviewData::Folder {
             distribution: Default::default(),
             rows: vec![
                 FolderRowState {
@@ -344,7 +344,7 @@ mod tests {
             ],
             total_size: 3072,
         });
-        app.state.folder.rows = match app.current_content.as_ref().unwrap() {
+        app.state.folder.rows = match app.content().unwrap() {
             PreviewData::Folder { rows, .. } => rows.clone(),
             _ => Vec::new(),
         };
@@ -375,7 +375,7 @@ mod tests {
     #[test]
     fn test_folder_navigation_skips_collapsed_children() {
         let mut app = test_app(None);
-        app.current_content = Some(PreviewData::Folder {
+        app.set_content(PreviewData::Folder {
             distribution: Default::default(),
             rows: vec![
                 FolderRowState {
@@ -423,7 +423,7 @@ mod tests {
             ],
             total_size: 3072,
         });
-        app.state.folder.rows = match app.current_content.as_ref().unwrap() {
+        app.state.folder.rows = match app.content().unwrap() {
             PreviewData::Folder { rows, .. } => rows.clone(),
             _ => Vec::new(),
         };

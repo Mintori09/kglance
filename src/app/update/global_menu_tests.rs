@@ -152,7 +152,7 @@ fn test_global_menu_edit_actions() {
         language: "text".to_string(),
     };
     preview.populate_state(&mut app.state);
-    app.current_content = Some(preview);
+    app.set_content(preview);
     let _ = handle_global_menu_msg(
         &mut app,
         GlobalMenuMsg::ActionTriggered("edit.select_all".to_string()),
@@ -184,7 +184,7 @@ fn test_ctrl_shift_c_copies_file_path() {
 #[test]
 fn test_json_ctrl_m_shortcut_toggles_mode() {
     let mut app = test_app(None);
-    app.current_content = Some(crate::core::PreviewData::Json {
+    app.set_content(crate::core::PreviewData::Json {
         nodes: Vec::new(),
         content: "{}".to_string(),
         pretty: "{}".to_string(),
@@ -198,7 +198,7 @@ fn test_json_ctrl_m_shortcut_toggles_mode() {
 #[test]
 fn test_alt_z_toggles_word_wrap() {
     let mut app = test_app(None);
-    app.current_content = Some(crate::core::PreviewData::Text {
+    app.set_content(crate::core::PreviewData::Text {
         content: "hello world".to_string(),
         line_numbers: "1".to_string(),
         language: "text".to_string(),
@@ -214,7 +214,7 @@ fn test_alt_z_toggles_word_wrap() {
 #[test]
 fn test_image_f_and_1_shortcuts() {
     let mut app = test_app(None);
-    app.current_content = Some(crate::core::PreviewData::Image {
+    app.set_content(crate::core::PreviewData::Image {
         width: 100,
         height: 100,
         data: vec![],
@@ -305,7 +305,7 @@ fn test_dynamic_copy_selection_and_ctrl_c() {
         language: "rust".to_string(),
     };
     preview.populate_state(&mut app.state);
-    app.current_content = Some(preview);
+    app.set_content(preview);
     app.state.text.selection = Some(crate::ui::components::code_viewer::SelectionRange {
         start: crate::ui::components::code_viewer::TextPosition::new(0, 0),
         end: crate::ui::components::code_viewer::TextPosition::new(0, 7),
@@ -436,7 +436,7 @@ fn test_global_menu_epub_actions() {
 #[test]
 fn test_global_menu_json_actions() {
     let mut app = test_app(None);
-    app.current_content = Some(crate::core::PreviewData::Json {
+    app.set_content(crate::core::PreviewData::Json {
         nodes: vec![],
         content: "{\"key\": 1}".to_string(),
         pretty: "{\n  \"key\": 1\n}".to_string(),
@@ -474,7 +474,7 @@ fn test_global_menu_spreadsheet_and_image_actions() {
     let mut app = test_app(None);
 
     // Image flips and toggle info
-    app.current_content = Some(crate::core::PreviewData::Image {
+    app.set_content(crate::core::PreviewData::Image {
         data: vec![],
         width: 100,
         height: 100,
@@ -506,7 +506,7 @@ fn test_global_menu_spreadsheet_and_image_actions() {
 #[test]
 fn test_global_menu_zoom_actions() {
     let mut app = test_app(None);
-    app.current_content = Some(crate::core::PreviewData::Text {
+    app.set_content(crate::core::PreviewData::Text {
         content: "hello world".to_string(),
         line_numbers: "1".to_string(),
         language: "text".to_string(),
@@ -536,7 +536,7 @@ fn test_global_menu_zoom_actions() {
 #[test]
 fn test_word_wrap_sync_between_view_and_context_menu() {
     let mut app = test_app(None);
-    app.current_content = Some(crate::core::PreviewData::Text {
+    app.set_content(crate::core::PreviewData::Text {
         content: "sample text line".to_string(),
         line_numbers: "1".to_string(),
         language: "text".to_string(),
@@ -666,7 +666,7 @@ fn test_global_menu_audio_playing_and_mute_sync_via_update() {
     let mut app = test_app(None);
     let handle = attach_test_menu_handle(&mut app);
 
-    app.current_content = Some(crate::core::PreviewData::Audio {
+    app.set_content(crate::core::PreviewData::Audio {
         path: "song.mp3".to_string(),
         title: "Song".to_string(),
         artist: "Artist".to_string(),
@@ -720,7 +720,7 @@ fn test_global_menu_epub_uses_active_reading_mode_not_global_default() {
     let mut app = test_app(None);
     let handle = attach_test_menu_handle(&mut app);
 
-    app.current_content = Some(crate::core::PreviewData::Epub {
+    app.set_content(crate::core::PreviewData::Epub {
         title: "Book".to_string(),
         author: "Author".to_string(),
         chapters: vec![],
@@ -776,7 +776,7 @@ fn test_global_menu_spreadsheet_sheet_switch_updates_prev_next_enabled() {
         active_sheet: 0,
     };
     preview.populate_state(&mut app.state);
-    app.current_content = Some(preview);
+    app.set_content(preview);
 
     let _ = crate::app::update::update(&mut app, crate::app::messages::Message::None);
     assert!(

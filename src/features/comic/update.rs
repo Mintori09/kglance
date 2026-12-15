@@ -464,7 +464,7 @@ mod tests {
     #[test]
     fn test_ctrl_scroll_zooms_comic() {
         let mut app = make_app_with_comic("a.cbz", 2);
-        app.current_content = Some(crate::core::PreviewData::Comic {
+        app.set_content(crate::core::PreviewData::Comic {
             metadata: ComicMetadata::default(),
             pages: app.state.comic.pages.clone(),
             first_page_data: Vec::new(),

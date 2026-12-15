@@ -84,18 +84,18 @@ impl KglanceApp {
             }
             Key::Character(character)
                 if character == "h"
-                    && (matches!(self.current_content, Some(PreviewData::Spreadsheet { .. }))
-                        || matches!(self.current_content, Some(PreviewData::Text { .. }))
-                        || (matches!(self.current_content, Some(PreviewData::Json { .. }))
+                    && (matches!(self.content(), Some(PreviewData::Spreadsheet { .. }))
+                        || matches!(self.content(), Some(PreviewData::Text { .. }))
+                        || (matches!(self.content(), Some(PreviewData::Json { .. }))
                             && !self.state.config.ui.json_tree_view)) =>
             {
                 Some(self.scroll_horizontal_by(-SCROLL_LINE_AMOUNT * 1.5))
             }
             Key::Character(character)
                 if character == "l"
-                    && (matches!(self.current_content, Some(PreviewData::Spreadsheet { .. }))
-                        || matches!(self.current_content, Some(PreviewData::Text { .. }))
-                        || (matches!(self.current_content, Some(PreviewData::Json { .. }))
+                    && (matches!(self.content(), Some(PreviewData::Spreadsheet { .. }))
+                        || matches!(self.content(), Some(PreviewData::Text { .. }))
+                        || (matches!(self.content(), Some(PreviewData::Json { .. }))
                             && !self.state.config.ui.json_tree_view)) =>
             {
                 Some(self.scroll_horizontal_by(SCROLL_LINE_AMOUNT * 1.5))
@@ -129,7 +129,7 @@ impl KglanceApp {
     }
 
     fn active_scroll_target_mut(&mut self) -> Option<ActiveScrollTarget<'_>> {
-        match self.current_content {
+        match self.content() {
             Some(PreviewData::Markdown { .. })
             | Some(PreviewData::Epub { .. })
             | Some(PreviewData::Notebook { .. }) => {
@@ -219,7 +219,7 @@ impl KglanceApp {
     }
 
     pub(crate) fn active_scroll_y(&self) -> Option<f32> {
-        match self.current_content {
+        match self.content() {
             Some(PreviewData::Markdown { .. })
             | Some(PreviewData::Epub { .. })
             | Some(PreviewData::Notebook { .. }) => {
@@ -255,7 +255,7 @@ impl KglanceApp {
     }
 
     pub(crate) fn active_scroll_id(&self) -> &'static str {
-        match self.current_content {
+        match self.content() {
             Some(PreviewData::Json { .. }) if !self.state.config.ui.json_tree_view => {
                 "json_raw_scroll"
             }
@@ -361,7 +361,7 @@ impl KglanceApp {
     fn scroll_horizontal_by(&mut self, horizontal_offset: f32) -> Task<Message> {
         self.reset_scroll_pending();
 
-        if let Some(PreviewData::Spreadsheet { .. }) = self.current_content {
+        if let Some(PreviewData::Spreadsheet { .. }) = self.content() {
             let state = &mut self.state.spreadsheet;
             if state.viewport_width <= 0.0 {
                 return Task::none();
@@ -459,7 +459,7 @@ impl KglanceApp {
                 self.record_read_position();
                 return operation::snap_to(scroll_id, RelativeOffset { x: 0.0, y: 0.0 });
             }
-            if matches!(self.current_content, Some(PreviewData::Epub { .. }))
+            if matches!(self.content(), Some(PreviewData::Epub { .. }))
                 && self.state.config.ui.epub_reading_mode
                     == crate::core::config::EpubReadingMode::Continuous
             {
@@ -506,7 +506,7 @@ impl KglanceApp {
                 self.record_read_position();
                 return operation::snap_to(scroll_id, RelativeOffset { x: 0.0, y: 1.0 });
             }
-            if matches!(self.current_content, Some(PreviewData::Epub { .. }))
+            if matches!(self.content(), Some(PreviewData::Epub { .. }))
                 && self.state.config.ui.epub_reading_mode
                     == crate::core::config::EpubReadingMode::Continuous
             {
@@ -523,7 +523,7 @@ impl KglanceApp {
         self.reset_scroll_pending();
         crate::app::update::file_tree::close_file_tree(self);
 
-        match self.current_content.as_ref()? {
+        match self.content()? {
             PreviewData::Markdown { .. } | PreviewData::Notebook { .. } => Some(Task::done(
                 crate::app::messages::MarkdownMsg::TocToggled.into(),
             )),
@@ -554,7 +554,7 @@ impl KglanceApp {
 
     fn toggle_file_tree(&mut self) -> Option<Task<Message>> {
         self.reset_scroll_pending();
-        if matches!(self.current_content, Some(PreviewData::Unsupported(_))) {
+        if matches!(self.content(), Some(PreviewData::Unsupported(_))) {
             return None;
         }
         Some(Task::done(crate::app::messages::FileTreeMsg::Toggle.into()))
@@ -635,7 +635,7 @@ impl KglanceApp {
     }
 
     fn is_json_tree_nav_available(&self) -> bool {
-        matches!(self.current_content, Some(PreviewData::Json { .. }))
+        matches!(self.content(), Some(PreviewData::Json { .. }))
             && self.state.config.ui.json_tree_view
             && !self.state.json.search_visible
     }

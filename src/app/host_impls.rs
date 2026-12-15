@@ -10,11 +10,11 @@ impl crate::features::markdown::update::MarkdownHost for KglanceApp {
     }
 
     fn current_content(&self) -> Option<&PreviewData> {
-        self.current_content.as_ref()
+        self.content()
     }
 
     fn split_state_and_content(&mut self) -> (&mut KglanceState, Option<&PreviewData>) {
-        (&mut self.state, self.current_content.as_ref())
+        (&mut self.state, self.current_content.as_deref())
     }
 
     fn ctrl_held(&self) -> bool {
@@ -52,7 +52,7 @@ impl crate::features::sheet::update::SheetHost for KglanceApp {
     }
 
     fn current_content(&self) -> Option<&PreviewData> {
-        self.current_content.as_ref()
+        self.content()
     }
 
     fn ctrl_held(&self) -> bool {
@@ -179,7 +179,7 @@ impl crate::features::pdf::update::PdfHost for KglanceApp {
     }
 
     fn current_content(&self) -> Option<&PreviewData> {
-        self.current_content.as_ref()
+        self.content()
     }
 
     fn ctrl_held(&self) -> bool {
@@ -211,7 +211,7 @@ impl crate::features::lightbox::ops::LightboxHost for KglanceApp {
     }
 
     fn current_content(&self) -> Option<&PreviewData> {
-        self.current_content.as_ref()
+        self.content()
     }
 }
 
@@ -225,11 +225,14 @@ impl crate::features::epub::update::EpubHost for KglanceApp {
     }
 
     fn current_content(&self) -> Option<&PreviewData> {
-        self.current_content.as_ref()
+        self.content()
     }
 
     fn split_state_and_content_mut(&mut self) -> (&mut KglanceState, Option<&mut PreviewData>) {
-        (&mut self.state, self.current_content.as_mut())
+        (
+            &mut self.state,
+            self.current_content.as_mut().map(std::sync::Arc::make_mut),
+        )
     }
 
     fn ctrl_held(&self) -> bool {
@@ -253,7 +256,7 @@ impl crate::features::text::update::TextHost for KglanceApp {
         &mut self.state
     }
     fn current_content(&self) -> Option<&PreviewData> {
-        self.current_content.as_ref()
+        self.content()
     }
     fn ctrl_held(&self) -> bool {
         self.ctrl_held
@@ -283,10 +286,10 @@ impl crate::features::image::update::ImageHost for KglanceApp {
         &mut self.state
     }
     fn current_content(&self) -> Option<&PreviewData> {
-        self.current_content.as_ref()
+        self.content()
     }
     fn current_content_mut(&mut self) -> Option<&mut PreviewData> {
-        self.current_content.as_mut()
+        self.current_content.as_mut().map(std::sync::Arc::make_mut)
     }
     fn sync_global_menu_context(&mut self) {
         KglanceApp::sync_global_menu_context(self);

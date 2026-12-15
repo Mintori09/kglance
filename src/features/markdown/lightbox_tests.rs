@@ -172,7 +172,7 @@ fn test_handle_open_markdown_image_lightbox() {
     assert!(app.state.lightbox.is_none());
 
     // Open first image
-    let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content else {
+    let Some(crate::core::PreviewData::Markdown { blocks, .. }) = app.content() else {
         panic!("expected markdown");
     };
     let (items, idx) =
@@ -186,7 +186,7 @@ fn test_handle_open_markdown_image_lightbox() {
     assert_eq!(lb.items[0].subtitle, "Embedded image");
 
     // Open mermaid diagram directly
-    let Some(crate::core::PreviewData::Markdown { blocks, .. }) = &app.current_content else {
+    let Some(crate::core::PreviewData::Markdown { blocks, .. }) = app.content() else {
         panic!("expected markdown");
     };
     let (items, idx) = prepare_markdown_image_lightbox(

@@ -530,7 +530,7 @@ fn test_shift_wheel_scroll_horizontal_table_wide_window_markdown_and_epub() {
     );
 
     // Same check for EPUB
-    let blocks = match &app.current_content {
+    let blocks = match app.content() {
         Some(PreviewData::Markdown { blocks, .. }) => blocks.clone(),
         _ => panic!("expected markdown content"),
     };
@@ -544,7 +544,7 @@ fn test_shift_wheel_scroll_horizontal_table_wide_window_markdown_and_epub() {
     let mut epub_app = test_app(None);
     epub_app.state.epub.chapters = chapters.clone();
     epub_app.state.epub.active_chapter = 0;
-    epub_app.current_content = Some(PreviewData::Epub {
+    epub_app.set_content(PreviewData::Epub {
         title: "Test".into(),
         author: "Author".into(),
         chapters,
@@ -608,7 +608,7 @@ fn test_epub_block_measured_routes_to_epub_markdown_state() {
     let mut app = test_app(None);
     app.state.epub.chapters = chapters.clone();
     app.state.epub.active_chapter = 0;
-    app.current_content = Some(PreviewData::Epub {
+    app.set_content(PreviewData::Epub {
         title: "Test".into(),
         author: "Author".into(),
         chapters,
@@ -723,7 +723,7 @@ fn test_ctrl_shift_resize_page_width_markdown_and_epub() {
     }];
     epub_app.state.epub.chapters = chapters.clone();
     epub_app.state.epub.active_chapter = 0;
-    epub_app.current_content = Some(crate::core::PreviewData::Epub {
+    epub_app.set_content(crate::core::PreviewData::Epub {
         title: "Test Book".into(),
         author: "Author".into(),
         chapters,
@@ -772,7 +772,7 @@ fn test_epub_page_width_resize_anchoring() {
     }];
     app.state.epub.chapters = chapters.clone();
     app.state.epub.active_chapter = 0;
-    app.current_content = Some(crate::core::PreviewData::Epub {
+    app.set_content(crate::core::PreviewData::Epub {
         title: "Test Book".into(),
         author: "Author".into(),
         chapters,
@@ -822,7 +822,7 @@ fn test_double_click_selection_lifecycle_not_cleared_by_mouse_pressed() {
     let mut app = test_app(None);
     let src = "Hello world from Kglance";
     let blocks = parse_to_blocks(src);
-    app.current_content = Some(crate::core::PreviewData::Markdown {
+    app.set_content(crate::core::PreviewData::Markdown {
         raw_text: src.to_string(),
         blocks,
     });
@@ -875,7 +875,7 @@ fn test_triple_click_paragraph_lifecycle() {
     let src = "Hello world from Kglance";
     let blocks = parse_to_blocks(src);
     let block_len = src.len();
-    app.current_content = Some(crate::core::PreviewData::Markdown {
+    app.set_content(crate::core::PreviewData::Markdown {
         raw_text: src.to_string(),
         blocks,
     });
@@ -932,7 +932,7 @@ fn test_mouse_pressed_outside_clears_selection() {
     let mut app = test_app(None);
     let src = "Hello world";
     let blocks = parse_to_blocks(src);
-    app.current_content = Some(crate::core::PreviewData::Markdown {
+    app.set_content(crate::core::PreviewData::Markdown {
         raw_text: src.to_string(),
         blocks,
     });
@@ -964,7 +964,7 @@ fn test_single_click_without_drag_clears_selection_on_end() {
     let mut app = test_app(None);
     let src = "Hello world";
     let blocks = parse_to_blocks(src);
-    app.current_content = Some(crate::core::PreviewData::Markdown {
+    app.set_content(crate::core::PreviewData::Markdown {
         raw_text: src.to_string(),
         blocks,
     });
@@ -994,7 +994,7 @@ fn test_epub_double_click_selection_lifecycle() {
     }];
     app.state.epub.chapters = chapters.clone();
     app.state.epub.active_chapter = 0;
-    app.current_content = Some(crate::core::PreviewData::Epub {
+    app.set_content(crate::core::PreviewData::Epub {
         title: "Test EPUB".into(),
         author: "Author".into(),
         chapters,
@@ -1027,7 +1027,7 @@ fn test_cross_block_drag_selection_lifecycle() {
     let src = "First paragraph block.\n\nSecond paragraph block.";
     let blocks = parse_to_blocks(src);
     assert_eq!(blocks.len(), 2);
-    app.current_content = Some(crate::core::PreviewData::Markdown {
+    app.set_content(crate::core::PreviewData::Markdown {
         raw_text: src.to_string(),
         blocks,
     });
@@ -1228,7 +1228,7 @@ fn test_drag_selection_started_from_empty_area() {
     let mut app = test_app(None);
     let src = "First line\n\nSecond line";
     let blocks = parse_to_blocks(src);
-    app.current_content = Some(crate::core::PreviewData::Markdown {
+    app.set_content(crate::core::PreviewData::Markdown {
         raw_text: src.to_string(),
         blocks,
     });
@@ -1273,10 +1273,10 @@ fn test_drag_selection_started_from_empty_area() {
 #[test]
 fn test_handle_search_next_prev_navigation() {
     let mut app = KglanceApp {
-        current_content: Some(PreviewData::Markdown {
+        current_content: Some(std::sync::Arc::new(PreviewData::Markdown {
             blocks: vec![],
             raw_text: String::new(),
-        }),
+        })),
         ..Default::default()
     };
     app.state.markdown.search_match_count = 3;
@@ -1354,7 +1354,7 @@ fn test_sync_epub_active_chapter_continuous_subheadings_and_auto_expand() {
         },
     ];
 
-    app.current_content = Some(PreviewData::Epub {
+    app.set_content(PreviewData::Epub {
         title: "Test".into(),
         author: "Author".into(),
         chapters: chapters.clone(),

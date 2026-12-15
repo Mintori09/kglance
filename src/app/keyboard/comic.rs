@@ -16,7 +16,7 @@ impl KglanceApp {
         modifiers: iced::keyboard::Modifiers,
     ) -> Option<Task<Message>> {
         if !matches!(self.state.view_mode, ViewMode::Detail)
-            || !matches!(self.current_content, Some(PreviewData::Comic { .. }))
+            || !matches!(self.content(), Some(PreviewData::Comic { .. }))
         {
             return None;
         }
@@ -84,7 +84,7 @@ mod tests {
             ComicMetadata::default(),
             None,
         );
-        app.current_content = Some(PreviewData::Comic {
+        app.set_content(PreviewData::Comic {
             metadata: ComicMetadata::default(),
             pages,
             first_page_data: Vec::new(),

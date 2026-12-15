@@ -39,7 +39,10 @@ fn e2e_multi_filetype_open_and_rapid_switch_clears_stale_state() {
     load_fixture_into_app(&mut app, "sample.json");
     assert!(app.state.file_name.ends_with("sample.json"));
     assert!(
-        matches!(app.current_content, Some(PreviewData::Json { .. })),
+        matches!(
+            app.current_content.as_deref(),
+            Some(PreviewData::Json { .. })
+        ),
         "Expected PreviewData::Json"
     );
 
@@ -47,7 +50,10 @@ fn e2e_multi_filetype_open_and_rapid_switch_clears_stale_state() {
     load_fixture_into_app(&mut app, "sample.csv");
     assert!(app.state.file_name.ends_with("sample.csv"));
     assert!(
-        matches!(app.current_content, Some(PreviewData::Spreadsheet { .. })),
+        matches!(
+            app.current_content.as_deref(),
+            Some(PreviewData::Spreadsheet { .. })
+        ),
         "Expected PreviewData::Spreadsheet"
     );
 
@@ -55,7 +61,10 @@ fn e2e_multi_filetype_open_and_rapid_switch_clears_stale_state() {
     load_fixture_into_app(&mut app, "sample.rs");
     assert!(app.state.file_name.ends_with("sample.rs"));
     assert!(
-        matches!(app.current_content, Some(PreviewData::Text { .. })),
+        matches!(
+            app.current_content.as_deref(),
+            Some(PreviewData::Text { .. })
+        ),
         "Expected PreviewData::Text"
     );
 
@@ -64,7 +73,10 @@ fn e2e_multi_filetype_open_and_rapid_switch_clears_stale_state() {
     assert!(app.state.file_name.ends_with("sample.zip"));
     assert_eq!(app.state.file_type_text, "Folder / Archive");
     assert!(
-        matches!(app.current_content, Some(PreviewData::Folder { .. })),
+        matches!(
+            app.current_content.as_deref(),
+            Some(PreviewData::Folder { .. })
+        ),
         "Expected PreviewData::Folder for archive"
     );
 
@@ -101,7 +113,7 @@ fn e2e_error_handling_missing_empty_and_corrupt_files() {
     load_fixture_into_app(&mut app, "corrupt.pdf");
     assert!(app.state.file_name.ends_with("corrupt.pdf"));
     assert!(
-        matches!(app.current_content, Some(PreviewData::Error(_)))
+        matches!(app.current_content.as_deref(), Some(PreviewData::Error(_)))
             || app.state.file_type_text.starts_with("Error:"),
         "Corrupt PDF should produce clean error state"
     );

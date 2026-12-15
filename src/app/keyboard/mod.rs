@@ -15,14 +15,14 @@ use keymap::{KeyChord, KeyPattern, ModifierSet};
 
 impl super::KglanceApp {
     pub(super) fn is_epub_content(&self) -> bool {
-        matches!(self.current_content, Some(PreviewData::Epub { .. }))
+        matches!(self.content(), Some(PreviewData::Epub { .. }))
             || super::has_extension(&self.state.file_name, &["epub"])
             || self.state.file_type_text.contains("EPUB")
     }
 
     pub(super) fn has_resizable_page_width(&self) -> bool {
         matches!(
-            self.current_content,
+            self.content(),
             Some(
                 PreviewData::Markdown { .. }
                     | PreviewData::Epub { .. }
@@ -108,7 +108,7 @@ impl super::KglanceApp {
             return task;
         }
 
-        if matches!(self.current_content, Some(PreviewData::Spreadsheet { .. }))
+        if matches!(self.content(), Some(PreviewData::Spreadsheet { .. }))
             && let Some(task) = self.handle_spreadsheet_key(chord)
         {
             return task;
@@ -157,7 +157,7 @@ impl super::KglanceApp {
         }
 
         if matches!(chord.map(|c| c.key), Some(KeyPattern::Named(Named::Enter))) {
-            if matches!(self.current_content, Some(PreviewData::Pdf { .. }))
+            if matches!(self.content(), Some(PreviewData::Pdf { .. }))
                 && self.state.pdf.search.is_visible
             {
                 let msg = if self.shift_held || modifiers.shift() {
@@ -245,17 +245,17 @@ impl super::KglanceApp {
         }
 
         if let Some(chord) = chord {
-            if matches!(self.current_content, Some(PreviewData::Image { .. }))
+            if matches!(self.content(), Some(PreviewData::Image { .. }))
                 && let Some(task) = self.handle_image_key(chord)
             {
                 return task;
             }
-            if matches!(self.current_content, Some(PreviewData::Model3d { .. }))
+            if matches!(self.content(), Some(PreviewData::Model3d { .. }))
                 && let Some(task) = self.handle_model3d_key(chord)
             {
                 return task;
             }
-            if matches!(self.current_content, Some(PreviewData::Audio { .. }))
+            if matches!(self.content(), Some(PreviewData::Audio { .. }))
                 && let Some(task) = self.handle_audio_key(chord)
             {
                 return task;
@@ -468,7 +468,7 @@ impl super::KglanceApp {
 
     fn handle_typst_shortcut(&mut self, chord: KeyChord) -> Option<Task<Message>> {
         if chord.modifiers != ModifierSet::NONE
-            || !matches!(self.current_content, Some(PreviewData::Typst { .. }))
+            || !matches!(self.content(), Some(PreviewData::Typst { .. }))
         {
             return None;
         }
@@ -522,7 +522,7 @@ impl super::KglanceApp {
                         Some(crate::features::video::update::handle_seek_relative(
                             self, 5.0,
                         ))
-                    } else if matches!(self.current_content, Some(PreviewData::Audio { .. })) {
+                    } else if matches!(self.content(), Some(PreviewData::Audio { .. })) {
                         self.stop_active_scroll_animations();
                         Some(crate::features::audio::update::handle_seek_relative(
                             self, 5.0,
@@ -548,7 +548,7 @@ impl super::KglanceApp {
                         Some(crate::features::video::update::handle_seek_relative(
                             self, -5.0,
                         ))
-                    } else if matches!(self.current_content, Some(PreviewData::Audio { .. })) {
+                    } else if matches!(self.content(), Some(PreviewData::Audio { .. })) {
                         self.stop_active_scroll_animations();
                         Some(crate::features::audio::update::handle_seek_relative(
                             self, -5.0,

@@ -360,7 +360,7 @@ fn test_font_family_selected_updates_epub_layout_when_no_custom_epub_font() {
             crate::parsers::markdown::Inline::Text("Sample text".to_string()),
         ])],
     }];
-    app.current_content = Some(crate::core::PreviewData::Epub {
+    app.set_content(crate::core::PreviewData::Epub {
         title: "Test Book".to_string(),
         author: "Author".to_string(),
         chapters: chapters.clone(),
@@ -400,7 +400,7 @@ fn test_epub_override_book_font_toggled_updates_state_and_layout() {
             crate::parsers::markdown::Inline::Text("Sample text".to_string()),
         ])],
     }];
-    app.current_content = Some(crate::core::PreviewData::Epub {
+    app.set_content(crate::core::PreviewData::Epub {
         title: "Test Book".to_string(),
         author: "Author".to_string(),
         chapters: chapters.clone(),

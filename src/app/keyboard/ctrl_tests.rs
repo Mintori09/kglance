@@ -402,7 +402,7 @@ fn test_spreadsheet_search_requires_ctrl_f_not_arbitrary_typing() {
         rows: vec![],
     };
     let mut app = test_app(None);
-    app.current_content = Some(crate::core::PreviewData::Spreadsheet {
+    app.set_content(crate::core::PreviewData::Spreadsheet {
         sheets: vec![sheet],
         active_sheet: 0,
     });
@@ -482,7 +482,7 @@ fn test_ctrl_held_blocks_folder_and_grid_navigation() {
 #[test]
 fn test_ctrl_held_scroll_delta_does_not_scroll_non_zoomable() {
     let mut app = test_app(None);
-    app.current_content = Some(crate::core::PreviewData::Media {
+    app.set_content(crate::core::PreviewData::Media {
         url: "/tmp/video.mp4".to_string(),
         metadata: "1080p".to_string(),
         thumbnail_or_waveform: vec![],

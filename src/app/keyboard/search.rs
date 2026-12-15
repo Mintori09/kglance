@@ -79,7 +79,7 @@ impl KglanceApp {
             return self.state.grid_search_visible;
         }
 
-        match &self.current_content {
+        match self.content() {
             Some(PreviewData::Text { .. }) => {
                 self.state.text.search_visible || self.state.text.goto_line_visible
             }
@@ -99,7 +99,7 @@ impl KglanceApp {
             return crate::app::update::grid::handle_grid_search_closed(self);
         }
 
-        match &self.current_content {
+        match self.content() {
             Some(PreviewData::Text { .. }) => {
                 let had_search = self.state.text.search_visible;
                 let had_goto = self.state.text.goto_line_visible;
@@ -181,7 +181,7 @@ impl KglanceApp {
     }
 
     fn is_spreadsheet(&self) -> bool {
-        matches!(self.current_content, Some(PreviewData::Spreadsheet { .. }))
+        matches!(self.content(), Some(PreviewData::Spreadsheet { .. }))
     }
 
     fn is_spreadsheet_search_available(&self) -> bool {
@@ -193,23 +193,20 @@ impl KglanceApp {
     }
 
     fn is_text_search_available(&self) -> bool {
-        matches!(self.current_content, Some(PreviewData::Text { .. }))
-            && !self.state.text.search_visible
+        matches!(self.content(), Some(PreviewData::Text { .. })) && !self.state.text.search_visible
     }
 
     fn is_markdown_search_available(&self) -> bool {
-        matches!(self.current_content, Some(PreviewData::Markdown { .. }))
+        matches!(self.content(), Some(PreviewData::Markdown { .. }))
             && !self.state.markdown.search_visible
     }
 
     fn is_json_search_available(&self) -> bool {
-        matches!(self.current_content, Some(PreviewData::Json { .. }))
-            && !self.state.json.search_visible
+        matches!(self.content(), Some(PreviewData::Json { .. })) && !self.state.json.search_visible
     }
 
     fn is_pdf_search_available(&self) -> bool {
-        matches!(self.current_content, Some(PreviewData::Pdf { .. }))
-            && !self.state.pdf.search.is_visible
+        matches!(self.content(), Some(PreviewData::Pdf { .. })) && !self.state.pdf.search.is_visible
     }
 
     fn is_grid_search_active(&self) -> bool {
@@ -286,7 +283,7 @@ impl KglanceApp {
     }
 
     fn is_folder_search_available(&self) -> bool {
-        matches!(self.current_content, Some(PreviewData::Folder { .. }))
+        matches!(self.content(), Some(PreviewData::Folder { .. }))
     }
 
     fn open_folder_search(&mut self) -> Task<Message> {

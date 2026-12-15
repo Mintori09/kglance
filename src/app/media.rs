@@ -30,7 +30,7 @@ impl super::KglanceApp {
         if is_mod
             && self.shift_held
             && matches!(
-                self.current_content,
+                self.content(),
                 Some(
                     PreviewData::Markdown { .. }
                         | PreviewData::Epub { .. }
@@ -48,13 +48,13 @@ impl super::KglanceApp {
             self.state.grid_scale = (self.state.grid_scale + factor).clamp(0.3, 3.0);
             self.recalc_grid_cols();
             Task::none()
-        } else if is_mod && matches!(self.current_content, Some(PreviewData::Image { .. })) {
+        } else if is_mod && matches!(self.content(), Some(PreviewData::Image { .. })) {
             let factor = if scroll_val > 0.0 { 1.15 } else { 1.0 / 1.15 };
             self.state.image.camera.zoom = (self.state.image.camera.zoom * factor).clamp(0.1, 10.0);
             Task::none()
         } else if is_mod
-            && (matches!(self.current_content, Some(PreviewData::Pdf { .. }))
-                || (matches!(self.current_content, Some(PreviewData::Typst { .. }))
+            && (matches!(self.content(), Some(PreviewData::Pdf { .. }))
+                || (matches!(self.content(), Some(PreviewData::Typst { .. }))
                     && !self.state.typst.show_source))
         {
             let delta = if scroll_val > 0.0 { 50.0 } else { -50.0 };
@@ -65,7 +65,7 @@ impl super::KglanceApp {
         } else if is_mod {
             let delta = if scroll_val > 0.0 { 1.0 } else { -1.0 };
             let target_font_size = self.state.font_size + delta;
-            match self.current_content {
+            match self.content() {
                 Some(
                     PreviewData::Markdown { .. }
                     | PreviewData::Epub { .. }

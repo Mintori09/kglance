@@ -197,7 +197,7 @@ fn test_handle_open_link_epub_toc_chapter_jump() {
         }],
     };
 
-    app.current_content = Some(crate::core::PreviewData::Epub {
+    app.set_content(crate::core::PreviewData::Epub {
         title: "Test Novel".to_string(),
         author: "Author".to_string(),
         chapters: vec![ch0.clone(), ch1.clone()],

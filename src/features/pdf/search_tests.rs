@@ -83,7 +83,7 @@ fn test_search_state_navigation() {
 #[test]
 fn test_handle_search_workflow() {
     let mut app = test_app(None);
-    app.current_content = Some(crate::core::PreviewData::Pdf {
+    app.set_content(crate::core::PreviewData::Pdf {
         page_count: 2,
         current_page: 0,
         data: Vec::new(),

@@ -469,7 +469,10 @@ mod tests {
             app.state.window_default_size
         );
 
-        let _task = app.handle_file_loaded("/tmp/sample.mp3".to_string(), audio_content);
+        let _task = app.handle_file_loaded(
+            "/tmp/sample.mp3".to_string(),
+            std::sync::Arc::new(audio_content),
+        );
         assert_eq!(app.state.file_name, "/tmp/sample.mp3");
         assert!(app.current_content.is_some());
     }
