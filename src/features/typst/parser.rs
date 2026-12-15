@@ -98,11 +98,20 @@ pub fn compile_typst_to_pdf(path: &Path) -> Result<TypstCompiledOutput, ParseErr
     ))
 }
 
+pub const EXTENSIONS: &[&str] = &["typ"];
+
 pub struct TypstParser;
 
 impl PreviewParser for TypstParser {
     fn supported_extensions(&self) -> &[&str] {
-        &["typ"]
+        EXTENSIONS
+    }
+
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities {
+            is_slow: true,
+            ..Default::default()
+        }
     }
 
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {

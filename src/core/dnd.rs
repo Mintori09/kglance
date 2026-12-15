@@ -203,21 +203,65 @@ pub fn format_uri_list(abs_path: &Path) -> Option<String> {
     Some(format!("{url}\r\n"))
 }
 
+struct ImageFormatSpec {
+    ext: &'static str,
+    mime: &'static str,
+}
+
+const IMAGE_FORMAT_SPECS: &[ImageFormatSpec] = &[
+    ImageFormatSpec {
+        ext: "png",
+        mime: "image/png",
+    },
+    ImageFormatSpec {
+        ext: "jpg",
+        mime: "image/jpeg",
+    },
+    ImageFormatSpec {
+        ext: "jpeg",
+        mime: "image/jpeg",
+    },
+    ImageFormatSpec {
+        ext: "webp",
+        mime: "image/webp",
+    },
+    ImageFormatSpec {
+        ext: "gif",
+        mime: "image/gif",
+    },
+    ImageFormatSpec {
+        ext: "bmp",
+        mime: "image/bmp",
+    },
+    ImageFormatSpec {
+        ext: "svg",
+        mime: "image/svg+xml",
+    },
+    ImageFormatSpec {
+        ext: "ico",
+        mime: "image/x-icon",
+    },
+    ImageFormatSpec {
+        ext: "avif",
+        mime: "image/avif",
+    },
+    ImageFormatSpec {
+        ext: "tif",
+        mime: "image/tiff",
+    },
+    ImageFormatSpec {
+        ext: "tiff",
+        mime: "image/tiff",
+    },
+];
+
 /// Returns the standard image MIME type for known extensions.
 pub fn mime_type_for_path(path: &Path) -> Option<&'static str> {
-    let ext = path.extension()?.to_str()?.to_ascii_lowercase();
-    match ext.as_str() {
-        "png" => Some("image/png"),
-        "jpg" | "jpeg" => Some("image/jpeg"),
-        "webp" => Some("image/webp"),
-        "gif" => Some("image/gif"),
-        "bmp" => Some("image/bmp"),
-        "svg" => Some("image/svg+xml"),
-        "ico" => Some("image/x-icon"),
-        "avif" => Some("image/avif"),
-        "tif" | "tiff" => Some("image/tiff"),
-        _ => None,
-    }
+    let ext = path.extension()?.to_str()?;
+    IMAGE_FORMAT_SPECS
+        .iter()
+        .find(|spec| spec.ext.eq_ignore_ascii_case(ext))
+        .map(|spec| spec.mime)
 }
 
 fn encode_path_as_png(path: &Path) -> Option<Vec<u8>> {

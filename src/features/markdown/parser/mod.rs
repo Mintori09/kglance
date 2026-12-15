@@ -53,9 +53,11 @@ impl Default for MarkdownParser {
     }
 }
 
+pub const EXTENSIONS: &[&str] = &["md", "markdown", "mdown", "mdwn", "mkd", "mkdn"];
+
 impl PreviewParser for MarkdownParser {
     fn supported_extensions(&self) -> &[&str] {
-        &["md", "markdown", "mdown", "mdwn", "mkd", "mkdn"]
+        EXTENSIONS
     }
 
     fn is_supported(&self, path: &Path) -> bool {

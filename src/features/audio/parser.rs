@@ -8,11 +8,20 @@ use symphonia::core::meta::MetadataOptions;
 use crate::features::common::parser::traits::{ParseError, PreviewParser};
 use crate::features::common::parser::types::ParsedContent;
 
+pub const EXTENSIONS: &[&str] = &["mp3", "wav", "flac", "ogg", "aac", "m4a", "opus"];
+
 pub struct AudioParser;
 
 impl PreviewParser for AudioParser {
     fn supported_extensions(&self) -> &[&str] {
-        &["mp3", "wav", "flac", "ogg", "aac", "m4a", "opus"]
+        EXTENSIONS
+    }
+
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities {
+            is_slow: true,
+            ..Default::default()
+        }
     }
 
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {

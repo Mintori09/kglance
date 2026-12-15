@@ -670,13 +670,16 @@ impl KglanceApp {
             lookahead,
         );
 
+        let registry = crate::engine::build_registry();
         let mut paths_to_preload = Vec::new();
         for idx in indices {
             if idx < self.state.playlist.len() {
                 let path = self.state.playlist[idx].clone();
                 if self.state.cache.peek(&path).is_none()
                     && !self.state.pending_preloads.contains(&path)
-                    && crate::core::preloader::should_preload_file(&path)
+                    && crate::core::preloader::should_preload_file(&path, |p| {
+                        registry.is_preloadable(p)
+                    })
                 {
                     self.state.pending_preloads.insert(path.clone());
                     paths_to_preload.push(path);
@@ -1325,12 +1328,9 @@ impl KglanceApp {
 
     fn prepare_media_tasks(&mut self, path: &str) -> Vec<Task<Message>> {
         let mut tasks = Vec::new();
-        let is_video = has_extension(
-            path,
-            &["mp4", "mkv", "avi", "mov", "wmv", "flv", "m4v", "webm"],
-        );
+        let is_video = has_extension(path, crate::features::video::parser::EXTENSIONS);
 
-        let is_audio = has_extension(path, &["mp3", "wav", "flac", "ogg", "aac", "m4a", "opus"]);
+        let is_audio = has_extension(path, crate::features::audio::parser::EXTENSIONS);
 
         self.state.media.has_video = is_video;
         self.state.media.error = None;
@@ -1458,7 +1458,10 @@ impl KglanceApp {
                         }
                     }
                     let files = tokio::task::spawn_blocking(move || {
-                        crate::core::navigation::scan_sibling_files(&scan_path)
+                        let registry = crate::engine::build_registry();
+                        crate::core::navigation::scan_sibling_files(&scan_path, |p| {
+                            registry.parsers.iter().any(|parser| parser.is_supported(p))
+                        })
                     })
                     .await
                     .unwrap_or_default();

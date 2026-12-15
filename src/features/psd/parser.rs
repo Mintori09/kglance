@@ -12,6 +12,14 @@ impl PreviewParser for PsdParser {
         &["psd"]
     }
 
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities {
+            is_slow: true,
+            max_file_size: 500 * kglance_core::storage::limit::MB,
+            allow_preload: true,
+        }
+    }
+
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {
         // 1. Check persistent disk cache first (near-instant subsequent opens)
         if let Some(cached_path) = crate::core::disk_cache::get_cached_path("psd", path, "png")

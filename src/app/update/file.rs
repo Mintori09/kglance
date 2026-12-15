@@ -273,7 +273,12 @@ pub fn handle_directory_changed(app: &mut KglanceApp, dir: std::path::PathBuf) -
             async move {
                 let files = tokio::task::spawn_blocking({
                     let dir = parent_dir.clone();
-                    move || crate::core::navigation::scan_directory_files(&dir)
+                    move || {
+                        let registry = crate::engine::build_registry();
+                        crate::core::navigation::scan_directory_files(&dir, |p| {
+                            registry.parsers.iter().any(|parser| parser.is_supported(p))
+                        })
+                    }
                 })
                 .await
                 .unwrap_or_default();

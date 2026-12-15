@@ -11,6 +11,14 @@ impl PreviewParser for SvgParser {
         &["svg"]
     }
 
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities {
+            is_slow: false,
+            max_file_size: 500 * kglance_core::storage::limit::MB,
+            allow_preload: true,
+        }
+    }
+
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {
         let mmap = crate::core::MmapFile::open(path)
             .map_err(|e| ParseError::ParseFailed(e.to_string()))?;

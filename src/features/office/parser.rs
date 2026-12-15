@@ -16,6 +16,14 @@ impl PreviewParser for OfficeParser {
         ]
     }
 
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities {
+            is_slow: true,
+            max_file_size: 500 * kglance_core::storage::limit::MB,
+            allow_preload: true,
+        }
+    }
+
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {
         let ext = path
             .extension()

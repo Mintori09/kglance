@@ -25,6 +25,14 @@ impl PreviewParser for ArchiveParser {
         &["zip", "tar", "gz", "tgz", "xz", "txz", "zst", "tzst", "7z"]
     }
 
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities {
+            is_slow: true,
+            max_file_size: 2 * kglance_core::storage::limit::GB,
+            allow_preload: true,
+        }
+    }
+
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {
         let extension = path.extension().and_then(|ext| ext.to_str()).unwrap_or("");
 

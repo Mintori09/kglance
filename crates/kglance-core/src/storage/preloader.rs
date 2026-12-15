@@ -37,24 +37,9 @@ pub fn calculate_preload_window(
     indices
 }
 
-const HEAVY_PRELOAD_EXCLUDED_EXTENSIONS: &[&str] = &[
-    "pdf", "epub", "cbz", "cbr", "cb7", "cbt", "glb", "gltf", "obj", "stl", "fbx", "dae", "3ds",
-    "ply",
-];
-
-fn is_heavy_preload_excluded(path: &Path) -> bool {
-    path.extension()
-        .and_then(|ext| ext.to_str())
-        .is_some_and(|ext| {
-            HEAVY_PRELOAD_EXCLUDED_EXTENSIONS
-                .iter()
-                .any(|excluded| ext.eq_ignore_ascii_case(excluded))
-        })
-}
-
-pub fn should_preload_file(path_str: &str) -> bool {
+pub fn should_preload_file(path_str: &str, is_preloadable: impl Fn(&Path) -> bool) -> bool {
     let path = Path::new(path_str);
-    if is_heavy_preload_excluded(path) {
+    if !is_preloadable(path) {
         return false;
     }
     if let Ok(meta) = std::fs::metadata(path) {
@@ -102,7 +87,7 @@ mod tests {
                 "Expected .{ext} to be excluded from preload"
             );
             assert!(
-                !should_preload_file(&path),
+                !should_preload_file(&path, |_| false),
                 "Expected should_preload_file to return false for .{ext}"
             );
         }

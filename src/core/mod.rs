@@ -13,7 +13,7 @@ pub use kglance_core::{
 pub use cache::{CachedContent, MemoryCache};
 pub use clipboard::{copy_image_to_clipboard, copy_to_clipboard};
 pub use mmap::MmapFile;
-pub use preview::{FilePreviewer, PreviewData, is_slow_to_parse};
+pub use preview::{FilePreviewer, PreviewData};
 pub use read_positions::{ReadPosition, ReadPositions};
 pub use scroll::{SmoothScrollMode, SmoothScroller, max_scroll_y};
 pub use selection_action::{CustomAction, SelectionMenuConfig, SelectionMenuState};

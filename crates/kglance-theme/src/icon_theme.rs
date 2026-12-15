@@ -320,7 +320,8 @@ pub fn icon_for_entry(name: &str, is_dir: bool) -> &'static str {
         // =========================
         // Config
         // =========================
-        "json" => "application-json",
+        "json" | "jsonl" | "ndjson" => "application-json",
+        "ipynb" => "application-x-ipynb+json",
         "jsonc" => "application-json",
         "toml" => "application-toml",
         "yaml" | "yml" => "text-x-yaml",
@@ -341,11 +342,14 @@ pub fn icon_for_entry(name: &str, is_dir: bool) -> &'static str {
         // =========================
         // Documents
         // =========================
-        "txt" => "text-plain",
-        "md" | "markdown" => "text-x-markdown",
+        "txt" | "tex" | "bib" | "diff" | "patch" => "text-plain",
+        "pl" | "pm" | "graphql" | "proto" | "dockerfile" | "makefile" | "cmake" | "gradle"
+        | "vim" => "text-x-script",
+        "stl" | "obj" => "application-x-object",
+        "md" | "markdown" | "mdown" | "mdwn" | "mkd" | "mkdn" => "text-x-markdown",
         "typ" => "text-x-typst",
         "pdf" => "application-pdf",
-        "csv" => "text-csv",
+        "csv" | "tsv" | "tab" => "text-csv",
         "rtf" => "application-rtf",
 
         "doc" | "docx" => "application-msword",
@@ -356,7 +360,7 @@ pub fn icon_for_entry(name: &str, is_dir: bool) -> &'static str {
         "ods" => "application-vnd.oasis.opendocument.spreadsheet",
         "odp" => "application-vnd.oasis.opendocument.presentation",
 
-        "epub" => "application-epub+zip",
+        "epub" | "cbz" => "application-epub+zip",
         "mobi" => "application-x-mobipocket-ebook",
         "azw" | "azw3" => "application-x-mobipocket-ebook",
         "fb2" => "application-x-fictionbook+xml",
@@ -377,7 +381,7 @@ pub fn icon_for_entry(name: &str, is_dir: bool) -> &'static str {
         "heic" | "heif" => "image-heif",
         "psd" => "image-vnd.adobe.photoshop",
         "xcf" => "image-x-xcf",
-        "kra" => "application-x-krita",
+        "kra" | "ora" => "application-x-krita",
 
         // =========================
         // Video
@@ -413,7 +417,7 @@ pub fn icon_for_entry(name: &str, is_dir: bool) -> &'static str {
         // =========================
         // Archives
         // =========================
-        "zip" => "application-zip",
+        "zip" | "txz" | "tzst" => "application-zip",
         "tar" => "application-x-tar",
         "gz" | "tgz" => "application-gzip",
         "bz2" => "application-x-bzip",

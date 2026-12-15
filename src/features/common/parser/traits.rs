@@ -27,6 +27,9 @@ impl std::error::Error for ParseError {}
 
 pub trait PreviewParser: Send + Sync {
     fn supported_extensions(&self) -> &[&str];
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities::default()
+    }
     fn is_supported(&self, path: &Path) -> bool {
         path.extension()
             .and_then(|e| e.to_str())

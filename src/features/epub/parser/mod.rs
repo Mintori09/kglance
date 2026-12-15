@@ -544,9 +544,19 @@ pub fn load_images_for_blocks_from_epub(
     extract_selective_images(archive, opf_path, None, blocks, chapter_file_href)
 }
 
+pub const EXTENSIONS: &[&str] = &["epub"];
+
 impl PreviewParser for EpubParser {
     fn supported_extensions(&self) -> &[&str] {
-        &["epub"]
+        EXTENSIONS
+    }
+
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities {
+            is_slow: false,
+            max_file_size: 500 * kglance_core::storage::limit::MB,
+            allow_preload: false,
+        }
     }
 
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {

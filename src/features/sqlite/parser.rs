@@ -21,6 +21,13 @@ impl PreviewParser for SqliteParser {
         &["sqlite", "sqlite3", "db", "db3", "s3db", "sl3"]
     }
 
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities {
+            is_slow: true,
+            ..Default::default()
+        }
+    }
+
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {
         let meta = path.metadata().map_err(|e| match e.kind() {
             std::io::ErrorKind::NotFound => ParseError::FileNotFound,

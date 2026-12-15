@@ -4,11 +4,21 @@ use crate::features::common::parser::traits::{ParseError, PreviewParser};
 use crate::features::common::parser::types::ParsedContent;
 use crate::features::image::types::{ImageFormat, ImageMetadata};
 
+pub const EXTENSIONS: &[&str] = &["png", "jpg", "jpeg", "webp", "gif", "bmp", "ico"];
+
 pub struct ImageParser;
 
 impl PreviewParser for ImageParser {
     fn supported_extensions(&self) -> &[&str] {
-        &["png", "jpg", "jpeg", "webp", "gif", "bmp", "ico"]
+        EXTENSIONS
+    }
+
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities {
+            is_slow: false,
+            max_file_size: 500 * kglance_core::storage::limit::MB,
+            allow_preload: true,
+        }
     }
 
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {

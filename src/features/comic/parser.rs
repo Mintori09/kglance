@@ -46,9 +46,19 @@ fn is_comic_image(entry_name: &str) -> bool {
     )
 }
 
+pub const EXTENSIONS: &[&str] = &["cbz"];
+
 impl PreviewParser for ComicParser {
     fn supported_extensions(&self) -> &[&str] {
-        &["cbz"]
+        EXTENSIONS
+    }
+
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities {
+            is_slow: false,
+            max_file_size: 500 * kglance_core::storage::limit::MB,
+            allow_preload: false,
+        }
     }
 
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {

@@ -16,6 +16,14 @@ impl PreviewParser for Model3dParser {
         &["stl", "obj"]
     }
 
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities {
+            is_slow: false,
+            max_file_size: 100 * kglance_core::storage::limit::MB,
+            allow_preload: false,
+        }
+    }
+
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {
         let ext = path
             .extension()

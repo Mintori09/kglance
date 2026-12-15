@@ -40,7 +40,7 @@ fn left_metadata_text(state: &KglanceState) -> String {
         out.push_str(&state.file_modified_text);
     }
 
-    let is_markdown = file_has_extension(state, "md") || file_has_extension(state, "markdown");
+    let is_markdown = file_has_any_extension(state, crate::features::markdown::parser::EXTENSIONS);
     let is_txt = file_has_extension(state, "txt");
 
     if is_markdown && state.markdown.word_count > 0 {
@@ -204,9 +204,8 @@ fn file_tree_toggle_button<'a>(state: &KglanceState, font: iced::Font) -> Elemen
 }
 
 fn toc_toggle_button<'a>(state: &KglanceState, font: iced::Font) -> Option<Element<'a, Message>> {
-    let is_markdown = file_has_extension(state, "md")
-        || file_has_extension(state, "markdown")
-        || file_has_extension(state, "ipynb");
+    let is_markdown = file_has_any_extension(state, crate::features::markdown::parser::EXTENSIONS)
+        || file_has_any_extension(state, crate::features::notebook::EXTENSIONS);
     if is_markdown && !state.markdown.toc.is_empty() {
         Some(footer_toggle_button(
             text("Outline").size(typography::CAPTION).font(font).into(),
@@ -214,7 +213,8 @@ fn toc_toggle_button<'a>(state: &KglanceState, font: iced::Font) -> Option<Eleme
             crate::app::messages::MarkdownMsg::TocToggled.into(),
             modern_tokens(state),
         ))
-    } else if (file_has_extension(state, "epub") || state.file_type_text.contains("EPUB"))
+    } else if (file_has_any_extension(state, crate::features::epub::parser::EXTENSIONS)
+        || state.file_type_text.contains("EPUB"))
         && !state.epub.markdown_state.toc.is_empty()
     {
         Some(footer_toggle_button(
@@ -223,7 +223,8 @@ fn toc_toggle_button<'a>(state: &KglanceState, font: iced::Font) -> Option<Eleme
             crate::app::messages::EpubMsg::SidebarToggled.into(),
             modern_tokens(state),
         ))
-    } else if (file_has_extension(state, "pdf") || state.file_type_text.contains("PDF"))
+    } else if (file_has_any_extension(state, crate::features::pdf::parser::EXTENSIONS)
+        || state.file_type_text.contains("PDF"))
         && !state.pdf.outline.is_empty()
     {
         let is_active =
@@ -274,8 +275,19 @@ fn file_has_extension(state: &KglanceState, extension: &str) -> bool {
         .is_some_and(|ext| ext.eq_ignore_ascii_case(extension))
 }
 
+fn file_has_any_extension(state: &KglanceState, extensions: &[&str]) -> bool {
+    std::path::Path::new(&state.file_name)
+        .extension()
+        .is_some_and(|ext| {
+            extensions
+                .iter()
+                .any(|candidate| ext.eq_ignore_ascii_case(candidate))
+        })
+}
+
 fn page_indicator<'a>(state: &KglanceState, font: iced::Font) -> Option<Element<'a, Message>> {
-    let is_cbz = file_has_extension(state, "cbz") || state.file_type_text.starts_with("Comic Book");
+    let is_cbz = file_has_any_extension(state, crate::features::comic::parser::EXTENSIONS)
+        || state.file_type_text.starts_with("Comic Book");
     if is_cbz && state.comic.total_pages > 0 {
         let page = state.comic.current_page.saturating_add(1);
         let total = state.comic.total_pages;
@@ -284,9 +296,9 @@ fn page_indicator<'a>(state: &KglanceState, font: iced::Font) -> Option<Element<
         );
     }
 
-    let is_paged = file_has_extension(state, "pdf")
+    let is_paged = file_has_any_extension(state, crate::features::pdf::parser::EXTENSIONS)
         || state.file_type_text.contains("PDF")
-        || file_has_extension(state, "typ")
+        || file_has_any_extension(state, crate::features::typst::parser::EXTENSIONS)
         || state.file_type_text.contains("Typst");
 
     if !is_paged || state.pdf.page_count == 0 {
@@ -307,7 +319,8 @@ fn epub_progress_indicator<'a>(
     state: &KglanceState,
     font: iced::Font,
 ) -> Option<Element<'a, Message>> {
-    let is_epub = file_has_extension(state, "epub") || state.file_type_text.contains("EPUB");
+    let is_epub = file_has_any_extension(state, crate::features::epub::parser::EXTENSIONS)
+        || state.file_type_text.contains("EPUB");
     if !is_epub || state.epub.chapters.is_empty() {
         return None;
     }
@@ -370,7 +383,7 @@ fn image_info_button<'a>(state: &KglanceState, font: iced::Font) -> Option<Eleme
 }
 
 fn typst_toggle_button<'a>(state: &KglanceState, font: iced::Font) -> Option<Element<'a, Message>> {
-    if state.file_name.to_lowercase().ends_with(".typ") {
+    if file_has_any_extension(state, crate::features::typst::parser::EXTENSIONS) {
         let label = if state.typst.show_source {
             "Rendered"
         } else {

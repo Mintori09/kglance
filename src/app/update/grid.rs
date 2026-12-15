@@ -3,9 +3,6 @@ use crate::app::messages::Message;
 use iced::Task;
 use std::path::Path;
 
-const IMAGE_EXTENSIONS: [&str; 6] = ["png", "jpg", "jpeg", "webp", "bmp", "gif"];
-const VIDEO_EXTENSIONS: [&str; 5] = ["mp4", "mkv", "avi", "mov", "webm"];
-
 pub fn handle_grid_thumbnail_loaded(
     app: &mut KglanceApp,
     path: &str,
@@ -181,15 +178,15 @@ fn load_thumbnail_handle(path: &str) -> Option<iced::widget::image::Handle> {
 
     let lowercased_path = path.to_lowercase();
 
-    if has_extension(&lowercased_path, &IMAGE_EXTENSIONS) {
+    if has_extension(&lowercased_path, crate::features::image::parser::EXTENSIONS) {
         return Some(iced::widget::image::Handle::from_path(path));
     }
 
-    if lowercased_path.ends_with(".typ") {
+    if has_extension(&lowercased_path, crate::features::typst::parser::EXTENSIONS) {
         return load_typst_thumbnail(path);
     }
 
-    if has_extension(&lowercased_path, &VIDEO_EXTENSIONS) {
+    if has_extension(&lowercased_path, crate::features::video::parser::EXTENSIONS) {
         return load_video_thumbnail(path);
     }
 

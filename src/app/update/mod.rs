@@ -75,7 +75,7 @@ fn handle_start_drag_out(app: &KglanceApp) -> Task<Message> {
             None,
             Some(&png_bytes),
             name_hint,
-            Some("png"),
+            None,
             icon,
         );
     }

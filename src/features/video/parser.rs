@@ -2,11 +2,20 @@ use crate::features::common::parser::traits::{ParseError, PreviewParser};
 use crate::features::common::parser::types::ParsedContent;
 use std::path::Path;
 
+pub const EXTENSIONS: &[&str] = &["mp4", "mkv", "avi", "mov", "wmv", "webm", "flv", "m4v"];
+
 pub struct VideoParser;
 
 impl PreviewParser for VideoParser {
     fn supported_extensions(&self) -> &[&str] {
-        &["mp4", "mkv", "avi", "mov", "wmv", "webm", "flv", "m4v"]
+        EXTENSIONS
+    }
+
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities {
+            is_slow: true,
+            ..Default::default()
+        }
     }
 
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {

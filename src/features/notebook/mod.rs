@@ -14,18 +14,18 @@ use crate::features::common::parser::types::ParsedContent;
 
 pub struct NotebookParser;
 
-const SUPPORTED_EXTENSIONS: &[&str] = &["ipynb"];
+pub const EXTENSIONS: &[&str] = &["ipynb"];
 
 impl PreviewParser for NotebookParser {
     fn supported_extensions(&self) -> &[&str] {
-        SUPPORTED_EXTENSIONS
+        EXTENSIONS
     }
 
     fn is_supported(&self, path: &Path) -> bool {
         path.extension()
             .and_then(|extension| extension.to_str())
             .is_some_and(|extension| {
-                SUPPORTED_EXTENSIONS
+                EXTENSIONS
                     .iter()
                     .any(|&ext| extension.eq_ignore_ascii_case(ext))
             })

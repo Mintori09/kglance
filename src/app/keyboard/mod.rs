@@ -16,7 +16,10 @@ use keymap::{KeyChord, KeyPattern, ModifierSet};
 impl super::KglanceApp {
     pub(super) fn is_epub_content(&self) -> bool {
         matches!(self.content(), Some(PreviewData::Epub { .. }))
-            || super::has_extension(&self.state.file_name, &["epub"])
+            || super::has_extension(
+                &self.state.file_name,
+                crate::features::epub::parser::EXTENSIONS,
+            )
             || self.state.file_type_text.contains("EPUB")
     }
 

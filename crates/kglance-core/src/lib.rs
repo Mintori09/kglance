@@ -47,6 +47,23 @@ impl std::fmt::Debug for OpaquePayload {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ParserCapabilities {
+    pub is_slow: bool,
+    pub max_file_size: u64,
+    pub allow_preload: bool,
+}
+
+impl Default for ParserCapabilities {
+    fn default() -> Self {
+        Self {
+            is_slow: false,
+            max_file_size: 10 * storage::limit::GB,
+            allow_preload: true,
+        }
+    }
+}
+
 pub trait DaemonPreviewer: Send + Sync {
     fn parse_opaque(&self, path: &std::path::Path) -> Result<OpaquePayload, String>;
     fn is_slow_to_parse(&self, path: &std::path::Path) -> bool;

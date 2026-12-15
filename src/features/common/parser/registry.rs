@@ -1,4 +1,3 @@
-use crate::core::limit::preview_size_limit;
 use crate::core::types::human_file_kind;
 use crate::core::utils::human_size;
 use crate::features::common::parser::traits::ParseError;
@@ -17,6 +16,32 @@ impl ParserRegistry {
 
     pub fn register(&mut self, parser: Box<dyn PreviewParser>) {
         self.parsers.push(parser);
+    }
+
+    pub fn capabilities_for_path(&self, path: &Path) -> kglance_core::ParserCapabilities {
+        for parser in &self.parsers {
+            if parser.is_supported(path) {
+                return parser.capabilities();
+            }
+        }
+        kglance_core::ParserCapabilities::default()
+    }
+
+    pub fn is_slow_to_parse(&self, path: &Path) -> bool {
+        if self.capabilities_for_path(path).is_slow {
+            return true;
+        }
+        path.metadata()
+            .map(|meta| meta.len() > 128 * 1024)
+            .unwrap_or(false)
+    }
+
+    pub fn preview_size_limit(&self, path: &Path) -> u64 {
+        self.capabilities_for_path(path).max_file_size
+    }
+
+    pub fn is_preloadable(&self, path: &Path) -> bool {
+        self.capabilities_for_path(path).allow_preload
     }
 
     pub fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {
@@ -54,7 +79,7 @@ impl ParserRegistry {
             );
             ParseError::PermissionDenied
         })?;
-        let limit = preview_size_limit(&ext);
+        let limit = self.preview_size_limit(path);
         if metadata.len() > limit {
             log_error!(
                 "ParserRegistry: File too large. Size: {}, Limit: {} for extension: {}",
@@ -447,7 +472,7 @@ impl kglance_core::DaemonPreviewer for ParserRegistry {
     }
 
     fn is_slow_to_parse(&self, path: &Path) -> bool {
-        crate::core::is_slow_to_parse(path)
+        Self::is_slow_to_parse(self, path)
     }
 }
 

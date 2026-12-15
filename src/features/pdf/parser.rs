@@ -367,11 +367,21 @@ pub fn extract_pdf_toc(doc: &Document) -> Vec<PdfTocEntry> {
     toc
 }
 
+pub const EXTENSIONS: &[&str] = &["pdf"];
+
 pub struct PdfParser;
 
 impl PreviewParser for PdfParser {
     fn supported_extensions(&self) -> &[&str] {
-        &["pdf"]
+        EXTENSIONS
+    }
+
+    fn capabilities(&self) -> kglance_core::ParserCapabilities {
+        kglance_core::ParserCapabilities {
+            is_slow: true,
+            max_file_size: 500 * kglance_core::storage::limit::MB,
+            allow_preload: false,
+        }
     }
 
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {
