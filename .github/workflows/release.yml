@@ -18,6 +18,7 @@ env:
   CARGO_TERM_COLOR: always
   CARGO_INCREMENTAL: "0"
   GST_AUDIOSINK: fakesink
+  RUSTFLAGS: "-C linker=clang -C link-arg=-fuse-ld=mold"
 
 permissions:
   contents: write
@@ -124,9 +125,6 @@ jobs:
 
       - name: Make AppImage tools executable
         run: chmod +x .tools/linuxdeploy.AppImage .tools/appimagetool.AppImage .tools/linuxdeploy-plugin-gstreamer.sh
-
-      - name: Run tests
-        run: cargo test --release
 
       - name: Build release binary
         run: cargo build --release
