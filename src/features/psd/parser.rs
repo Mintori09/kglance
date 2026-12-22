@@ -16,7 +16,7 @@ impl PreviewParser for PsdParser {
         kglance_core::ParserCapabilities {
             is_slow: true,
             max_file_size: 500 * kglance_core::storage::limit::MB,
-            allow_preload: true,
+            allow_preload: false,
         }
     }
 
@@ -44,8 +44,10 @@ impl PreviewParser for PsdParser {
         }
 
         let mmap = MmapFile::open(path).map_err(|e| ParseError::ParseFailed(e.to_string()))?;
-        let psd = psd::Psd::from_bytes(mmap.as_bytes())
-            .map_err(|e| ParseError::ParseFailed(e.to_string()))?;
+        let bytes = mmap.as_bytes();
+        validate_psd_supported(bytes)?;
+        let psd =
+            psd::Psd::from_bytes(bytes).map_err(|e| ParseError::ParseFailed(e.to_string()))?;
 
         let width = psd.width();
         let height = psd.height();
@@ -101,133 +103,181 @@ impl PreviewParser for PsdParser {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn supports_psd_extension() {
-        let parser = PsdParser;
-        assert!(parser.is_supported(Path::new("design.psd")));
-        assert!(parser.is_supported(Path::new("artwork.PSD")));
-        assert!(!parser.is_supported(Path::new("large.psb")));
-        assert!(!parser.is_supported(Path::new("image.png")));
-    }
-
-    #[test]
-    fn test_parse_minimal_psd() {
-        let mut psd_bytes = Vec::new();
-        // 1. Header (26 bytes)
-        psd_bytes.extend_from_slice(b"8BPS"); // Signature
-        psd_bytes.extend_from_slice(&1u16.to_be_bytes()); // Version 1
-        psd_bytes.extend_from_slice(&[0u8; 6]); // Reserved
-        psd_bytes.extend_from_slice(&3u16.to_be_bytes()); // 3 channels (RGB)
-        psd_bytes.extend_from_slice(&1u32.to_be_bytes()); // Height: 1
-        psd_bytes.extend_from_slice(&1u32.to_be_bytes()); // Width: 1
-        psd_bytes.extend_from_slice(&8u16.to_be_bytes()); // Depth: 8 bits
-        psd_bytes.extend_from_slice(&3u16.to_be_bytes()); // Mode: RGB (3)
-
-        // 2. Color Mode Data (4 bytes length = 0)
-        psd_bytes.extend_from_slice(&0u32.to_be_bytes());
-
-        // 3. Image Resources (4 bytes length = 0)
-        psd_bytes.extend_from_slice(&0u32.to_be_bytes());
-
-        // 4. Layer and Mask Information (4 bytes length = 0)
-        psd_bytes.extend_from_slice(&0u32.to_be_bytes());
-
-        // 5. Image Data
-        psd_bytes.extend_from_slice(&0u16.to_be_bytes()); // Compression: 0 (Raw)
-        psd_bytes.extend_from_slice(&[255, 128, 64]); // R=255, G=128, B=64
-
-        let mut tmp = tempfile::Builder::new().suffix(".psd").tempfile().unwrap();
-        use std::io::Write;
-        tmp.write_all(&psd_bytes).unwrap();
-
-        let parser = PsdParser;
-        let result = parser.parse(tmp.path()).expect("parse minimal psd");
-        match result {
-            ParsedContent::Image {
-                data,
-                width,
-                height,
-                format,
-                exif,
-            } => {
-                assert_eq!(width, 1);
-                assert_eq!(height, 1);
-                assert!(matches!(format, ImageFormat::Png));
-                assert!(exif.is_none());
-                assert!(!data.is_empty());
-
-                let decoded = image::load_from_memory(&data).expect("decode generated png");
-                assert_eq!(decoded.width(), 1);
-                assert_eq!(decoded.height(), 1);
-            }
-            _ => panic!("Expected ParsedContent::Image variant"),
-        }
-    }
-
-    #[test]
-    fn test_parse_invalid_psd() {
-        let mut tmp = tempfile::Builder::new().suffix(".psd").tempfile().unwrap();
-        use std::io::Write;
-        tmp.write_all(b"not a valid psd file").unwrap();
-
-        let parser = PsdParser;
-        let result = parser.parse(tmp.path());
-        assert!(result.is_err());
-    }
-
-    #[test]
-    fn test_parse_psd_disk_cache() {
-        let mut psd_bytes = Vec::new();
-        psd_bytes.extend_from_slice(b"8BPS");
-        psd_bytes.extend_from_slice(&1u16.to_be_bytes());
-        psd_bytes.extend_from_slice(&[0u8; 6]);
-        psd_bytes.extend_from_slice(&3u16.to_be_bytes());
-        psd_bytes.extend_from_slice(&2u32.to_be_bytes()); // Height: 2
-        psd_bytes.extend_from_slice(&2u32.to_be_bytes()); // Width: 2
-        psd_bytes.extend_from_slice(&8u16.to_be_bytes());
-        psd_bytes.extend_from_slice(&3u16.to_be_bytes());
-        psd_bytes.extend_from_slice(&0u32.to_be_bytes());
-        psd_bytes.extend_from_slice(&0u32.to_be_bytes());
-        psd_bytes.extend_from_slice(&0u32.to_be_bytes());
-        psd_bytes.extend_from_slice(&0u16.to_be_bytes());
-        psd_bytes.extend_from_slice(&[200; 12]); // 2x2 RGB
-
-        let mut tmp = tempfile::Builder::new().suffix(".psd").tempfile().unwrap();
-        use std::io::Write;
-        tmp.write_all(&psd_bytes).unwrap();
-
-        let parser = PsdParser;
-        // First parse: encodes and saves to disk cache
-        let result1 = parser.parse(tmp.path()).expect("first parse");
-        // Second parse: hits disk cache
-        let result2 = parser.parse(tmp.path()).expect("cached parse");
-
-        match (result1, result2) {
-            (
-                ParsedContent::Image {
-                    width: w1,
-                    height: h1,
-                    data: d1,
-                    ..
-                },
-                ParsedContent::Image {
-                    width: w2,
-                    height: h2,
-                    data: d2,
-                    ..
-                },
-            ) => {
-                assert_eq!(w1, w2);
-                assert_eq!(h1, h2);
-                assert_eq!(d1, d2);
-                assert_eq!(w1, 2);
-                assert_eq!(h1, 2);
-            }
-            _ => panic!("Expected Image variant"),
-        }
-    }
+fn read_be_u16(bytes: &[u8], offset: usize) -> Option<u16> {
+    let slice = bytes.get(offset..offset.checked_add(2)?)?;
+    Some(u16::from_be_bytes([slice[0], slice[1]]))
 }
+
+fn read_be_i16(bytes: &[u8], offset: usize) -> Option<i16> {
+    let slice = bytes.get(offset..offset.checked_add(2)?)?;
+    Some(i16::from_be_bytes([slice[0], slice[1]]))
+}
+
+fn read_be_u32(bytes: &[u8], offset: usize) -> Option<u32> {
+    let slice = bytes.get(offset..offset.checked_add(4)?)?;
+    Some(u32::from_be_bytes([slice[0], slice[1], slice[2], slice[3]]))
+}
+
+/// Guards against `psd` 0.3.5 panicking (`unimplemented!()`) on ZIP-compressed
+/// layers or composite image data, which would abort the daemon under
+/// `panic = "abort"`.
+fn validate_psd_supported(bytes: &[u8]) -> Result<(), ParseError> {
+    // Let `psd::Psd::from_bytes` return structured errors for non-PSD or truncated headers.
+    if bytes.len() < 26 || bytes.get(0..4) != Some(b"8BPS") || read_be_u16(bytes, 4) != Some(1) {
+        return Ok(());
+    }
+
+    let mut pos = 26usize;
+
+    // Color Mode Data section
+    let Some(color_mode_len) = read_be_u32(bytes, pos) else {
+        return Ok(());
+    };
+    pos = match pos
+        .checked_add(4)
+        .and_then(|p| p.checked_add(color_mode_len as usize))
+    {
+        Some(p) => p,
+        None => return Ok(()),
+    };
+
+    // Image Resources section
+    let Some(image_resources_len) = read_be_u32(bytes, pos) else {
+        return Ok(());
+    };
+    pos = match pos
+        .checked_add(4)
+        .and_then(|p| p.checked_add(image_resources_len as usize))
+    {
+        Some(p) => p,
+        None => return Ok(()),
+    };
+
+    // Layer and Mask Information section
+    let Some(layer_mask_len) = read_be_u32(bytes, pos) else {
+        return Ok(());
+    };
+    let Some(lm_start) = pos.checked_add(4) else {
+        return Ok(());
+    };
+    let Some(img_data_pos) = lm_start.checked_add(layer_mask_len as usize) else {
+        return Ok(());
+    };
+
+    if layer_mask_len >= 4 {
+        let mut lm_pos = lm_start;
+        if read_be_u32(bytes, lm_pos).is_some() {
+            lm_pos = match lm_pos.checked_add(4) {
+                Some(p) => p,
+                None => return Ok(()),
+            };
+            // `psd` 0.3.5 ignores `layer_info_len` and reads `layer_count` unconditionally
+            // whenever the layer and mask section is non-empty.
+            if layer_mask_len >= 6
+                && let Some(raw_layer_count) = read_be_i16(bytes, lm_pos)
+            {
+                lm_pos = match lm_pos.checked_add(2) {
+                    Some(p) => p,
+                    None => return Ok(()),
+                };
+                let layer_count = raw_layer_count.unsigned_abs() as usize;
+                let mut channel_lengths: Vec<u32> = Vec::new();
+                let mut total_channel_bytes = 0usize;
+
+                for _ in 0..layer_count {
+                    // top/left/bottom/right (16 bytes) + channel_count (2 bytes)
+                    let Some(channel_count) =
+                        lm_pos.checked_add(16).and_then(|p| read_be_u16(bytes, p))
+                    else {
+                        return Ok(());
+                    };
+                    lm_pos = match lm_pos.checked_add(18) {
+                        Some(p) => p,
+                        None => return Ok(()),
+                    };
+
+                    for _ in 0..channel_count {
+                        let Some(channel_len) =
+                            lm_pos.checked_add(2).and_then(|p| read_be_u32(bytes, p))
+                        else {
+                            return Ok(());
+                        };
+                        if channel_len < 2 {
+                            return Err(ParseError::ParseFailed(
+                                "Invalid PSD layer channel length".to_string(),
+                            ));
+                        }
+                        lm_pos = match lm_pos.checked_add(6) {
+                            Some(p) => p,
+                            None => return Ok(()),
+                        };
+                        total_channel_bytes =
+                            match total_channel_bytes.checked_add(channel_len as usize) {
+                                Some(total) => total,
+                                None => {
+                                    return Err(ParseError::ParseFailed(
+                                        "Invalid PSD layer channel length".to_string(),
+                                    ));
+                                }
+                            };
+                        if lm_pos
+                            .checked_add(total_channel_bytes)
+                            .is_none_or(|end| end > bytes.len())
+                        {
+                            return Err(ParseError::ParseFailed(
+                                "Truncated PSD layer channel data".to_string(),
+                            ));
+                        }
+                        channel_lengths.push(channel_len);
+                    }
+
+                    // blend sig (4) + blend key (4) + opacity (1) + clipping (1) + flags (1) + filler (1)
+                    lm_pos = match lm_pos.checked_add(12) {
+                        Some(p) => p,
+                        None => return Ok(()),
+                    };
+                    let Some(extra_len) = read_be_u32(bytes, lm_pos) else {
+                        return Ok(());
+                    };
+                    lm_pos = match lm_pos
+                        .checked_add(4)
+                        .and_then(|p| p.checked_add(extra_len as usize))
+                    {
+                        Some(p) => p,
+                        None => return Ok(()),
+                    };
+                }
+
+                for channel_len in channel_lengths {
+                    let Some(compression) = read_be_u16(bytes, lm_pos) else {
+                        return Ok(());
+                    };
+                    if channel_len > 2 && matches!(compression, 2 | 3) {
+                        return Err(ParseError::ParseFailed(
+                            "Unsupported PSD layer compression (ZIP)".to_string(),
+                        ));
+                    }
+                    lm_pos = match lm_pos.checked_add(channel_len as usize) {
+                        Some(p) => p,
+                        None => return Ok(()),
+                    };
+                }
+            }
+        }
+    }
+
+    // Image Data section compression
+    if let Some(compression) = read_be_u16(bytes, img_data_pos)
+        && matches!(compression, 2 | 3)
+    {
+        return Err(ParseError::ParseFailed(
+            "Unsupported PSD image compression (ZIP)".to_string(),
+        ));
+    }
+
+    Ok(())
+}
+
+#[cfg(test)]
+#[path = "parser_tests.rs"]
+mod tests;
