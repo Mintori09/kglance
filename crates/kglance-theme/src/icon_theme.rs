@@ -346,7 +346,7 @@ pub fn icon_for_entry(name: &str, is_dir: bool) -> &'static str {
         "pl" | "pm" | "graphql" | "proto" | "dockerfile" | "makefile" | "cmake" | "gradle"
         | "vim" => "text-x-script",
         "stl" | "obj" => "application-x-object",
-        "md" | "markdown" | "mdown" | "mdwn" | "mkd" | "mkdn" => "text-x-markdown",
+        "md" | "markdown" | "mdown" | "mdwn" | "mkd" | "mkdn" | "mdz" => "text-x-markdown",
         "typ" => "text-x-typst",
         "pdf" => "application-pdf",
         "csv" | "tsv" | "tab" => "text-csv",

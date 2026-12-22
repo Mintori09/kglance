@@ -90,8 +90,8 @@ impl FileCategory {
             "rs" | "py" | "js" | "jsx" | "ts" | "tsx" | "c" | "h" | "cpp" | "hpp" | "cc" | "go"
             | "java" | "kt" | "rb" | "php" | "sh" | "bash" | "zsh" | "html" | "css" | "scss"
             | "vue" | "svelte" | "lua" | "nix" | "slint" => Self::Code,
-            "md" | "markdown" | "txt" | "pdf" | "doc" | "docx" | "odt" | "rtf" | "epub" | "typ"
-            | "org" | "rst" => Self::Docs,
+            "md" | "markdown" | "mdz" | "txt" | "pdf" | "doc" | "docx" | "odt" | "rtf" | "epub"
+            | "typ" | "org" | "rst" => Self::Docs,
             "json" | "toml" | "yaml" | "yml" | "lock" | "csv" | "tsv" | "xml" | "ini" | "conf"
             | "cfg" | "env" | "sql" | "db" | "sqlite" | "sqlite3" | "parquet" => Self::Data,
             "png" | "jpg" | "jpeg" | "gif" | "webp" | "svg" | "bmp" | "ico" | "tiff" | "avif"

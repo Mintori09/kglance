@@ -4,6 +4,7 @@ mod handle;
 pub(crate) mod html;
 mod layout;
 pub mod layout_constants;
+mod mdz;
 mod mermaid;
 mod split;
 mod svg;
@@ -55,7 +56,7 @@ impl Default for MarkdownParser {
     }
 }
 
-pub const EXTENSIONS: &[&str] = &["md", "markdown", "mdown", "mdwn", "mkd", "mkdn"];
+pub const EXTENSIONS: &[&str] = &["md", "markdown", "mdown", "mdwn", "mkd", "mkdn", "mdz"];
 
 impl PreviewParser for MarkdownParser {
     fn supported_extensions(&self) -> &[&str] {
@@ -63,12 +64,22 @@ impl PreviewParser for MarkdownParser {
     }
 
     fn is_supported(&self, path: &Path) -> bool {
-        path.extension()
-            .and_then(|e| e.to_str())
-            .is_some_and(|e| self.supported_extensions().contains(&e))
+        path.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+            self.supported_extensions()
+                .iter()
+                .any(|ext| e.eq_ignore_ascii_case(ext))
+        })
     }
 
     fn parse(&self, path: &Path) -> Result<ParsedContent, ParseError> {
+        let is_mdz = path
+            .extension()
+            .and_then(|e| e.to_str())
+            .is_some_and(|e| e.eq_ignore_ascii_case("mdz"));
+        if is_mdz {
+            return mdz::parse_mdz(path);
+        }
+
         let parent = path.parent().unwrap_or(Path::new("."));
         let mmap = crate::core::MmapFile::open(path)
             .map_err(|e| ParseError::ParseFailed(e.to_string()))?;

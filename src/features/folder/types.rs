@@ -218,6 +218,7 @@ pub fn human_file_kind(name: &str, is_dir: bool) -> &'static str {
         "yaml" | "yml" => "YAML Document",
         "xml" => "XML Document",
         "md" | "markdown" | "mdown" => "Markdown Document",
+        "mdz" => "Markdown Archive",
         "html" | "htm" => "HTML Document",
         "css" | "scss" | "sass" | "less" => "CSS Stylesheet",
         "js" | "mjs" | "cjs" => "JavaScript Source",
