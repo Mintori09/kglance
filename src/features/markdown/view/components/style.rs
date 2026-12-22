@@ -1,7 +1,7 @@
 use crate::app::Message;
 use crate::ui::theme::color::primitive;
 use crate::ui::theme::scale_size;
-use crate::ui::theme::tokens::{border, radius, spacing, tables, typography};
+use crate::ui::theme::tokens::{border, radius, spacing, tables};
 use iced::widget::{button, container, text, tooltip};
 use iced::{Border, Color, Element, Shadow};
 
@@ -18,7 +18,6 @@ pub(crate) const STYLE: MarkdownStyle = MarkdownStyle {
         image_alt_color: primitive::GRAY_500,
     },
     code: CodeStyle {
-        border_radius: radius::SMALL,
         padding: 10,
         line_font_size: 13.0,
         label_button_font_size: 11.0,
@@ -48,8 +47,6 @@ pub(crate) const STYLE: MarkdownStyle = MarkdownStyle {
     },
     mermaid: MermaidStyle {
         image_padding: spacing::M as u16,
-        badge_font_size: typography::CAPTION,
-        badge_padding: [spacing::XS as u16, spacing::S as u16],
     },
     hr: HrStyle { padding: [4, 0] },
     math: MathStyle {
@@ -107,7 +104,6 @@ pub(crate) struct InlineStyle {
 
 #[derive(Clone, Copy)]
 pub(crate) struct CodeStyle {
-    pub border_radius: f32,
     pub padding: u16,
     pub line_font_size: f32,
     pub label_button_font_size: f32,
@@ -147,8 +143,6 @@ pub(crate) struct ImageStyle {
 #[derive(Clone, Copy)]
 pub(crate) struct MermaidStyle {
     pub image_padding: u16,
-    pub badge_font_size: f32,
-    pub badge_padding: [u16; 2],
 }
 
 #[derive(Clone, Copy)]
@@ -328,20 +322,6 @@ pub(super) fn table_border_style(palette: &'static ColorPalette) -> container::S
             color: mp.table_border,
             width: 1.0,
             radius: STYLE.table.border_radius.into(),
-        },
-        ..Default::default()
-    }
-}
-
-pub(super) fn mermaid_badge_style(palette: &'static ColorPalette) -> container::Style {
-    let p = palette.base;
-    container::Style {
-        background: Some(p.surface.into()),
-        text_color: Some(p.text_dim),
-        border: Border {
-            color: p.border,
-            width: 1.0,
-            radius: STYLE.code.border_radius.into(),
         },
         ..Default::default()
     }

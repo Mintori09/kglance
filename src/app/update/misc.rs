@@ -191,6 +191,57 @@ pub fn apply_resolved_theme(app: &mut KglanceApp) -> Task<Message> {
                 mermaid_tasks = app.spawn_mermaid_render_tasks(blocks);
             }
         }
+
+        // SVG blocks render onto the theme's card background color, so re-render on any theme change.
+        if let Some(crate::core::PreviewData::Markdown { blocks, .. }) =
+            app.current_content.as_mut().map(std::sync::Arc::make_mut)
+        {
+            for block in blocks.iter_mut() {
+                if let crate::parsers::markdown::Block::Svg { rendered, .. } = block {
+                    *rendered = None;
+                }
+            }
+        }
+        app.state
+            .markdown
+            .svg_generation_id
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        app.state.markdown.cached_svg_handles.clear();
+        if let Some(crate::core::PreviewData::Markdown { blocks, .. }) = app.content() {
+            mermaid_tasks.extend(app.spawn_svg_render_tasks(
+                blocks,
+                std::sync::Arc::clone(&app.state.markdown.svg_generation_id),
+            ));
+        }
+
+        if matches!(app.content(), Some(crate::core::PreviewData::Epub { .. })) {
+            for ch in &mut app.state.epub.chapters {
+                for block in &mut ch.blocks {
+                    if let crate::parsers::markdown::Block::Svg { rendered, .. } = block {
+                        *rendered = None;
+                    }
+                }
+            }
+            for block in &mut app.state.epub.continuous_blocks {
+                if let crate::parsers::markdown::Block::Svg { rendered, .. } = block {
+                    *rendered = None;
+                }
+            }
+            app.state
+                .epub
+                .markdown_state
+                .svg_generation_id
+                .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+            app.state.epub.markdown_state.cached_svg_handles.clear();
+            let blocks = app
+                .state
+                .epub
+                .active_blocks(app.state.config.ui.epub_reading_mode);
+            mermaid_tasks.extend(app.spawn_svg_render_tasks(
+                blocks,
+                std::sync::Arc::clone(&app.state.epub.markdown_state.svg_generation_id),
+            ));
+        }
     }
 
     app.sync_global_menu();

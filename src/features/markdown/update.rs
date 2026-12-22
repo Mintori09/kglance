@@ -1373,6 +1373,41 @@ fn collect_indexed_plain_texts(
                 collect_indexed_plain_texts(next_idx, sub_block, map);
             }
         }
+        crate::parsers::markdown::Block::Svg { code, .. } => {
+            let open_idx = alloc_index(next_idx);
+            map.insert(
+                open_idx,
+                CopyLine {
+                    prefix: None,
+                    text: "```svg".to_string(),
+                    suffix: None,
+                    blank_before: false,
+                    table_separator: None,
+                },
+            );
+            let body_idx = alloc_index(next_idx);
+            map.insert(
+                body_idx,
+                CopyLine {
+                    prefix: None,
+                    text: code.clone(),
+                    suffix: None,
+                    blank_before: false,
+                    table_separator: None,
+                },
+            );
+            let close_idx = alloc_index(next_idx);
+            map.insert(
+                close_idx,
+                CopyLine {
+                    prefix: None,
+                    text: "```".to_string(),
+                    suffix: None,
+                    blank_before: false,
+                    table_separator: None,
+                },
+            );
+        }
         crate::parsers::markdown::Block::Mermaid { lines, .. } => {
             let open_idx = alloc_index(next_idx);
             map.insert(

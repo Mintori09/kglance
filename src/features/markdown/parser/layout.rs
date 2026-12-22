@@ -411,7 +411,7 @@ pub fn intrinsic_block_height_with_mode(
         }
         Block::Audio { .. } => 56.0,
         Block::Video { .. } => 196.0,
-        Block::Mermaid { .. } => 250.0,
+        Block::Mermaid { .. } | Block::Svg { .. } => 250.0,
         Block::Html(_) => {
             if super::flatten::is_standalone_anchor_block(block) {
                 0.0
@@ -625,7 +625,7 @@ pub fn block_margin_with_next(block: &Block, next_block: Option<&Block>, font_si
         | Block::InlineFlow { .. }
         | Block::Audio { .. }
         | Block::Video { .. } => lc::MARGIN_IMAGE,
-        Block::Mermaid { .. } => lc::MARGIN_MERMAID,
+        Block::Mermaid { .. } | Block::Svg { .. } => lc::MARGIN_MERMAID,
         Block::List { .. } => lc::MARGIN_LIST,
         Block::Paragraph(_) => lc::MARGIN_PARAGRAPH,
         Block::Html(_) | Block::StyledHtml { .. } => lc::MARGIN_HTML,

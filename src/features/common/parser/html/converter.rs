@@ -1870,6 +1870,8 @@ fn is_known_code_lang(token: &str) -> bool {
             | "css"
             | "json"
             | "xml"
+            | "svg"
+            | "svg+xml"
             | "yaml"
             | "yml"
             | "toml"

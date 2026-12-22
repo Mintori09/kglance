@@ -1,7 +1,8 @@
 use crate::app::KglanceApp;
 use crate::app::messages::Message;
 use crate::features::markdown::view::components::image::{
-    handle_markdown_image_loaded, handle_mermaid_rendered,
+    handle_markdown_image_loaded, handle_mermaid_rendered, handle_svg_rendered,
+    handle_toggle_diagram_source,
 };
 use iced::Task;
 
@@ -937,6 +938,20 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
                 index,
                 png_bytes,
             ),
+            crate::app::messages::MarkdownMsg::SvgBlockRendered {
+                generation_id,
+                index,
+                png_bytes,
+            } => handle_svg_rendered(
+                &mut app.state,
+                app.current_content.as_mut().map(std::sync::Arc::make_mut),
+                generation_id,
+                index,
+                png_bytes,
+            ),
+            crate::app::messages::MarkdownMsg::ToggleDiagramSource { index } => {
+                handle_toggle_diagram_source(&mut app.state, app.current_content.as_deref(), index)
+            }
             crate::app::messages::MarkdownMsg::ImageLoaded {
                 generation_id,
                 path,

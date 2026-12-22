@@ -442,7 +442,7 @@ fn make_background_transparent(svg: &mut String) {
     }
 }
 
-fn parse_svg_tree(svg_content: &str) -> Option<resvg::usvg::Tree> {
+pub(crate) fn parse_svg_tree(svg_content: &str) -> Option<resvg::usvg::Tree> {
     let options = resvg::usvg::Options {
         fontdb: GLOBAL_FONT_DATABASE.clone(),
         ..Default::default()

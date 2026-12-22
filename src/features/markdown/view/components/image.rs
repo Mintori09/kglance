@@ -348,6 +348,174 @@ pub fn handle_mermaid_rendered(
     Task::none()
 }
 
+pub(crate) fn refresh_svg_handles(
+    md_state: &mut crate::core::types::MarkdownState,
+    blocks: &[Block],
+) {
+    md_state.cached_svg_handles.clear();
+    for (i, block) in blocks.iter().enumerate() {
+        if let Block::Svg {
+            rendered: Some(png),
+            ..
+        } = block
+        {
+            if md_state.cached_svg_handles.len()
+                >= crate::features::markdown::types::MAX_SVG_HANDLES
+            {
+                break;
+            }
+            if let Some(handle) = png_to_rgba_handle(png.clone()) {
+                md_state.cached_svg_handles.insert(i, handle);
+            }
+        }
+    }
+}
+
+pub(crate) fn spawn_svg_render_tasks(
+    blocks: &[Block],
+    gen_arc: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    app_theme: crate::ui::theme::color::AppTheme,
+) -> Vec<Task<Message>> {
+    use std::sync::atomic::Ordering;
+
+    let mut tasks = Vec::new();
+    let current_gen = gen_arc.load(Ordering::Relaxed);
+    let bg = crate::ui::theme::modern::palette_for(app_theme).code_block_bg;
+    let bg_color = resvg::tiny_skia::Color::from_rgba(bg.r, bg.g, bg.b, bg.a);
+
+    for (i, block) in blocks.iter().enumerate() {
+        if let Block::Svg {
+            code,
+            rendered: None,
+        } = block
+        {
+            let svg_code = code.clone();
+            let gen_clone = std::sync::Arc::clone(&gen_arc);
+            tasks.push(Task::perform(
+                async move {
+                    if gen_clone.load(Ordering::Relaxed) != current_gen {
+                        return crate::app::messages::MarkdownMsg::SvgBlockRendered {
+                            generation_id: current_gen,
+                            index: i,
+                            png_bytes: None,
+                        }
+                        .into();
+                    }
+
+                    let png = tokio::task::spawn_blocking(move || {
+                        if gen_clone.load(Ordering::Relaxed) != current_gen {
+                            return None;
+                        }
+                        crate::parsers::markdown::render_svg_to_png(&svg_code, bg_color)
+                    })
+                    .await
+                    .ok()
+                    .flatten();
+                    crate::app::messages::MarkdownMsg::SvgBlockRendered {
+                        generation_id: current_gen,
+                        index: i,
+                        png_bytes: png,
+                    }
+                    .into()
+                },
+                |msg| msg,
+            ));
+        }
+    }
+    tasks
+}
+
+pub fn handle_svg_rendered(
+    state: &mut KglanceState,
+    current_content: Option<&mut PreviewData>,
+    generation_id: usize,
+    index: usize,
+    png_bytes: Option<Vec<u8>>,
+) -> Task<Message> {
+    let is_epub = matches!(current_content, Some(PreviewData::Epub { .. }));
+    let target_gen = if is_epub {
+        state
+            .epub
+            .markdown_state
+            .svg_generation_id
+            .load(std::sync::atomic::Ordering::Relaxed)
+    } else {
+        state
+            .markdown
+            .svg_generation_id
+            .load(std::sync::atomic::Ordering::Relaxed)
+    };
+
+    if generation_id != target_gen {
+        log_debug!(
+            "Discarding stale SvgBlockRendered[{}] (msg gen: {}, current gen: {})",
+            index,
+            generation_id,
+            target_gen
+        );
+        return Task::none();
+    }
+
+    if is_epub {
+        let reading_mode = state.config.ui.epub_reading_mode;
+        let blocks = match reading_mode {
+            crate::core::config::EpubReadingMode::Continuous => &mut state.epub.continuous_blocks,
+            crate::core::config::EpubReadingMode::SingleChapter => {
+                let active = state.epub.active_chapter;
+                if let Some(ch) = state.epub.chapters.get_mut(active) {
+                    &mut ch.blocks
+                } else {
+                    return Task::none();
+                }
+            }
+        };
+        if let Some(Block::Svg { rendered, .. }) = blocks.get_mut(index) {
+            *rendered = png_bytes.clone();
+        }
+    } else if let Some(PreviewData::Markdown { blocks, .. }) = current_content
+        && let Some(Block::Svg { rendered, .. }) = blocks.get_mut(index)
+    {
+        *rendered = png_bytes.clone();
+    }
+
+    if let Some(png) = png_bytes {
+        if let Some(handle) = png_to_rgba_handle(png) {
+            let md_state = if is_epub {
+                &mut state.epub.markdown_state
+            } else {
+                &mut state.markdown
+            };
+            if md_state.cached_svg_handles.len()
+                >= crate::features::markdown::types::MAX_SVG_HANDLES
+                && !md_state.cached_svg_handles.contains_key(&index)
+                && let Some(evict_idx) = md_state.cached_svg_handles.keys().next().copied()
+            {
+                md_state.cached_svg_handles.remove(&evict_idx);
+            }
+            md_state.cached_svg_handles.insert(index, handle);
+        } else {
+            log_debug!("png_to_rgba_handle returned None for SVG block[{}]", index);
+        }
+    }
+    Task::none()
+}
+
+pub fn handle_toggle_diagram_source(
+    state: &mut KglanceState,
+    current_content: Option<&PreviewData>,
+    index: usize,
+) -> Task<Message> {
+    let md_state = if matches!(current_content, Some(PreviewData::Epub { .. })) {
+        &mut state.epub.markdown_state
+    } else {
+        &mut state.markdown
+    };
+    if !md_state.diagram_source_blocks.remove(&index) {
+        md_state.diagram_source_blocks.insert(index);
+    }
+    Task::none()
+}
+
 pub fn handle_markdown_image_loaded(
     state: &mut KglanceState,
     current_content: Option<&PreviewData>,
@@ -360,12 +528,12 @@ pub fn handle_markdown_image_loaded(
         state
             .epub
             .markdown_state
-            .generation_id
+            .svg_generation_id
             .load(std::sync::atomic::Ordering::Relaxed)
     } else {
         state
             .markdown
-            .generation_id
+            .svg_generation_id
             .load(std::sync::atomic::Ordering::Relaxed)
     };
 

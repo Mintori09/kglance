@@ -101,6 +101,10 @@ pub enum Block {
         lines: Vec<String>,
         rendered: Option<Vec<u8>>,
     },
+    Svg {
+        code: String,
+        rendered: Option<Vec<u8>>,
+    },
     Image {
         alt: String,
         path: String,
@@ -213,6 +217,7 @@ pub fn collect_image_paths(block: &Block, out: &mut Vec<String>) {
         | Block::CodeBlock { .. }
         | Block::Table(_)
         | Block::Mermaid { .. }
+        | Block::Svg { .. }
         | Block::Audio { .. }
         | Block::Video { .. }
         | Block::HorizontalRule
@@ -261,6 +266,7 @@ pub fn collect_math_formulas(block: &Block, out: &mut Vec<String>) {
         | Block::CodeBlock { .. }
         | Block::Table(_)
         | Block::Mermaid { .. }
+        | Block::Svg { .. }
         | Block::Image { .. }
         | Block::Audio { .. }
         | Block::Video { .. }

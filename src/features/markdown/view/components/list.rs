@@ -341,6 +341,7 @@ fn block_starts_with_stacked_ruby(block: &Block, mode: RubyDisplayMode) -> bool 
         | Block::Alert { .. }
         | Block::Math(_)
         | Block::Mermaid { .. }
+        | Block::Svg { .. }
         | Block::FootnoteDefinition { .. }
         | Block::Image { .. }
         | Block::InlineFlow { .. }

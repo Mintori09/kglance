@@ -155,6 +155,19 @@ pub fn collect_markdown_lightbox_items(
                         });
                     }
                 }
+                Block::Svg {
+                    rendered: Some(png),
+                    ..
+                } => {
+                    items.push(LightboxItem {
+                        id: format!("svg:{block_id}"),
+                        title: None,
+                        subtitle: "SVG diagram".to_string(),
+                        link_url: None,
+                        in_memory_bytes: Some(png.clone()),
+                    });
+                }
+                Block::Svg { rendered: None, .. } => {}
                 Block::Paragraph(inlines)
                 | Block::Heading {
                     content: inlines, ..

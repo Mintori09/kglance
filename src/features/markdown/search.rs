@@ -15,7 +15,7 @@ pub fn block_to_searchable_text(block: &Block) -> String {
         Block::Heading { content, .. } | Block::Paragraph(content) => {
             crate::parsers::markdown::flatten_inlines_visual(content)
         }
-        Block::CodeBlock { code, .. } | Block::Math(code) => code.clone(),
+        Block::CodeBlock { code, .. } | Block::Math(code) | Block::Svg { code, .. } => code.clone(),
         Block::Quote(inner) => inner
             .iter()
             .map(block_to_searchable_text)

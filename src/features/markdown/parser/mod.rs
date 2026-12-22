@@ -6,6 +6,7 @@ mod layout;
 pub mod layout_constants;
 mod mermaid;
 mod split;
+mod svg;
 mod table_preprocess;
 mod types;
 
@@ -29,6 +30,7 @@ pub use layout::{
     rescale_markdown_scroll_y, rescale_markdown_scroll_y_with_mode, slugify,
 };
 pub use mermaid::{MermaidTheme, is_mmdc_available, is_pele_available, render_mermaid_to_png};
+pub use svg::render_svg_to_png;
 pub use types::{
     AlertKind, Block, BlockLayout, FlowItem, ImageRowItem, Inline, ListItem, TableBlock, TableCell,
     collect_all_image_paths, collect_all_math_formulas, collect_image_paths, collect_math_formulas,

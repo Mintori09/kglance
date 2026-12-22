@@ -242,6 +242,14 @@ pub enum MarkdownMsg {
         index: usize,
         png_bytes: Option<Vec<u8>>,
     },
+    SvgBlockRendered {
+        generation_id: usize,
+        index: usize,
+        png_bytes: Option<Vec<u8>>,
+    },
+    ToggleDiagramSource {
+        index: usize,
+    },
     ImageLoaded {
         generation_id: usize,
         path: String,

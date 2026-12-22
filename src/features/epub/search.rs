@@ -70,7 +70,7 @@ fn append_block_searchable_text(block: &Block, out: &mut String) {
         Block::Heading { content, .. } | Block::Paragraph(content) => {
             append_inlines_visual_into(content, out);
         }
-        Block::CodeBlock { code, .. } | Block::Math(code) => {
+        Block::CodeBlock { code, .. } | Block::Math(code) | Block::Svg { code, .. } => {
             out.push_str(code);
         }
         Block::Quote(inner) => {
@@ -156,7 +156,9 @@ fn block_to_searchable_text_cow<'a>(block: &'a Block, buf: &'a mut String) -> &'
             append_inlines_visual_into(content, buf);
             buf.as_str()
         }
-        Block::CodeBlock { code, .. } | Block::Math(code) => code.as_str(),
+        Block::CodeBlock { code, .. } | Block::Math(code) | Block::Svg { code, .. } => {
+            code.as_str()
+        }
         _ => {
             buf.clear();
             append_block_searchable_text(block, buf);

@@ -689,6 +689,14 @@ impl<'a> EventStream<'a> {
                 lines: code.lines().map(|l| l.trim().to_string()).collect(),
                 rendered: None,
             }
+        } else if lang
+            .as_deref()
+            .is_some_and(|l| l.eq_ignore_ascii_case("svg") || l.eq_ignore_ascii_case("svg+xml"))
+        {
+            Block::Svg {
+                code,
+                rendered: None,
+            }
         } else if lang.as_deref() == Some("math")
             || lang.as_deref() == Some("latex")
             || lang.as_deref() == Some("katex")

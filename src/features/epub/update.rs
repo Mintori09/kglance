@@ -375,6 +375,13 @@ pub fn handle_chapter_and_anchor_jump(
         all_image_paths.dedup();
 
         let state = host.state_mut();
+        state
+            .epub
+            .markdown_state
+            .svg_generation_id
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        state.epub.markdown_state.cached_svg_handles.clear();
+        state.epub.markdown_state.diagram_source_blocks.clear();
         state.epub.markdown_state.scroll_y = clamped_y;
         state.epub.markdown_state.scroll_controller.stop(clamped_y);
         state.epub.markdown_state.smooth_scroll.stop(clamped_y);
@@ -394,6 +401,21 @@ pub fn handle_chapter_and_anchor_jump(
             .generation_id
             .load(std::sync::atomic::Ordering::Relaxed);
         let gen_arc = state.epub.markdown_state.generation_id.clone();
+        let svg_gen_arc = state.epub.markdown_state.svg_generation_id.clone();
+        let app_theme = state.app_theme;
+        if let Some(ch) = state.epub.chapters.get(idx) {
+            crate::features::markdown::view::components::image::refresh_svg_handles(
+                &mut state.epub.markdown_state,
+                &ch.blocks,
+            );
+            tasks.extend(
+                crate::features::markdown::view::components::image::spawn_svg_render_tasks(
+                    &ch.blocks,
+                    svg_gen_arc,
+                    app_theme,
+                ),
+            );
+        }
         for path_str in all_image_paths {
             if crate::core::net::is_remote_url(&path_str) {
                 tasks.push(crate::features::markdown::spawn_image_load_task(
@@ -538,13 +560,43 @@ pub fn handle_reading_mode_changed(
 
     host.record_read_position();
 
-    operation::scroll_to(
+    let mut tasks = vec![operation::scroll_to(
         "content_scroll",
         operation::AbsoluteOffset {
             x: 0.0,
             y: target_y,
         },
-    )
+    )];
+    let state = host.state_mut();
+    state
+        .epub
+        .markdown_state
+        .svg_generation_id
+        .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    state.epub.markdown_state.diagram_source_blocks.clear();
+    let app_theme = state.app_theme;
+    let svg_gen_arc = state.epub.markdown_state.svg_generation_id.clone();
+    let active_blocks = match mode {
+        crate::core::config::EpubReadingMode::Continuous => state.epub.continuous_blocks.as_slice(),
+        crate::core::config::EpubReadingMode::SingleChapter => state
+            .epub
+            .chapters
+            .get(state.epub.active_chapter)
+            .map(|c| c.blocks.as_slice())
+            .unwrap_or(&[]),
+    };
+    crate::features::markdown::view::components::image::refresh_svg_handles(
+        &mut state.epub.markdown_state,
+        active_blocks,
+    );
+    tasks.extend(
+        crate::features::markdown::view::components::image::spawn_svg_render_tasks(
+            active_blocks,
+            svg_gen_arc,
+            app_theme,
+        ),
+    );
+    Task::batch(tasks)
 }
 
 pub fn handle_search_query_changed(host: &mut impl EpubHost, query: String) -> Task<Message> {

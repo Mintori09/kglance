@@ -28,10 +28,13 @@ pub struct VideoLightboxState {
 
 pub const MAX_IMAGE_HANDLES: usize = 64;
 pub const MAX_MERMAID_HANDLES: usize = 32;
+pub const MAX_SVG_HANDLES: usize = 32;
 
 #[derive(Debug, Clone)]
 pub struct MarkdownState {
     pub cached_mermaid_handles: HashMap<usize, image::Handle>,
+    pub cached_svg_handles: HashMap<usize, image::Handle>,
+    pub diagram_source_blocks: HashSet<usize>,
     pub cached_image_handles: HashMap<String, image::Handle>,
     pub cached_image_sizes: HashMap<String, (u32, u32)>,
     pub animated_gifs: HashMap<String, Arc<crate::features::image::AnimatedGif>>,
@@ -81,6 +84,8 @@ pub struct MarkdownState {
     pub layout_line_break_mode: crate::core::config::MarkdownLineBreakMode,
     /// Atomic generation ID specifically for background markdown tasks (mermaid, images).
     pub generation_id: Arc<AtomicUsize>,
+    /// Atomic generation ID specifically for inline SVG renders (bumped on theme/chapter/mode switch).
+    pub svg_generation_id: Arc<AtomicUsize>,
     pub smooth_scroll: SmoothScrollState,
     pub touchpad_tracker: TouchpadGestureTracker,
     pub scroll_controller: ScrollController,
@@ -108,6 +113,8 @@ impl Default for MarkdownState {
     fn default() -> Self {
         Self {
             cached_mermaid_handles: HashMap::new(),
+            cached_svg_handles: HashMap::new(),
+            diagram_source_blocks: HashSet::new(),
             cached_image_handles: HashMap::new(),
             cached_image_sizes: HashMap::new(),
             animated_gifs: HashMap::new(),
@@ -147,6 +154,7 @@ impl Default for MarkdownState {
             layout_font_size: 0.0,
             layout_line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
             generation_id: Arc::new(AtomicUsize::new(0)),
+            svg_generation_id: Arc::new(AtomicUsize::new(0)),
             smooth_scroll: SmoothScrollState::default(),
             touchpad_tracker: TouchpadGestureTracker::default(),
             scroll_controller: ScrollController::default(),

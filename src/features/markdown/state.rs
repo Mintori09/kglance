@@ -453,6 +453,8 @@ pub fn populate_state(state: &mut KglanceState, blocks: &[Block]) {
     let old_toc_visible = state.markdown.toc_visible;
     let old_collapsed = std::mem::take(&mut state.markdown.collapsed_headings);
     let mut old_mermaid = std::mem::take(&mut state.markdown.cached_mermaid_handles);
+    let mut old_svg = std::mem::take(&mut state.markdown.cached_svg_handles);
+    let mut old_diagram_source = std::mem::take(&mut state.markdown.diagram_source_blocks);
     let mut old_image_h = std::mem::take(&mut state.markdown.cached_image_handles);
     let mut old_image_s = std::mem::take(&mut state.markdown.cached_image_sizes);
     let mut old_animated_gifs = std::mem::take(&mut state.markdown.animated_gifs);
@@ -474,8 +476,18 @@ pub fn populate_state(state: &mut KglanceState, blocks: &[Block]) {
         .collect();
     old_mermaid.retain(|idx, _| current_mermaid_indices.contains(idx));
 
+    let current_svg_indices: std::collections::HashSet<usize> = blocks
+        .iter()
+        .enumerate()
+        .filter_map(|(idx, b)| matches!(b, Block::Svg { .. }).then_some(idx))
+        .collect();
+    old_svg.retain(|idx, _| current_svg_indices.contains(idx));
+    old_diagram_source
+        .retain(|idx| current_mermaid_indices.contains(idx) || current_svg_indices.contains(idx));
+
     let old_sidebar_w = state.markdown.sidebar_width;
     let old_gen = Arc::clone(&state.markdown.generation_id);
+    let old_svg_gen = Arc::clone(&state.markdown.svg_generation_id);
 
     let sidebar_w = if old_sidebar_w > 0.0 {
         old_sidebar_w
@@ -512,6 +524,8 @@ pub fn populate_state(state: &mut KglanceState, blocks: &[Block]) {
         active_audio_error: None,
         video_lightbox: None,
         cached_mermaid_handles: old_mermaid,
+        cached_svg_handles: old_svg,
+        diagram_source_blocks: old_diagram_source,
         cached_image_handles: old_image_h,
         cached_image_sizes: old_image_s,
         animated_gifs: old_animated_gifs,
@@ -534,6 +548,7 @@ pub fn populate_state(state: &mut KglanceState, blocks: &[Block]) {
         layout_font_size: fs,
         layout_line_break_mode: line_break_mode,
         generation_id: old_gen,
+        svg_generation_id: old_svg_gen,
         search_visible: false,
         search_query: String::new(),
         search_match_count: 0,
@@ -558,15 +573,26 @@ pub fn populate_state(state: &mut KglanceState, blocks: &[Block]) {
     };
 
     for (i, block) in blocks.iter().enumerate() {
-        if let Block::Mermaid {
-            rendered: Some(png),
-            ..
-        } = block
-        {
-            state
-                .markdown
-                .cached_mermaid_handles
-                .insert(i, iced::widget::image::Handle::from_bytes(png.clone()));
+        match block {
+            Block::Mermaid {
+                rendered: Some(png),
+                ..
+            } => {
+                state
+                    .markdown
+                    .cached_mermaid_handles
+                    .insert(i, iced::widget::image::Handle::from_bytes(png.clone()));
+            }
+            Block::Svg {
+                rendered: Some(png),
+                ..
+            } => {
+                state
+                    .markdown
+                    .cached_svg_handles
+                    .insert(i, iced::widget::image::Handle::from_bytes(png.clone()));
+            }
+            _ => {}
         }
     }
     state.file_type_text = "Markdown Document".to_string();

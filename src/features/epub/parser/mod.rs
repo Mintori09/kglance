@@ -250,7 +250,7 @@ pub fn extract_blocks_styles(
                     meta.tag.as_str(),
                     "h1" | "h2" | "h3" | "h4" | "h5" | "h6" | "p"
                 ),
-                Block::CodeBlock { .. } => matches!(meta.tag.as_str(), "pre"),
+                Block::CodeBlock { .. } | Block::Svg { .. } => matches!(meta.tag.as_str(), "pre"),
                 Block::List { .. } => {
                     if consumed_count > 0 {
                         matches!(meta.tag.as_str(), "ul" | "ol")
@@ -1097,7 +1097,7 @@ fn block_contains_meaningful_text(block: &Block) -> bool {
                 !text.trim().is_empty()
             })
         }),
-        Block::CodeBlock { code, .. } => !code.trim().is_empty(),
+        Block::CodeBlock { code, .. } | Block::Svg { code, .. } => !code.trim().is_empty(),
         _ => false,
     }
 }
@@ -1117,7 +1117,7 @@ pub fn blocks_contain_meaningful_text(blocks: &[Block]) -> bool {
                         total_chars += text.trim().chars().count();
                     }
                 }
-                Block::CodeBlock { code, .. } => {
+                Block::CodeBlock { code, .. } | Block::Svg { code, .. } => {
                     total_chars += code.trim().chars().count();
                 }
                 _ => {

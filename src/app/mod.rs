@@ -823,9 +823,18 @@ impl KglanceApp {
             .generation_id
             .fetch_add(1, Ordering::Relaxed);
         self.state
+            .markdown
+            .svg_generation_id
+            .fetch_add(1, Ordering::Relaxed);
+        self.state
             .epub
             .markdown_state
             .generation_id
+            .fetch_add(1, Ordering::Relaxed);
+        self.state
+            .epub
+            .markdown_state
+            .svg_generation_id
             .fetch_add(1, Ordering::Relaxed);
     }
 
@@ -1055,11 +1064,27 @@ impl KglanceApp {
         tasks
     }
 
+    pub(crate) fn spawn_svg_render_tasks(
+        &self,
+        blocks: &[Block],
+        gen_arc: Arc<std::sync::atomic::AtomicUsize>,
+    ) -> Vec<Task<Message>> {
+        crate::features::markdown::view::components::image::spawn_svg_render_tasks(
+            blocks,
+            gen_arc,
+            self.state.app_theme,
+        )
+    }
+
     fn prepare_markdown_tasks(&self, content: &PreviewData, file_path: &str) -> Vec<Task<Message>> {
         let mut tasks = Vec::new();
         let current_gen = self.state.markdown.generation_id.load(Ordering::Relaxed);
         if let PreviewData::Markdown { blocks, .. } = content {
             tasks.extend(self.spawn_mermaid_render_tasks(blocks));
+            tasks.extend(self.spawn_svg_render_tasks(
+                blocks,
+                Arc::clone(&self.state.markdown.svg_generation_id),
+            ));
 
             let image_paths = crate::features::markdown::parser::collect_all_image_paths(blocks);
             let gen_arc = self.state.markdown.generation_id.clone();
@@ -1115,6 +1140,15 @@ impl KglanceApp {
             } else {
                 Vec::new()
             };
+
+            let active_blocks = self
+                .state
+                .epub
+                .active_blocks(self.state.config.ui.epub_reading_mode);
+            tasks.extend(self.spawn_svg_render_tasks(
+                active_blocks,
+                Arc::clone(&self.state.epub.markdown_state.svg_generation_id),
+            ));
 
             let mut all_image_paths = Vec::new();
             for block in &blocks {

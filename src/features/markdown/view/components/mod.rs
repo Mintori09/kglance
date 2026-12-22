@@ -18,6 +18,7 @@ mod modern;
 pub(crate) mod paragraph;
 pub(crate) mod quote;
 pub(crate) mod style;
+pub(crate) mod svg;
 pub(crate) mod table;
 
 pub(crate) use alert::render_alert;
@@ -36,4 +37,5 @@ pub(crate) use mermaid::render_mermaid;
 pub(crate) use paragraph::render_paragraph;
 pub(crate) use quote::render_quote;
 pub(crate) use style::STYLE;
+pub(crate) use svg::render_svg;
 pub(crate) use table::{estimate_table_total_width, render_table, table_scroll_id};

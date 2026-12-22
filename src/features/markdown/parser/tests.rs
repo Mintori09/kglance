@@ -1025,6 +1025,25 @@ fn non_mermaid_content_intact_after_parse() {
 }
 
 #[test]
+fn parses_svg_and_svg_xml_fenced_blocks() {
+    let md = "```svg\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"10\" height=\"10\"></svg>\n```\n\n```svg+xml\n<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"20\" height=\"20\"></svg>\n```\n\n```xml\n<root/>\n```";
+    let blocks = parse_to_blocks(md);
+    assert_eq!(blocks.len(), 3);
+    assert!(matches!(
+        &blocks[0],
+        Block::Svg { code, rendered: None } if code.contains("width=\"10\"")
+    ));
+    assert!(matches!(
+        &blocks[1],
+        Block::Svg { code, rendered: None } if code.contains("width=\"20\"")
+    ));
+    assert!(matches!(
+        &blocks[2],
+        Block::CodeBlock { lang: Some(l), .. } if l == "xml"
+    ));
+}
+
+#[test]
 fn render_mermaid_to_png_returns_valid_png() {
     let result = render_mermaid_to_png(
         "sequenceDiagram\nAlice->>Bob: Hello",

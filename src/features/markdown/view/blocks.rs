@@ -3,7 +3,7 @@ use crate::features::markdown::view::components::{
     render_alert, render_audio_card, render_code_block, render_footnote_definition,
     render_frontmatter, render_heading, render_horizontal_rule, render_html, render_inline_flow,
     render_inline_image, render_list, render_math_block, render_mermaid, render_paragraph,
-    render_quote, render_styled_html, render_table, render_video_card,
+    render_quote, render_styled_html, render_svg, render_table, render_video_card,
 };
 use crate::parsers::markdown::Block;
 use crate::ui::types::RenderContext;
@@ -34,6 +34,7 @@ pub(crate) fn render_block<'a>(
         Block::CodeBlock { lang, code, .. } => render_code_block(lang, code, ctx),
         Block::Table(table) => render_table(index, table, ctx),
         Block::Mermaid { lines, rendered: _ } => render_mermaid(index, lines, state, ctx),
+        Block::Svg { code, rendered: _ } => render_svg(index, code, state, ctx),
         Block::Image {
             path,
             link_url,
