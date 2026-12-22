@@ -1,6 +1,6 @@
 [package]
 name = "kglance-dbus"
-version = "0.5.4"
+version.workspace = true
 edition = "2024"
 
 [dependencies]

@@ -3313,7 +3313,7 @@ dependencies = [
 
 [[package]]
 name = "kglance"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "base64 0.23.1",
  "bytemuck",
@@ -3385,7 +3385,7 @@ dependencies = [
 
 [[package]]
 name = "kglance-core"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "chrono",
  "dirs 7.0.0",
@@ -3412,7 +3412,7 @@ dependencies = [
 
 [[package]]
 name = "kglance-dbus"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "chrono",
  "kglance-core",
@@ -3422,7 +3422,7 @@ dependencies = [
 
 [[package]]
 name = "kglance-media"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "gstreamer 0.25.3",
  "iced_video_player",
@@ -3431,7 +3431,7 @@ dependencies = [
 
 [[package]]
 name = "kglance-messages"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "iced",
  "kglance-core",
@@ -3440,7 +3440,7 @@ dependencies = [
 
 [[package]]
 name = "kglance-parsers"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "flate2",
  "kglance-core",
@@ -3454,7 +3454,7 @@ dependencies = [
 
 [[package]]
 name = "kglance-theme"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "dirs 7.0.0",
  "iced",
@@ -3464,7 +3464,7 @@ dependencies = [
 
 [[package]]
 name = "kglance-ui"
-version = "0.5.4"
+version = "0.5.5"
 dependencies = [
  "iced",
  "kglance-core",
