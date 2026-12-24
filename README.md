@@ -1,80 +1,130 @@
-# Kglance
+<div align="center">
+  <img src="data/kglance.svg" alt="Kglance logo" width="96" height="96" />
+  <h1>Kglance</h1>
+  <p><strong>Near-instant file previews for Linux &amp; KDE Plasma 6, built in Rust and Iced.</strong></p>
+
+  <p>
+    <a href="https://github.com/Mintori09/kglance/releases/latest">
+      <img src="https://img.shields.io/github/v/release/Mintori09/kglance?style=flat-square&color=blue" alt="Latest Release" />
+    </a>
+    <a href="https://github.com/Mintori09/kglance/actions/workflows/test-push.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/Mintori09/kglance/test-push.yml?branch=main&style=flat-square" alt="CI Status" />
+    </a>
+    <a href="LICENSE">
+      <img src="https://img.shields.io/badge/license-AGPL--3.0--only-orange?style=flat-square" alt="License: AGPL-3.0-only" />
+    </a>
+    <img src="https://img.shields.io/badge/platform-Linux%20(Wayland%20%2F%20X11)-lightgrey?style=flat-square" alt="Platform: Linux" />
+  </p>
+
+  <p>
+    <a href="#highlights">Highlights</a> •
+    <a href="#supported-formats">Formats</a> •
+    <a href="#installation">Installation</a> •
+    <a href="#usage">Usage</a> •
+    <a href="#keyboard-shortcuts">Shortcuts</a> •
+    <a href="#configuration">Configuration</a> •
+    <a href="#documentation">Docs</a>
+  </p>
+</div>
 
 <p align="center">
-  <img src="data/images/Screenshot_20260920_141409.png" width="49%" />
-  <img src="data/images/Screenshot_20260920_141428.png" width="49%" />
+  <img src="data/images/demo.gif" width="96%" alt="Kglance live demo with Yazi hover sync previewing Markdown, 3D STL, CBZ comic book, audio, text, and Grid view" />
+  <br />
+  <sub><em>Live demo with Yazi hover sync: Markdown (tables, LaTeX, code), 3D STL, CBZ comic reader, audio, text, and Grid view.</em></sub>
 </p>
 
-A high-performance file preview application for **Linux** built in Rust and Iced. Inspired by macOS QuickLook, Kglance provides near-instantaneous file previews via a single keypress.
+Inspired by macOS QuickLook, **Kglance** (also known as *Oxiview*) previews code, Markdown, PDFs, EPUBs, comics, images, 3D models, spreadsheets, archives, and media with a single keypress.
 
-It operates in two modes:
-
-- **Daemon Mode**: Long-running background service listening on DBus for instant window toggle (<10ms UI latency).
-- **Standalone Mode**: Opens directly for previewing a file without requiring the daemon process, automatically exiting upon close.
+- **Daemon Mode:** Long-running background service on DBus (`org.mintori.Kglance`) that reuses the GPU-accelerated window for **<10ms toggle latency**.
+- **Standalone Mode:** Direct single-file preview (`kglance --standalone <file>`) that exits when closed.
 
 ---
 
-## Key Features
+## Highlights
 
-- **Source Code & Text**: Syntax highlighting via `syntect` with line numbers, text search (`Ctrl+F`), word wrap toggle, and multiline text selection.
-- **Floating Selection Context Menu**: Interactive floating toolbar appearing upon text selection with instant plain/HTML copying and configurable custom shell actions (translation, dictionary, AI streaming).
-- **Smooth & Kinetic Inertia Scrolling**: Browser-grade physics-based smooth scrolling, touchpad kinetic fling (least-squares velocity estimation), and full Vim/Page navigation across Markdown, EPUB, PDF, and Source Code/Text.
-- **Images & Creative**: Fast rendering of PNG, JPEG, WebP, GIF (animated GIF playback engine), BMP, SVG (`resvg`), Photoshop (`.psd`), Krita (`.kra`), and OpenRaster (`.ora`). Full support for zoom, pan, lossless rotation (`r`/`R`), flipping (`h`/`v`), direct bitmap pixel copying (`Ctrl+C`), and detailed EXIF metadata sidebar.
-- **Documents & Readers**: PDF continuous scrolling, page navigation, text selection with bounding box detection, and rich HTML/plain text copying; EPUB chapter navigation, reading position preservation, and Furigana/Ruby text rendering; DOCX & XLSX text extraction with LibreOffice fallback; `.typ` document rendering via `typst` CLI.
-- **Databases & Spreadsheets**: SQLite databases (`.db`, `.sqlite`, `.sqlite3`) inspected via `rusqlite` into interactive multi-tab tables; spreadsheet viewer (`.csv`, `.tsv`, `.xlsx`, `.ods`) with column resizing, search, and dynamic font scaling (`Ctrl+=`/`Ctrl+-`/`Ctrl+Wheel`).
-- **File Navigation**: File Tree sidebar (`ge`) for browsing directory trees without leaving the preview window, alongside Table of Contents (`gt`).
-- **Archives**: Interactive folder tree view for ZIP, Tar, GZ, and 7z archives with metadata inspection.
-- **Audio & Video**: Metadata extraction, waveform visualization, and inline media playback using GStreamer pipelines.
-- **Fonts**: Font sample rendering (TTF, OTF, WOFF) and metadata display (`fontdue`).
-- **File Triage & Trash**: Direct file trashing (`Delete`) via FreeDesktop Trash with instant undo toast (`Ctrl+Z`), configurable confirmation modal, and keybindings in settings.
-- **Modern Reader**: Redesigned Markdown reader with a 720px reading column, card-style callouts and code blocks, and a slim status bar and scrollbar.
-- **KDE Plasma 6 Integration**: Automatic Dark/Light mode theme sync (`"theme": "auto"`, live via the freedesktop settings portal, with separate light and dark theme choices), native Wayland drag-and-drop (`Ctrl + Drag` anywhere or via the status bar drag handle) to external apps, Dolphin file manager integration (Space key preview via KIO Service Menu), and autostart daemon.
-
----
-
-## Supported File Formats
-
-| Category         | Formats                                                                                                                                                                                                                                                                                                                                                                                                                                  |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Code**         | `.rs`, `.py`, `.js`, `.ts`, `.jsx`, `.tsx`, `.html`, `.css`, `.scss`, `.json`, `.toml`, `.yml/.yaml`, `.xml`, `.sh`, `.bash`, `.zsh`, `.fish`, `.c`, `.h`, `.cpp`, `.hpp`, `.java`, `.kt`, `.swift`, `.go`, `.rb`, `.php`, `.pl`, `.pm`, `.lua`, `.r`, `.sql`, `.graphql`, `.proto`, `.tex`, `.bib`, `.dockerfile`, `.makefile`, `.cmake`, `.gradle`, `.cfg`, `.ini`, `.conf`, `.txt`, `.log`, `.diff`, `.patch`, `.vim`, `.ps1`, `.bat` |
-| **Markdown**     | `.md`, `.markdown`, `.mdown`, `.mdwn`, `.mkd`, `.mkdn` (GFM tables, task lists, HTML `<img>`, Furigana `<ruby>`, animated GIFs, LaTeX math)                                                                                                                                                                                                                                                                                             |
-| **Images**       | `.png`, `.jpg`, `.jpeg`, `.webp`, `.gif`, `.bmp`, `.ico`                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Vector**       | `.svg`                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **Photoshop**    | `.psd`                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **Krita**        | `.kra`                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **OpenRaster**   | `.ora`                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| **Documents**    | `.pdf` (text selection & rich copy), `.epub` (Ruby text & chapter reader), `.cbz` (Comic Book reader with natural page sort, ComicInfo metadata, & Manga RTL mode), `.typ` (requires `typst`)                                                                                                                                                                                                                                         |
-| **Databases**    | `.sqlite`, `.sqlite3`, `.db`, `.db3`, `.s3db`, `.sl3`                                                                                                                                                                                                                                                                                                                                                                                    |
-| **Office**       | `.docx`, `.xlsx`, `.pptx`, `.odt`, `.ods`, `.odp`                                                                                                                                                                                                                                                                                                                                                                                        |
-| **Spreadsheets** | `.csv`, `.tsv`, `.xlsx`, `.ods` (with dynamic font zoom)                                                                                                                                                                                                                                                                                                                                                                                  |
-| **Archives**     | `.zip`, `.tar`, `.gz`, `.tgz`, `.xz`, `.txz`, `.7z`                                                                                                                                                                                                                                                                                                                                                                                      |
-| **Fonts**        | `.ttf`, `.otf`, `.woff`, `.woff2`                                                                                                                                                                                                                                                                                                                                                                                                        |
-| **3D Models**    | `.stl` (binary & ASCII), `.obj` (interactive GPU orbit camera, zoom, auto-rotation, flat/smooth/wireframe shading)                                                                                                                                                                                                                                                                                        |
-| **Audio**        | `.mp3`, `.wav`, `.flac`, `.ogg`, `.aac`, `.m4a`, `.opus`                                                                                                                                                                                                                                                                                                                                                                                 |
-| **Video**        | `.mp4`, `.mkv`, `.avi`, `.mov`, `.wmv`, `.webm`, `.flv`, `.m4v`                                                                                                                                                                                                                                                                                                                                                                          |
-| **Folders**      | Any directory — browse and navigate its contents                                                                                                                                                                                                                                                                                                                                                                                         |
-
-Files without a matching extension fall back to plain text rendering.
+- **Instant Architecture & Fluid Motion**
+  - DBus-backed daemon with LRU memory/disk caching and virtualized loading for large files.
+  - Physics-based smooth scrolling, touchpad kinetic fling, and VSync-synchronized rendering.
+- **Rich Format & Reader Support**
+  - **Code & Text:** `syntect` syntax highlighting (including Slint and `justfile`), line numbers, search (`Ctrl+F`), word wrap, 4-space tab stops, and multiline selection.
+  - **Markdown & Readers:** 720px reading column, callouts, GFM tables, Mermaid diagrams, **inline SVG blocks** with diagram/source toggle, LaTeX math, `<ruby>` Furigana, **`.mdz` Markdown archives**, PDF continuous scroll with text selection/HTML copy, EPUB chapter reader, **`.cbz` Comic Book reader** (Manga RTL mode), and Typst (`.typ`) preview.
+  - **Images, Creative & 3D:** PNG/JPEG/WebP/GIF (animated playback), SVG (`resvg`), `.psd`, `.kra`, `.ora`, lossless rotation/flip, pixel clipboard copy, EXIF sidebar, plus interactive GPU `.stl`/`.obj` 3D viewer.
+  - **Data, Archives & Media:** Multi-tab SQLite inspector (`.db`, `.sqlite`), CSV/TSV/XLSX/ODS spreadsheets with dynamic font zoom, ZIP/Tar/GZ/7z tree view, font specimens, and GStreamer audio/video playback with waveforms.
+- **Power-User Workflow & File Triage**
+  - **Floating Selection Menu:** Instant plain/HTML copy and configurable custom shell actions (translation, dictionaries, AI streaming) with `$KGLANCE_TEXT` and `$KGLANCE_FILE_*` context.
+  - **Navigation & Triage:** Directory File Tree (`ge`), Document TOC (`gt`), Grid ↔ Detail view (`Tab`), and FreeDesktop Trash (`Delete`) with instant undo (`Ctrl+Z`).
+- **Native KDE Plasma 6 & Terminal Integration**
+  - Automatic Dark/Light theme sync (`"theme": "auto"`) via the freedesktop settings portal.
+  - Native Wayland outgoing drag-and-drop (`Ctrl + Drag`), plus first-class **Dolphin** (`Space` key via KIO Service Menu) and **Yazi** (`kglance.yazi`) integration.
 
 ---
 
-## Dependencies
+## Supported Formats
 
-### System Build Dependencies
+| Category | Formats |
+| :--- | :--- |
+| **Code & Config** | `.rs`, `.py`, `.js`, `.ts`, `.tsx`, `.go`, `.c`, `.cpp`, `.java`, `.kt`, `.sh`, `.json`, `.toml`, `.yaml`, `.sql`, `.diff`, `.slint`, `justfile`, and 30+ more |
+| **Markdown** | `.md`, `.markdown`, `.mdz` (archive), variants (GFM tables, task lists, Mermaid, inline SVG blocks, LaTeX math, `<ruby>` Furigana, animated GIFs) |
+| **Documents** | `.pdf` (text selection & rich copy), `.epub`, `.cbz` (Manga RTL), `.typ` (`typst`), `.docx`, `.pptx`, `.odt`, `.odp` |
+| **Spreadsheets & DB** | `.csv`, `.tsv`, `.xlsx`, `.ods`, `.sqlite`, `.sqlite3`, `.db`, `.db3` |
+| **Images & Creative** | `.png`, `.jpg`, `.webp`, `.gif` (animated), `.bmp`, `.ico`, `.svg`, `.psd`, `.kra`, `.ora` |
+| **3D Models** | `.stl` (binary & ASCII), `.obj` (GPU orbit camera, flat/smooth/wireframe shading) |
+| **Archives & Fonts** | `.zip`, `.tar`, `.gz`, `.tgz`, `.xz`, `.txz`, `.7z` · `.ttf`, `.otf`, `.woff`, `.woff2` |
+| **Audio & Video** | `.mp3`, `.wav`, `.flac`, `.ogg`, `.aac`, `.m4a`, `.opus` · `.mp4`, `.mkv`, `.avi`, `.mov`, `.webm` |
+| **Folders** | Any directory — browse and navigate contents directly |
 
-To build Kglance from source on Linux (Debian/Ubuntu/Arch/Fedora), the following system development libraries are required:
+Files without a matching extension fall back to plain text rendering. See the full list in [Supported File Formats](docs/user-guide/supported-formats.md).
 
-| Component          | Library Dependency                                        | Description / Usage                                                             |
-| ------------------ | --------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| **Fonts & Layout** | `libfontconfig1-dev` / `fontconfig`                       | Font matching and fallback configuration                                        |
-| **FreeType**       | `libfreetype6-dev` / `freetype2`                          | Font rendering engine for text/font previews                                    |
-| **XKB Common**     | `libxkbcommon-dev` / `libxkbcommon`                       | Keyboard keycode handling for Wayland & X11                                     |
-| **GStreamer**      | `libgstreamer1.0-dev`, `libgstreamer-plugins-base1.0-dev` | Audio and video decoding/playback pipeline                                      |
-| **MuPDF**          | `libmupdf-dev` _(optional system bind)_                   | PDF rendering engine                                                            |
-| **Typst**          | `typst` _(optional CLI binary)_                           | Typst (`.typ`) document compilation & preview                                   |
-| **LibreOffice**    | `libreoffice` _(optional CLI binary)_                     | Office document (`.docx`, `.pptx`, `.odt`, `.ods`, `.odp`) conversion & preview |
+---
 
-#### Installing Dependencies
+## Installation
+
+### Pre-built Packages (GitHub Releases)
+
+Download pre-built binaries for `x86_64` (`amd64`) and `aarch64` (`arm64`) from [GitHub Releases](https://github.com/Mintori09/kglance/releases/latest) (or browse [all versions](https://github.com/Mintori09/kglance/releases)):
+
+| Format | `x86_64` (`amd64`) | `aarch64` (`arm64`) | Distro / Use |
+| :--- | :--- | :--- | :--- |
+| **AppImage** | [Kglance-0.5.5-x86_64.AppImage](https://github.com/Mintori09/kglance/releases/download/v0.5.5/Kglance-0.5.5-x86_64.AppImage) | [Kglance-0.5.5-aarch64.AppImage](https://github.com/Mintori09/kglance/releases/download/v0.5.5/Kglance-0.5.5-aarch64.AppImage) | Universal Linux (portable) |
+| **Debian (`.deb`)** | [kglance_0.5.5-1_amd64.deb](https://github.com/Mintori09/kglance/releases/download/v0.5.5/kglance_0.5.5-1_amd64.deb) | [kglance_0.5.5-1_arm64.deb](https://github.com/Mintori09/kglance/releases/download/v0.5.5/kglance_0.5.5-1_arm64.deb) | Debian, Ubuntu, Mint |
+| **RPM (`.rpm`)** | [kglance-0.5.5-1.x86_64.rpm](https://github.com/Mintori09/kglance/releases/download/v0.5.5/kglance-0.5.5-1.x86_64.rpm) | [kglance-0.5.5-1.aarch64.rpm](https://github.com/Mintori09/kglance/releases/download/v0.5.5/kglance-0.5.5-1.aarch64.rpm) | Fedora, openSUSE |
+| **Archive (`.tar.gz`)** | [x86_64-unknown-linux-gnu.tar.gz](https://github.com/Mintori09/kglance/releases/download/v0.5.5/kglance-0.5.5-x86_64-unknown-linux-gnu.tar.gz) | [aarch64-unknown-linux-gnu.tar.gz](https://github.com/Mintori09/kglance/releases/download/v0.5.5/kglance-0.5.5-aarch64-unknown-linux-gnu.tar.gz) | Manual install / other distros |
+
+Verify checksums with [SHA256SUMS](https://github.com/Mintori09/kglance/releases/download/v0.5.5/SHA256SUMS). Want the latest unreleased commits? Check the [Nightly pre-release](https://github.com/Mintori09/kglance/releases/tag/nightly).
+
+```bash
+# Debian / Ubuntu
+sudo apt install ./kglance_*_amd64.deb
+
+# Fedora
+sudo dnf install ./kglance-*.x86_64.rpm
+
+# AppImage
+chmod +x Kglance-*.AppImage && ./Kglance-*.AppImage
+```
+
+### Arch Linux (AUR)
+
+Build and install using the included [`packaging/aur/PKGBUILD`](packaging/aur/PKGBUILD):
+
+```bash
+cd packaging/aur && makepkg -si
+```
+
+### Build from Source
+
+Requires **Rust 1.85+** (Edition 2024) and system development libraries (`fontconfig`, `freetype2`, `libxkbcommon`, `gstreamer`).
+
+<details>
+<summary>System build dependencies (Arch / Ubuntu &amp; Debian / Fedora)</summary>
+
+| Component | Purpose |
+| :--- | :--- |
+| `fontconfig`, `freetype2` | Font matching and rendering |
+| `libxkbcommon` | Wayland &amp; X11 keycode handling |
+| `gstreamer`, `gst-plugins-base` (+ `good`/`bad`/`libav`) | Audio/video decoding &amp; playback |
+| `typst` *(optional CLI)* | `.typ` document compilation |
+| `libreoffice` *(optional CLI)* | Fallback conversion for `.docx`, `.pptx`, `.odt`, `.ods`, `.odp` |
 
 - **Arch Linux:**
 
@@ -94,215 +144,134 @@ To build Kglance from source on Linux (Debian/Ubuntu/Arch/Fedora), the following
   sudo dnf install fontconfig-devel freetype-devel libxkbcommon-devel gstreamer1-devel gstreamer1-plugins-base-devel gstreamer1-plugins-good gstreamer1-plugins-bad-free gstreamer1-plugins-bad-free-devel libreoffice
   ```
 
----
-
-## Keyboard Shortcuts
-
-Kglance offers rich keyboard navigation for navigating files, zooming images, scrolling PDFs, and searching text.
-
-| Shortcut                                     | Action                                                          | Scope / Context                  |
-| :------------------------------------------- | :-------------------------------------------------------------- | :------------------------------- |
-| **General & Window**                         |                                                                 |                                  |
-| `Space` / `Escape`                           | Close preview window (or close search if open)                  | Global                           |
-| `Tab`                                        | Toggle View Mode (Detail ↔ Grid)                                | Global                           |
-| `Enter`                                      | Open file in default desktop app / Open folder entry            | Global / Folder view             |
-| `Ctrl` + `,`                                 | Open Settings view                                              | Global                           |
-| `Ctrl` + `T`                                 | Cycle color theme (Dark → Light → Nord)                         | Global                           |
-| `Ctrl` + `C`                                 | Copy file path / Copy selected text / Copy image bitmap (PNG)   | Global / Text, Documents, Images |
-| `Ctrl` + `Drag` (or status bar drag handle)  | Native Wayland drag-and-drop of current file/folder to other apps | Global (Detail view)           |
-| `Ctrl` + `A`                                 | Select all text                                                 | Text, Code, Markdown, EPUB       |
-| **Navigation & Playlist**                    |                                                                 |                                  |
-| `Ctrl` + `Shift` + `←` / `Ctrl` + `PageUp`   | Previous file in directory                                      | Playlist / Global                |
-| `Ctrl` + `Shift` + `→` / `Ctrl` + `PageDown` | Next file in directory                                          | Playlist / Global                |
-| `←` / `→`                                    | Seek -5s / +5s (Video, Audio) or Previous / Next chapter (EPUB) | Video, Audio, EPUB               |
-| `←` / `→`                                    | Go to parent directory / Open folder or preview file            | Folder view                      |
-| **Scrolling & Vim Navigation**               |                                                                 |                                  |
-| `↑` / `k`                                    | Scroll up (80px)                                                | Scrollable content               |
-| `↓` / `j`                                    | Scroll down (80px)                                              | Scrollable content               |
-| `←` / `→` / `h` / `l`                        | Scroll horizontally / Expand or collapse JSON tree              | Spreadsheet, JSON Tree, Code     |
-| `PageUp` / `u`                               | Scroll page / half page up                                      | Scrollable content               |
-| `PageDown` / `d`                             | Scroll page / half page down                                    | Scrollable content               |
-| `gg` / `Home` (double-tap)                   | Scroll to top                                                   | Scrollable content               |
-| `G` / `Shift` + `G` / `End`                  | Scroll to bottom                                                | Scrollable content               |
-| `gt`                                         | Toggle Table of Contents / Sidebar                              | Markdown, EPUB, PDF              |
-| `ge`                                         | Toggle File Tree sidebar (Directories & subfolders)             | Global                           |
-| `Mouse Wheel`                                | Scroll / Zoom (while holding `Ctrl`)                            | All previews                     |
-| **Search**                                   |                                                                 |                                  |
-| `Ctrl` + `F` / `/`                           | Open search bar                                                 | Text, Markdown, JSON, CSV, Grid  |
-| `Escape`                                     | Close search bar and clear query                                | Search active                    |
-| Type characters                              | Immediate type-to-search                                        | Grid view                        |
-| **Zoom & Font Scaling**                      |                                                                 |                                                |
-| `Ctrl` + `+` / `Ctrl` + `=`                  | Zoom in / Increase font size                                    | Image, PDF, Text, Code, Markdown, Spreadsheets |
-| `Ctrl` + `-`                                 | Zoom out / Decrease font size                                   | Image, PDF, Text, Code, Markdown, Spreadsheets |
-| `Ctrl` + Scroll                              | Zoom in/out / Resize                                            | Image, PDF, Text, Code, Markdown, Spreadsheets |
-| `Shift` + Scroll                             | Adjust reading column width (widen / narrow)                    | Markdown, EPUB                   |
-| `=`                                          | Fit image to window                                             | Image preview                    |
-| `Shift` + `+` / `Shift` + `=`                | Reset font size to default (14px)                               | Text, Code, Markdown, EPUB       |
-| `Shift` + `0`                                | Reset page reader width to default (820px)                       | Markdown, EPUB                   |
-| **Specific Formats**                         |                                                                 |                                  |
-| `r`                                          | Rotate image 90° clockwise                                      | Image preview                    |
-| `Shift` + `R` / `R`                          | Rotate image 90° counter-clockwise                              | Image preview                    |
-| `h`                                          | Flip image horizontally (mirror)                                | Image preview                    |
-| `v`                                          | Flip image vertically (mirror)                                  | Image preview                    |
-| `0` (or `Ctrl` + `0`)                        | Reset image zoom, pan, rotation, and flip                       | Image preview                    |
-| `Ctrl` + `W`                                 | Toggle word wrap                                                | Text, Code, JSON, Typst          |
-| `Ctrl` + `e`                                 | Expand all JSON tree nodes                                      | JSON preview                     |
-| `Ctrl` + `E` (`Shift` + `e`)                 | Collapse all JSON tree nodes                                    | JSON preview                     |
-| `Ctrl` + `P` (`Shift` + `p`)                 | Toggle JSON display (Tree vs Raw formatted)                     | JSON preview                     |
-| `s` / `S`                                    | Toggle between Compiled Preview and Source                      | Typst (`.typ`) preview           |
-| `Right` / `d` / `l` / `Space`                | Next page (LTR) / Previous page (Manga RTL)                     | Comic (`.cbz`) preview           |
-| `Left` / `a` / `h`                           | Previous page (LTR) / Next page (Manga RTL)                     | Comic (`.cbz`) preview           |
-| `PageDown` / `PageUp`                        | Jump 5 pages forward / backward                                 | Comic (`.cbz`) preview           |
-| `Home` / `End`                               | First page / Last page                                          | Comic (`.cbz`) preview           |
-| `m`                                          | Toggle Manga mode (RTL vs LTR)                                  | Comic (`.cbz`) preview           |
-| `f`                                          | Cycle fit mode (Fit Both, Fit Width, Fit Height)                | Comic (`.cbz`) preview           |
-
----
-
-## Installation & Setup
-
-### 1. Build from Source
-
-Ensure Rust 1.85+ (Edition 2024) is installed.
+</details>
 
 ```bash
 cargo build --release
+# Binary output: target/release/kglance
 ```
 
-The resulting binary will be at `target/release/kglance`.
+### File Manager Integrations
 
-### 2. Install Dolphin Integration (KIO Service Menu)
+#### Dolphin (KDE Plasma 6)
 
-> **Prerequisite**: Ensure `kglance` is in your `PATH` or set `BIN=/path/to/kglance`.
-
-Use the setup script to install the Dolphin context menu plugin:
+Ensure `kglance` is in your `PATH` (or pass `BIN=/path/to/kglance`), then install the KIO Service Menu and bind `Space`:
 
 ```bash
-# Basic install (context menu only):
-./scripts/dolphin-setup.sh install
-
-# Or fetch directly from GitHub:
-bash <(curl -s https://raw.githubusercontent.com/Mintori09/kglance/main/scripts/dolphin-setup.sh) install
-```
-
-#### Optional: Auto-configure Keyboard Shortcut (`--shortcut`)
-
-If you want the script to automatically register a shortcut (defaults to **Space**) in `dolphinui.rc` without manual setup:
-
-```bash
-# Automatically bind Space:
+# Install context menu + automatically bind Space in dolphinui.rc
 ./scripts/dolphin-setup.sh install --shortcut
 
-# Or fetch directly from GitHub:
+# Or run directly from GitHub
 bash <(curl -s https://raw.githubusercontent.com/Mintori09/kglance/main/scripts/dolphin-setup.sh) install --shortcut
 ```
 
-Restart Dolphin (`killall dolphin`) or log out and back in to apply the changes.
+Restart Dolphin (`killall dolphin`) to apply. To uninstall: `./scripts/dolphin-setup.sh uninstall`. See [Dolphin Integration Guide](docs/user-guide/integrations/dolphin.md) for manual shortcut setup.
 
-### 3. Configure Dolphin Keyboard Shortcut (Manual Alternative)
+#### Yazi (Terminal File Manager)
 
-If you ran `install` without `--shortcut`, you can still configure the shortcut manually in Dolphin:
+1. Install the plugin:
 
-1. Open Dolphin → **Settings** → **Configure Keyboard Shortcuts**…
-2. Search for `Quick Preview` or `Quick Preview (KIO)`
-3. Assign the **Space** key as the shortcut
+   ```bash
+   mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/yazi/plugins/kglance.yazi"
+   curl -fsSL https://raw.githubusercontent.com/Mintori09/kglance/main/kglance.yazi/main.lua -o "${XDG_CONFIG_HOME:-$HOME/.config}/yazi/plugins/kglance.yazi/main.lua"
+   ```
 
-Now select any supported file and press **Space** to preview.
+2. Enable hover sync in `${XDG_CONFIG_HOME:-$HOME/.config}/yazi/init.lua`:
 
-To remove the integration and shortcut:
+   ```lua
+   require("kglance"):setup()
+   ```
 
-```bash
-./scripts/dolphin-setup.sh uninstall
+3. Bind `<Space>` in `${XDG_CONFIG_HOME:-$HOME/.config}/yazi/keymap.toml`:
 
-# Or fetch directly from GitHub:
-bash <(curl -s https://raw.githubusercontent.com/Mintori09/kglance/main/scripts/dolphin-setup.sh) uninstall
-```
+   ```toml
+   [[mgr.prepend_keymap]]
+   on   = [ "<Space>" ]
+   run  = "shell --orphan -- kglance %h"
+   desc = "Open hovered file with kglance"
+   ```
 
-### 4. Setup Yazi Terminal File Manager Integration (Option)
-
-To integrate Kglance with [Yazi](https://github.com/sxyazi/yazi) for real-time hover sync and `<Space>` preview:
-
-#### Step 1: Download the plugin
-
-Download `main.lua` into your Yazi plugins directory:
-
-```bash
-mkdir -p ~/.config/yazi/plugins/kglance.yazi
-curl -fsSL https://raw.githubusercontent.com/Mintori09/kglance/main/kglance.yazi/main.lua -o ~/.config/yazi/plugins/kglance.yazi/main.lua
-```
-
-#### Step 2: Enable hover sync in `init.lua`
-
-Add the following line to `~/.config/yazi/init.lua` (create the file if it does not exist):
-
-```lua
-require("kglance"):setup()
-```
-
-#### Step 3: Configure `<Space>` shortcut in `keymap.toml`
-
-Add the keymap under `[[mgr.prepend_keymap]]` in `~/.config/yazi/keymap.toml`:
-
-```toml
-[[mgr.prepend_keymap]]
-on   = [ "<Space>" ]
-run  = "shell --orphan -- kglance %h"
-desc = "Open hovered file with kglance"
-```
+See [Yazi Integration Guide](docs/user-guide/integrations/yazi.md) for troubleshooting and details.
 
 ---
 
 ## Usage
 
 ```bash
-# Start background Daemon (Listens on DBus: org.mintori.Kglance)
+# Start background Daemon (DBus: org.mintori.Kglance)
 kglance daemon
 
-# Preview a file (Auto-detects Daemon or falls back to Standalone)
+# Preview a file (auto-connects to Daemon or falls back to Standalone)
 kglance /path/to/file
 
-# Force Standalone mode
+# Force Standalone mode (exits on close)
 kglance --standalone /path/to/file
 ```
 
 ---
 
+## Keyboard Shortcuts
+
+| Shortcut | Action | Context |
+| :--- | :--- | :--- |
+| `Space` / `Esc` | Close preview (or close search bar) | Global |
+| `Tab` | Toggle Detail ↔ Grid view | Global |
+| `j` / `k` · `u` / `d` · `gg` / `G` | Vim scroll, half-page, top/bottom | Scrollable content |
+| `Ctrl` + `F` / `/` | Search text (or type directly in Grid view) | Text, Markdown, JSON, CSV, Grid |
+| `ge` / `gt` | Toggle File Tree / Table of Contents sidebar | Global / Documents |
+| `Ctrl` + `=` / `Ctrl` + `-` / `Ctrl` + Wheel | Zoom or scale font size | Images, PDF, Text, Spreadsheets |
+| `Ctrl` + `C` | Copy path, selected text, or image bitmap | Global |
+| `Delete` / `Ctrl` + `Z` | Move file to Trash / Undo trash | Global |
+| `Ctrl` + `,` | Open Settings | Global |
+
+<details>
+<summary>View all keyboard shortcuts (Images, JSON, Typst, Comic, Media, Playlist)</summary>
+
+| Shortcut | Action | Scope / Context |
+| :--- | :--- | :--- |
+| `Enter` | Open file in default app / Open folder | Global / Folder view |
+| `Ctrl` + `T` | Cycle color theme | Global |
+| `Ctrl` + `A` | Select all text | Text, Code, Markdown, EPUB |
+| `Ctrl` + `Drag` | Drag current file/folder to external apps | Detail view / Lightbox |
+| `Ctrl` + `Shift` + `←` / `Ctrl` + `PageUp` | Previous file in directory | Playlist |
+| `Ctrl` + `Shift` + `→` / `Ctrl` + `PageDown` | Next file in directory | Playlist |
+| `←` / `→` | Seek -5s / +5s or Previous / Next chapter | Video, Audio, EPUB |
+| `h` / `l` / `←` / `→` | Horizontal scroll / Expand or collapse node | Spreadsheets, JSON Tree, Code |
+| `Shift` + Scroll | Adjust reading column width | Markdown, EPUB |
+| `Shift` + `=` / `Shift` + `0` | Reset font size (14px) / reader width (820px) | Text, Code, Markdown, EPUB |
+| `=` / `0` (or `Ctrl` + `0`) | Fit image to window / Reset zoom, pan, rotation, flip | Image preview |
+| `r` / `Shift` + `R` | Rotate image 90° clockwise / counter-clockwise | Image preview |
+| `h` / `v` | Flip image horizontally / vertically | Image preview |
+| `Ctrl` + `W` | Toggle word wrap | Text, Code, JSON, Typst |
+| `Ctrl` + `e` / `Ctrl` + `E` | Expand / Collapse all JSON tree nodes | JSON preview |
+| `Ctrl` + `P` | Toggle JSON Tree vs Raw formatted view | JSON preview |
+| `s` / `S` | Toggle Compiled Preview vs Source | Typst (`.typ`) preview |
+| `Right` / `d` / `l` / `Space` | Next page (LTR) / Previous page (Manga RTL) | Comic (`.cbz`) preview |
+| `Left` / `a` / `h` | Previous page (LTR) / Next page (Manga RTL) | Comic (`.cbz`) preview |
+| `PageDown` / `PageUp` | Jump 5 pages forward / backward | Comic (`.cbz`) preview |
+| `Home` / `End` | First page / Last page | Comic (`.cbz`) preview |
+| `m` | Toggle Manga mode (RTL vs LTR) | Comic (`.cbz`) preview |
+| `f` | Cycle fit mode (Fit Both, Fit Width, Fit Height) | Comic (`.cbz`) preview |
+
+Full cheatsheet: [Keyboard Shortcuts](docs/user-guide/keyboard-shortcuts.md).
+
+</details>
+
+---
+
 ## Configuration
 
-Kglance reads a JSON config file from:
-
-| Platform  | Path                            |
-| --------- | ------------------------------- |
-| **Linux** | `~/.config/kglance/config.json` |
-
-The config file is auto-created with defaults on first run. See `data/examples/config.example.json` for all available options.
-
-Themes: `dark`, `catppuccin-mocha`, `tokyo-night`, `gruvbox-dark`, `nord`, `dracula`, `proper-dark` (dark) and `light`, `catppuccin-latte`, `tokyo-night-day`, `gruvbox-light`, `nord-light`, `solarized-light` (light).
+Kglance auto-creates `${XDG_CONFIG_HOME:-$HOME/.config}/kglance/config.json` on first launch. Minimal example:
 
 ```json
 {
   "ui": {
-    "theme": "auto", // auto | a theme name below
-    "theme_light": "gruvbox-light", // used by auto in light mode
-    "theme_dark": "nord", // used by auto in dark mode
+    "theme": "auto",
+    "theme_light": "gruvbox-light",
+    "theme_dark": "nord",
     "font_size": 14.0,
-    "default_width": 1024,
-    "default_height": 768,
-    "min_width": 800,
-    "min_height": 600,
-    "font_family": "Noto Sans",
-    "font_family_mono": "Fira Code",
-    "epub_font_family": "Noto Serif",
-    "epub_reading_mode": "single_chapter", // single_chapter | continuous
-    "max_text_width": 820.0,
-    "prefer_mermaid_cli": false,
-    "word_wrap": false,
-    "json_tree_view": true,
-    "ruby_display_mode": "stacked" // stacked | tooltip | parentheses | hidden
-  },
-  "cache": {
-    "max_memory_mb": 512,
-    "max_disk_cache_mb": 1024
+    "epub_reading_mode": "single_chapter",
+    "ruby_display_mode": "stacked"
   },
   "scroll": {
     "smooth_scroll_enabled": true,
@@ -313,50 +282,44 @@ Themes: `dark`, `catppuccin-mocha`, `tokyo-night`, `gruvbox-dark`, `nord`, `drac
     "enabled": true,
     "custom_actions": [
       {
-        "name": "translate",
+        "name": "Translate VI",
         "command": "trans -b :vi",
+        "enabled": true,
         "popup": true,
         "toast": false,
         "stream": false
       }
     ]
   }
+}
 ```
 
-Custom actions receive selected text via `stdin` and the `$KGLANCE_TEXT` environment variable. In addition, file context is automatically exposed:
-
-- `$KGLANCE_FILE`: Absolute path to the previewed file.
-- `$KGLANCE_FILE_DIR`: Parent directory containing the previewed file.
-- `$KGLANCE_FILE_NAME`: File name with extension (e.g. `document.md`).
-- `$KGLANCE_FILE_STEM`: File base name without extension (e.g. `document`).
-- `$KGLANCE_FILE_EXT`: Lowercased file extension (e.g. `md`).
-- Command working directory (`cwd`): Executed in `$KGLANCE_FILE_DIR` when available, falling back to `$HOME`.
-
-For a full guide on configuring shell actions, AI streaming, and file context variables, see the [Custom Actions Guide](docs/user-guide/custom-actions.md). For full configuration options, see [`data/examples/config.example.json`](data/examples/config.example.json).
+- **Themes:** `auto` (syncs with system light/dark), Dark (`dark`, `catppuccin-mocha`, `tokyo-night`, `gruvbox-dark`, `nord`, `dracula`, `proper-dark`), Light (`light`, `catppuccin-latte`, `tokyo-night-day`, `gruvbox-light`, `nord-light`, `solarized-light`).
+- **Custom Actions Context:** Commands receive selected text via `stdin` and `$KGLANCE_TEXT`, plus `$KGLANCE_FILE`, `$KGLANCE_FILE_DIR`, `$KGLANCE_FILE_NAME`, `$KGLANCE_FILE_STEM`, and `$KGLANCE_FILE_EXT`.
+- **Full Reference:** [`data/examples/config.example.json`](data/examples/config.example.json) · [Configuration Guide](docs/user-guide/configuration.md) · [Custom Actions Guide](docs/user-guide/custom-actions.md).
 
 ---
 
-## Roadmap
+## Architecture
 
-### Completed (v0.4.4)
-
-- [x] Text Selection & Rich Copy (plain text & HTML) across PDF, Markdown, EPUB, and Source Code.
-- [x] Floating Selection Context Menu with configurable shell actions (streaming, toast, popup).
-- [x] Furigana / Ruby text rendering in Markdown and EPUB (`<ruby><rb>...<rt>...`).
-- [x] Directory File Tree sidebar (`ge`) alongside Document Sidebar (`gt`).
-- [x] Animated GIF decoding & playback frame timing engine.
-- [x] Lossless image rotation (`r`/`Shift+R`), flipping (`h`/`v`), and bitmap pixel clipboard copy (`Ctrl+C`).
-- [x] SQLite database inspector (`.sqlite`, `.db`) rendered as multi-tab interactive spreadsheets.
-- [x] Spreadsheet font size scaling (`Ctrl+=`, `Ctrl+-`, `Ctrl+Wheel`).
-- [x] Physics-based smooth scrolling with VSync synchronization and touchpad kinetic fling.
-
-### Next Priorities
-
-- [ ] In-PDF Text Search (`Ctrl+F` & Bounding Box Highlight)
-- [x] Cache image from url.
+```mermaid
+flowchart LR
+    FM["File Manager / Terminal<br/>(Dolphin, Yazi, CLI)"] -->|DBus IPC via zbus| D["Kglance Daemon"]
+    D --> P["Preview Engine<br/>(Parsers &amp; LRU Cache)"]
+    D --> UI["Iced UI<br/>(Hardware Accelerated)"]
+    P --> UI
+```
 
 ---
 
-## License
+## Documentation
 
-Distributed under the GNU AGPL-3.0-only. See `LICENSE` for more information.
+- **User Guide:** [Installation](docs/user-guide/installation.md) · [Configuration](docs/user-guide/configuration.md) · [Custom Actions](docs/user-guide/custom-actions.md) · [Shortcuts](docs/user-guide/keyboard-shortcuts.md) · [Formats](docs/user-guide/supported-formats.md) · [Autostart](docs/user-guide/integrations/autostart.md) · [Dolphin](docs/user-guide/integrations/dolphin.md) · [Yazi](docs/user-guide/integrations/yazi.md)
+
+---
+
+## Contributing & License
+
+Contributions are welcome. Use the `just` recipes in [`justfile`](justfile) for building and verification (`just build`, `just test`, `just clippy`, `just fmt-check`), and review [`AGENTS.md`](AGENTS.md) for architecture and code standards.
+
+Distributed under the **GNU AGPL-3.0-only** license. See [`LICENSE`](LICENSE) for details.
