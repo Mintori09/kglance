@@ -24,14 +24,20 @@ return {
 				end
 				_last_target = target
 
-				-- Pass DBUS_SESSION_BUS_ADDRESS explicitly so the child process
+				-- Pass DBUS_SESSION_BUS_ADDRESS explicitly when available so the child process
 				-- can connect to the user's DBus session
+				local cmd = Command("kglance"):arg("update"):arg(target)
 				local dbus = os.getenv("DBUS_SESSION_BUS_ADDRESS")
-				Command("/usr/bin/kglance")
-					:arg("update")
-					:arg(target)
-					:env("DBUS_SESSION_BUS_ADDRESS", dbus or "unix:path=/run/user/1000/bus")
-					:spawn()
+				if not dbus then
+					local runtime_dir = os.getenv("XDG_RUNTIME_DIR")
+					if runtime_dir then
+						dbus = "unix:path=" .. runtime_dir .. "/bus"
+					end
+				end
+				if dbus then
+					cmd = cmd:env("DBUS_SESSION_BUS_ADDRESS", dbus)
+				end
+				cmd:spawn()
 			end)()
 		end)
 	end,
