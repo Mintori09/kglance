@@ -35,7 +35,7 @@
 
 Inspired by macOS QuickLook, **Kglance** (also known as *Oxiview*) previews code, Markdown, PDFs, EPUBs, comics, images, 3D models, spreadsheets, archives, and media with a single keypress.
 
-- **Daemon Mode:** Long-running background service on DBus (`org.mintori.Kglance`) that reuses the GPU-accelerated window for **<10ms toggle latency**.
+- **Daemon Mode:** Long-running background service on DBus (`org.mintori.Kglance`) that reuses the GPU-accelerated window for **~80ms first-render latency**.
 - **Standalone Mode:** Direct single-file preview (`kglance --standalone <file>`) that exits when closed.
 
 ---

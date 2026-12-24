@@ -104,7 +104,7 @@ Principles:
 - UI is reused rather than recreated
 - Preview window can hide/show without stopping the daemon
 - Do not re-parse unchanged data
-- Target sub-10ms response where feasible
+- Target ~80ms first-render response where feasible
 
 ---
 

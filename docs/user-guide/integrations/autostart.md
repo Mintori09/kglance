@@ -1,6 +1,6 @@
 # Autostart & Daemon Management
 
-To achieve near-instantaneous (<10ms) preview speeds, Kglance operates best in **Daemon Mode** running in the background.
+To achieve fast (~80ms) first-render preview speeds, Kglance operates best in **Daemon Mode** running in the background.
 
 ---
 
