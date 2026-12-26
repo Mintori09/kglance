@@ -400,9 +400,11 @@ impl PreviewData {
         state.apply_scroll_controllers();
     }
 
+    pub const UNSUPPORTED_WINDOW_SIZE: iced::Size = iced::Size::new(450.0, 340.0);
+
     pub fn initial_window_size(&self, state: &KglanceState) -> iced::Size {
         match self {
-            PreviewData::Unsupported(_) => iced::Size::new(450.0, 380.0),
+            PreviewData::Unsupported(_) => Self::UNSUPPORTED_WINDOW_SIZE,
             PreviewData::Audio { .. } => {
                 let open_size = state.open_window_size();
                 iced::Size::new(

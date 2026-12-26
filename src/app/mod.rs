@@ -969,6 +969,11 @@ impl KglanceApp {
     }
 
     pub fn handle_file_loaded(&mut self, path: String, content: Arc<PreviewData>) -> Task<Message> {
+        let was_unsupported = matches!(
+            self.current_content.as_deref(),
+            Some(PreviewData::Unsupported(_))
+        );
+        let is_unsupported = matches!(content.as_ref(), PreviewData::Unsupported(_));
         self.state.pending_preloads.clear();
         self.invalidate_render_generations();
         self.save_current_read_position();
@@ -976,11 +981,23 @@ impl KglanceApp {
 
         let mut tasks = self.prepare_file_tasks(&path, &content);
         if let Some(id) = self.window_id
-            && content.supports_custom_initial_size()
+            && (content.supports_custom_initial_size() || was_unsupported)
         {
             let target_size = content.initial_window_size(&self.state);
             if target_size.width > 0.0 && target_size.height > 0.0 {
-                tasks.push(iced::window::resize(id, target_size));
+                if is_unsupported != was_unsupported {
+                    let new_min_size = if is_unsupported {
+                        PreviewData::UNSUPPORTED_WINDOW_SIZE
+                    } else {
+                        self.state.window_min_size
+                    };
+                    tasks.push(
+                        iced::window::set_min_size(id, Some(new_min_size))
+                            .chain(iced::window::resize(id, target_size)),
+                    );
+                } else {
+                    tasks.push(iced::window::resize(id, target_size));
+                }
             }
         }
         tasks.push(self.restore_read_position_for(&path));

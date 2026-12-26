@@ -257,7 +257,7 @@ fn run_standalone_internal(
     if let Ok(kglance::core::preview::PreviewData::Unsupported(_)) =
         kglance::core::preview::FilePreviewer::parse(&*registry, resolved)
     {
-        initial_size = Size::new(450.0, 340.0);
+        initial_size = kglance::core::preview::PreviewData::UNSUPPORTED_WINDOW_SIZE;
         is_unsupported = true;
     }
 
@@ -275,19 +275,15 @@ fn run_standalone_internal(
     let is_gui_open = Arc::new(std::sync::atomic::AtomicBool::new(true));
     let standalone_config = config.clone();
     let min_size = if is_unsupported {
-        Some(Size::new(450.0, 340.0))
+        Some(kglance::core::preview::PreviewData::UNSUPPORTED_WINDOW_SIZE)
     } else {
         Some(Size::new(
             config.ui.min_width as f32,
             config.ui.min_height as f32,
         ))
     };
-    let max_size = if is_unsupported {
-        Some(Size::new(450.0, 340.0))
-    } else {
-        None
-    };
-    let resizable = !is_unsupported;
+    let max_size = None;
+    let resizable = true;
     iced::application(
         move || {
             let (mut app, task) = KglanceApp::new(

@@ -42,10 +42,10 @@ fn test_unsupported_preview_data_window_size_and_state() {
     let preview = PreviewData::Unsupported(info);
     let mut state = KglanceState::default();
 
-    // Verify window size is 450x380 px
+    // Verify window size matches PreviewData::UNSUPPORTED_WINDOW_SIZE (450x340 px)
     let size = preview.initial_window_size(&state);
     assert_eq!(size.width, 450.0);
-    assert_eq!(size.height, 380.0);
+    assert_eq!(size.height, 340.0);
 
     // Verify populate_state sets file_type_text
     preview.populate_state(&mut state);

@@ -185,9 +185,17 @@ impl KglanceApp {
             .filter(|size| size.width > 0.0 && size.height > 0.0)
             .unwrap_or_else(|| self.state.open_window_size());
 
+        let is_unsupported = matches!(
+            self.current_content.as_deref(),
+            Some(PreviewData::Unsupported(_))
+        );
         let settings = WindowSettings {
             size: initial_size,
-            min_size: Some(self.state.window_min_size),
+            min_size: Some(if is_unsupported {
+                PreviewData::UNSUPPORTED_WINDOW_SIZE
+            } else {
+                self.state.window_min_size
+            }),
             icon: crate::load_app_icon(),
             exit_on_close_request: false,
             decorations: !self.state.config.ui.custom_title_bar,
@@ -346,7 +354,7 @@ impl KglanceApp {
 
 impl PreviewData {
     pub(crate) fn supports_custom_initial_size(&self) -> bool {
-        matches!(self, PreviewData::Font { .. })
+        matches!(self, PreviewData::Font { .. } | PreviewData::Unsupported(_))
     }
 }
 
