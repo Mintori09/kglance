@@ -32,11 +32,28 @@ static HANDLE_MAXIMIZE: LazyLock<svg::Handle> =
 static HANDLE_CLOSE: LazyLock<svg::Handle> =
     LazyLock::new(|| svg::Handle::from_memory(ICON_CLOSE_SVG));
 
-pub(super) fn title_bar<'a>(state: &'a KglanceState) -> Element<'a, Message> {
+pub(super) enum TitleBarMode {
+    Full,
+    Compact,
+}
+
+#[derive(Clone, Copy)]
+enum TitleBarButtonKind {
+    Action,
+    WindowControl,
+    Close,
+}
+
+pub(super) fn title_bar<'a>(state: &'a KglanceState, mode: TitleBarMode) -> Element<'a, Message> {
+    let is_compact = matches!(mode, TitleBarMode::Compact);
     let modern = palette_for(state.app_theme);
     let main_font = crate::ui::theme::font::get_main_font(state.config.ui.font_family.as_deref());
 
-    let display_name = display_title(&state.file_name);
+    let display_name = if is_compact {
+        "Kglance".to_string()
+    } else {
+        display_title(&state.file_name)
+    };
     let title_text = text(display_name)
         .size(chrome::TITLEBAR_TEXT_SIZE)
         .font(Font {
@@ -46,7 +63,11 @@ pub(super) fn title_bar<'a>(state: &'a KglanceState) -> Element<'a, Message> {
         .color(modern.text_primary)
         .wrapping(text::Wrapping::None);
 
-    let meta_text = format_title_meta(state);
+    let meta_text = if is_compact {
+        String::new()
+    } else {
+        format_title_meta(state)
+    };
     let meta: Element<'a, Message> = if meta_text.is_empty() {
         Space::new().width(0).into()
     } else {
@@ -77,7 +98,7 @@ pub(super) fn title_bar<'a>(state: &'a KglanceState) -> Element<'a, Message> {
         main_font,
         Message::Action(ActionMsg::OpenClicked),
         modern,
-        false,
+        TitleBarButtonKind::Action,
     );
 
     let settings_btn = icon_button(
@@ -86,7 +107,7 @@ pub(super) fn title_bar<'a>(state: &'a KglanceState) -> Element<'a, Message> {
         main_font,
         Message::Navigation(NavigationMsg::ToggleSettingsClicked),
         modern,
-        false,
+        TitleBarButtonKind::Action,
     );
 
     let sep = container(Space::new())
@@ -100,7 +121,7 @@ pub(super) fn title_bar<'a>(state: &'a KglanceState) -> Element<'a, Message> {
         main_font,
         Message::Action(ActionMsg::WindowMinimize),
         modern,
-        false,
+        TitleBarButtonKind::WindowControl,
     );
     let max_btn = icon_button(
         &HANDLE_MAXIMIZE,
@@ -108,7 +129,7 @@ pub(super) fn title_bar<'a>(state: &'a KglanceState) -> Element<'a, Message> {
         main_font,
         Message::Action(ActionMsg::WindowToggleMaximize),
         modern,
-        false,
+        TitleBarButtonKind::WindowControl,
     );
     let close_btn = icon_button(
         &HANDLE_CLOSE,
@@ -116,18 +137,27 @@ pub(super) fn title_bar<'a>(state: &'a KglanceState) -> Element<'a, Message> {
         main_font,
         Message::Action(ActionMsg::WindowClose),
         modern,
-        true,
+        TitleBarButtonKind::Close,
     );
+
+    let mut action_btns: Vec<Element<'a, Message>> = Vec::with_capacity(2);
+    if !is_compact {
+        action_btns.push(open_btn);
+    }
+    action_btns.push(settings_btn);
+
+    let mut win_btns: Vec<Element<'a, Message>> = Vec::with_capacity(3);
+    win_btns.push(min_btn);
+    if !is_compact {
+        win_btns.push(max_btn);
+    }
+    win_btns.push(close_btn);
 
     let bar = row![
         drag_region,
-        row![open_btn, settings_btn]
-            .spacing(2)
-            .align_y(Alignment::Center),
+        row(action_btns).spacing(2).align_y(Alignment::Center),
         sep,
-        row![min_btn, max_btn, close_btn]
-            .spacing(2)
-            .align_y(Alignment::Center),
+        row(win_btns).spacing(2).align_y(Alignment::Center),
     ]
     .spacing(spacing::S)
     .align_y(Alignment::Center)
@@ -197,12 +227,16 @@ fn icon_button<'a>(
     font: Font,
     on_press: Message,
     modern: &'static ModernPalette,
-    is_close: bool,
+    kind: TitleBarButtonKind,
 ) -> Element<'a, Message> {
+    let (icon_size, is_close) = match kind {
+        TitleBarButtonKind::Action => (14.0, false),
+        TitleBarButtonKind::WindowControl => (11.0, false),
+        TitleBarButtonKind::Close => (11.0, true),
+    };
     let icon = svg((*handle).clone())
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .content_fit(iced::ContentFit::None)
+        .width(Length::Fixed(icon_size))
+        .height(Length::Fixed(icon_size))
         .style(move |_, status| {
             let hovered = matches!(status, svg::Status::Hovered);
             let color = if is_close && hovered {
@@ -215,18 +249,24 @@ fn icon_button<'a>(
             svg::Style { color: Some(color) }
         });
 
-    let btn = button(icon)
-        .on_press(on_press)
-        .width(28)
-        .height(24)
-        .padding(0)
-        .style(move |_, status| {
-            if is_close {
-                chrome::close_btn_style(modern, status)
-            } else {
-                chrome::window_btn_style(modern, status)
-            }
-        });
+    let btn = button(
+        container(icon)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .center_x(Length::Fill)
+            .center_y(Length::Fill),
+    )
+    .on_press(on_press)
+    .width(28)
+    .height(24)
+    .padding(0)
+    .style(move |_, status| {
+        if is_close {
+            chrome::close_btn_style(modern, status)
+        } else {
+            chrome::window_btn_style(modern, status)
+        }
+    });
 
     tooltip(
         container(btn).align_y(Alignment::Center),

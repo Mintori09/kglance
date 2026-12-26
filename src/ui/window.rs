@@ -66,7 +66,12 @@ fn window_layout<'a>(
     let body = container(content).width(Length::Fill).height(Length::Fill);
 
     let layout: Element<'a, Message> = if state.config.ui.custom_title_bar {
-        column![title_bar(state), body]
+        let title_bar_mode = if hide_footer {
+            title_bar::TitleBarMode::Compact
+        } else {
+            title_bar::TitleBarMode::Full
+        };
+        column![title_bar(state, title_bar_mode), body]
             .width(Length::Fill)
             .height(Length::Fill)
             .into()
