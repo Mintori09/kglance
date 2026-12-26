@@ -368,6 +368,10 @@ pub enum ActionMsg {
     CopyText(String),
     ShowInFolder,
     StartDragOut,
+    WindowDrag,
+    WindowMinimize,
+    WindowToggleMaximize,
+    WindowClose,
 }
 
 #[derive(Debug, Clone)]
@@ -444,6 +448,7 @@ pub enum SettingsMsg {
     WordWrapChanged(bool),
     JsonTreeViewChanged(bool),
     RememberWindowSizeChanged(bool),
+    CustomTitleBarChanged(bool),
     EpubReadingModeChanged(kglance_core::config::EpubReadingMode),
     ComicReadingModeChanged(kglance_core::config::ComicReadingMode),
     RubyDisplayModeChanged(kglance_core::config::RubyDisplayMode),

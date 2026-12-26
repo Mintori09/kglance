@@ -79,6 +79,16 @@ pub fn window_tab<'a>(theme: &Theme, config: &UiConfig, main_font: Font) -> Elem
         base_colors.text_dim,
     );
 
+    let custom_title_bar_row = toggler_row(
+        "Custom title bar",
+        "Replace native title bar with a single integrated bar and hide the footer",
+        config.custom_title_bar,
+        |enabled| Message::Settings(SettingsMsg::CustomTitleBarChanged(enabled)),
+        main_font,
+        base_colors.text,
+        base_colors.text_dim,
+    );
+
     let launch_card = container(
         column![
             text("Default launch geometry")
@@ -90,6 +100,7 @@ pub fn window_tab<'a>(theme: &Theme, config: &UiConfig, main_font: Font) -> Elem
             default_row,
             presets_setting_row,
             remember_size_row,
+            custom_title_bar_row,
         ]
         .spacing(spacing::M),
     )

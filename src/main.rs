@@ -236,6 +236,7 @@ fn run_standalone_internal(
 
     let owned_paths: Vec<String> = paths.to_vec();
     let config = kglance::core::config::ConfigManager::load_or_create();
+    let custom_title_bar = config.ui.custom_title_bar;
 
     let primary = &paths[0];
     let resolved = std::path::Path::new(primary);
@@ -316,7 +317,7 @@ fn run_standalone_internal(
         resizable,
         icon: window_icon,
         exit_on_close_request: false,
-        decorations: true,
+        decorations: !custom_title_bar,
         platform_specific: kglance::platform_window_settings(),
         ..Default::default()
     })

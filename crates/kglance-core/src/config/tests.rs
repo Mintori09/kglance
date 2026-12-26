@@ -128,6 +128,7 @@ fn test_load_existing_custom_config() {
             word_wrap: true,
             json_tree_view: false,
             remember_window_size: false,
+            custom_title_bar: false,
             ruby_display_mode: RubyDisplayMode::default(),
             markdown_line_break_mode: MarkdownLineBreakMode::default(),
             theme_light: "light".into(),

@@ -152,6 +152,36 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
         Message::InlineMedia(msg) => inline_media::handle_inline_media(app, msg),
         Message::Action(msg) => match msg {
             crate::app::messages::ActionMsg::OpenClicked => app.handle_open_clicked(),
+            crate::app::messages::ActionMsg::WindowDrag => {
+                if let Some(id) = app.window_id {
+                    let now = std::time::Instant::now();
+                    if let Some(prev) = app.last_titlebar_click
+                        && now.duration_since(prev) <= std::time::Duration::from_millis(300)
+                    {
+                        app.last_titlebar_click = None;
+                        return iced::window::toggle_maximize(id);
+                    }
+                    app.last_titlebar_click = Some(now);
+                    iced::window::drag(id)
+                } else {
+                    Task::none()
+                }
+            }
+            crate::app::messages::ActionMsg::WindowMinimize => {
+                if let Some(id) = app.window_id {
+                    iced::window::minimize(id, true)
+                } else {
+                    Task::none()
+                }
+            }
+            crate::app::messages::ActionMsg::WindowToggleMaximize => {
+                if let Some(id) = app.window_id {
+                    iced::window::toggle_maximize(id)
+                } else {
+                    Task::none()
+                }
+            }
+            crate::app::messages::ActionMsg::WindowClose => app.handle_close(),
             crate::app::messages::ActionMsg::CopyPathClicked => app.handle_copy_path(),
             crate::app::messages::ActionMsg::BackClicked => Task::none(),
             crate::app::messages::ActionMsg::CloseRequested => app.handle_close(),
