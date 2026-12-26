@@ -10,9 +10,11 @@ use crate::ui::theme::tokens::{spacing, typography};
 use crate::ui::theme::{default_button, default_button_danger, default_dialog, default_root};
 
 mod footer;
+mod title_bar;
 mod toast;
 
 use footer::footer;
+use title_bar::title_bar;
 
 pub fn view_window<'a>(
     state: &'a KglanceState,
@@ -59,10 +61,16 @@ fn window_layout<'a>(
     hide_footer: bool,
 ) -> Element<'a, Message> {
     let main_body = main_body(state, preview_body);
-    let content = content_with_file_tree(state, main_body, hide_footer);
+    let effective_hide_footer = hide_footer || state.config.ui.custom_title_bar;
+    let content = content_with_file_tree(state, main_body, effective_hide_footer);
     let body = container(content).width(Length::Fill).height(Length::Fill);
 
-    let layout: Element<'a, Message> = if hide_footer {
+    let layout: Element<'a, Message> = if state.config.ui.custom_title_bar {
+        column![title_bar(state), body]
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into()
+    } else if effective_hide_footer {
         column![body]
             .width(Length::Fill)
             .height(Length::Fill)
@@ -186,6 +194,7 @@ fn settings_modal<'a>(state: &'a KglanceState) -> Element<'a, Message> {
         word_wrap: state.config.ui.word_wrap,
         json_tree_view: state.config.ui.json_tree_view,
         remember_window_size: state.config.ui.remember_window_size,
+        custom_title_bar: state.config.ui.custom_title_bar,
     };
 
     let theme = iced::Theme::from(state.app_theme);

@@ -355,6 +355,17 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             app.commit_config_change("json tree view changed");
             Task::none()
         }
+        SettingsMsg::CustomTitleBarChanged(enabled) => {
+            if app.state.config.ui.custom_title_bar == enabled {
+                return Task::none();
+            }
+            app.state.config.ui.custom_title_bar = enabled;
+            app.commit_config_change("custom title bar changed");
+            if let Some(window_id) = app.window_id {
+                return iced::window::toggle_decorations(window_id);
+            }
+            Task::none()
+        }
         SettingsMsg::RememberWindowSizeChanged(enabled) => {
             app.state.config.ui.remember_window_size = enabled;
             if enabled
@@ -675,6 +686,9 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             app.state.config.ui.word_wrap = default_config.ui.word_wrap;
             app.state.config.ui.json_tree_view = default_config.ui.json_tree_view;
             app.state.config.ui.remember_window_size = default_config.ui.remember_window_size;
+            let custom_title_bar_changed =
+                app.state.config.ui.custom_title_bar != default_config.ui.custom_title_bar;
+            app.state.config.ui.custom_title_bar = default_config.ui.custom_title_bar;
             app.state.config.cache = default_config.cache.clone();
             app.state.apply_scroll_config(&default_config.scroll);
             app.state.cache.set_max_bytes(
@@ -731,7 +745,13 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             let _ = app.save_config(&default_config);
             app.sync_global_menu_context();
             app.sync_global_menu_view_states();
-            Task::batch([epub_task, comic_task])
+            let decoration_task = if custom_title_bar_changed && let Some(window_id) = app.window_id
+            {
+                iced::window::toggle_decorations(window_id)
+            } else {
+                Task::none()
+            };
+            Task::batch([epub_task, comic_task, decoration_task])
         }
     }
 }

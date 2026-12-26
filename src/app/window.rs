@@ -190,7 +190,7 @@ impl KglanceApp {
             min_size: Some(self.state.window_min_size),
             icon: crate::load_app_icon(),
             exit_on_close_request: false,
-            decorations: true,
+            decorations: !self.state.config.ui.custom_title_bar,
             platform_specific: crate::platform_window_settings(),
             ..Default::default()
         };

@@ -58,6 +58,7 @@ fn test_config_serialization_round_trip() {
             word_wrap: false,
             json_tree_view: false,
             remember_window_size: false,
+            custom_title_bar: false,
             theme_light: "solarized-light".into(),
             theme_dark: "dracula".into(),
         },

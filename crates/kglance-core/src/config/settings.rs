@@ -131,6 +131,8 @@ pub struct UiConfig {
     pub json_tree_view: bool,
     #[serde(default)]
     pub remember_window_size: bool,
+    #[serde(default)]
+    pub custom_title_bar: bool,
 }
 
 fn default_theme_light() -> String {
@@ -180,6 +182,7 @@ impl Default for UiConfig {
             word_wrap: false,
             json_tree_view: default_json_tree_view(),
             remember_window_size: false,
+            custom_title_bar: false,
         }
     }
 }
