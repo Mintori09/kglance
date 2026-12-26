@@ -1548,7 +1548,7 @@ fn run_action<'a, P, C>(
             }
             window::Action::Resize(id, size) => {
                 if let Some(window) = window_manager.get_mut(id) {
-                    let _ = window.raw.request_inner_size(
+                    if let Some(new_size) = window.raw.request_inner_size(
                         winit::dpi::LogicalSize {
                             width: size.width,
                             height: size.height,
@@ -1556,7 +1556,30 @@ fn run_action<'a, P, C>(
                         .to_physical::<f32>(f64::from(
                             window.state.scale_factor(),
                         )),
-                    );
+                    ) {
+                        let current = window.state.physical_size();
+                        if new_size.width != current.width
+                            || new_size.height != current.height
+                        {
+                            let window_event =
+                                winit::event::WindowEvent::Resized(new_size);
+                            window.state.update(
+                                program,
+                                &window.raw,
+                                &window_event,
+                            );
+
+                            if let Some(event) = conversion::window_event(
+                                window_event,
+                                window.state.scale_factor(),
+                                window.state.modifiers(),
+                            ) {
+                                events.push((id, event));
+                            }
+
+                            window.raw.request_redraw();
+                        }
+                    }
                 }
             }
             window::Action::SetMinSize(id, size) => {
