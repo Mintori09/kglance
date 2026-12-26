@@ -54,6 +54,7 @@ pub struct KglanceApp {
     pub last_menu_sync: Option<crate::dbus::global_menu::GlobalMenuSyncSnapshot>,
     pub first_frame_rendered: bool,
     pub global_menu_attached: bool,
+    pub pending_programmatic_resize: Option<iced::Size>,
 }
 
 impl Default for KglanceApp {
@@ -88,6 +89,7 @@ impl Default for KglanceApp {
             last_menu_sync: None,
             first_frame_rendered: false,
             global_menu_attached: false,
+            pending_programmatic_resize: None,
         }
     }
 }
@@ -506,6 +508,7 @@ impl KglanceApp {
             last_menu_sync: None,
             first_frame_rendered: false,
             global_menu_attached: false,
+            pending_programmatic_resize: None,
         };
 
         let mut tasks = Vec::new();
@@ -974,6 +977,27 @@ impl KglanceApp {
             Some(PreviewData::Unsupported(_))
         );
         let is_unsupported = matches!(content.as_ref(), PreviewData::Unsupported(_));
+        let resize_target = if self.window_id.is_some()
+            && (content.supports_custom_initial_size() || was_unsupported)
+        {
+            let target_size = content.initial_window_size(&self.state);
+            (target_size.width > 0.0 && target_size.height > 0.0).then_some(target_size)
+        } else {
+            None
+        };
+
+        if was_unsupported
+            && !is_unsupported
+            && let Some(target_size) = resize_target
+        {
+            self.state.window_width = target_size.width;
+            self.state.window_height = target_size.height;
+            self.state.current_window_size = target_size;
+            self.state.markdown.viewport_height = target_size.height;
+            self.state.epub.markdown_state.viewport_height = target_size.height;
+            self.recalc_grid_cols();
+        }
+
         self.state.pending_preloads.clear();
         self.invalidate_render_generations();
         self.save_current_read_position();
@@ -981,23 +1005,25 @@ impl KglanceApp {
 
         let mut tasks = self.prepare_file_tasks(&path, &content);
         if let Some(id) = self.window_id
-            && (content.supports_custom_initial_size() || was_unsupported)
+            && let Some(target_size) = resize_target
         {
-            let target_size = content.initial_window_size(&self.state);
-            if target_size.width > 0.0 && target_size.height > 0.0 {
-                if is_unsupported != was_unsupported {
-                    let new_min_size = if is_unsupported {
-                        PreviewData::UNSUPPORTED_WINDOW_SIZE
-                    } else {
-                        self.state.window_min_size
-                    };
-                    tasks.push(
-                        iced::window::set_min_size(id, Some(new_min_size))
-                            .chain(iced::window::resize(id, target_size)),
-                    );
+            self.pending_programmatic_resize = Some(target_size);
+            if is_unsupported != was_unsupported {
+                if is_unsupported {
+                    tasks.push(iced::window::set_min_size(
+                        id,
+                        Some(PreviewData::UNSUPPORTED_WINDOW_SIZE),
+                    ));
+                    tasks.push(iced::window::resize(id, target_size));
                 } else {
                     tasks.push(iced::window::resize(id, target_size));
+                    tasks.push(iced::window::set_min_size(
+                        id,
+                        Some(self.state.window_min_size),
+                    ));
                 }
+            } else {
+                tasks.push(iced::window::resize(id, target_size));
             }
         }
         tasks.push(self.restore_read_position_for(&path));
@@ -2092,6 +2118,7 @@ pub(crate) mod test_util {
             last_menu_sync: None,
             first_frame_rendered: true,
             global_menu_attached: false,
+            pending_programmatic_resize: None,
         }
     }
 

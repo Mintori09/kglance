@@ -216,12 +216,7 @@ impl KglanceApp {
         match event {
             WindowEvent::Opened { size, .. } => self.handle_window_opened(window_id, size),
             WindowEvent::CloseRequested => self.handle_window_close_requested(window_id),
-            WindowEvent::Resized(size) => {
-                if size.width > 0.0 && size.height > 0.0 {
-                    self.update_grid_cols(size.width, size.height);
-                }
-                Task::none()
-            }
+            WindowEvent::Resized(_) => Task::none(),
             WindowEvent::Focused => {
                 // Event delivery to update() automatically marks the window for redraw on AboutToWait.
                 Task::none()

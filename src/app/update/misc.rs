@@ -829,15 +829,29 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
         app.state.current_window_size.height = height;
         app.state.window_width = width;
         app.state.window_height = height;
+        app.recalc_grid_cols();
         app.state.markdown.viewport_height = height;
         app.state.epub.markdown_state.viewport_height = height;
         if matches!(app.content(), Some(crate::core::PreviewData::Comic { .. })) {
             crate::features::comic::update::sync_viewport_from_window(app);
         }
 
+        let is_programmatic = app.pending_programmatic_resize.is_some_and(|target| {
+            (target.width - width).abs() <= 2.0 && (target.height - height).abs() <= 2.0
+        });
+        if is_programmatic {
+            app.pending_programmatic_resize = None;
+        }
+        let is_unsupported = matches!(
+            app.content(),
+            Some(crate::core::PreviewData::Unsupported(_))
+        );
+
         if old_w > 0.0
             && old_h > 0.0
             && ((old_w - width).abs() > 1.0 || (old_h - height).abs() > 1.0)
+            && !is_programmatic
+            && !is_unsupported
         {
             if app.state.config.ui.remember_window_size {
                 app.state.remembered_window_size = Some(iced::Size::new(
