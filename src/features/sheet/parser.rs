@@ -10,18 +10,7 @@ pub const MIN_COLUMN_WIDTH: f32 = 80.0;
 pub const MAX_COLUMN_WIDTH: f32 = 500.0;
 
 /// Converts a 0-indexed column number to standard spreadsheet column letter(s) (0 -> "A", 25 -> "Z", 26 -> "AA", etc.).
-pub fn column_index_to_letter(mut col: usize) -> String {
-    let mut s = String::new();
-    loop {
-        let rem = (col % 26) as u8;
-        s.push((b'A' + rem) as char);
-        if col < 26 {
-            break;
-        }
-        col = (col / 26) - 1;
-    }
-    s.chars().rev().collect()
-}
+pub use kglance_sheet::formatting::column_index_to_letter;
 
 pub struct CsvParser;
 

@@ -3373,6 +3373,7 @@ dependencies = [
  "kglance-messages",
  "kglance-parsers",
  "kglance-pdf",
+ "kglance-sheet",
  "kglance-text",
  "kglance-theme",
  "kglance-ui",
@@ -3536,6 +3537,14 @@ dependencies = [
  "kglance-ui",
  "libc",
  "mupdf",
+]
+
+[[package]]
+name = "kglance-sheet"
+version = "0.5.6"
+dependencies = [
+ "iced",
+ "kglance-core",
 ]
 
 [[package]]

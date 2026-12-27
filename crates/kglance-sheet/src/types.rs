@@ -1,5 +1,5 @@
-use crate::core::scroll::ScrollController;
-use crate::core::types::SmoothScrollState;
+use kglance_core::scroll::ScrollController;
+use kglance_core::scroll::SmoothScrollState;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ColumnType {
@@ -121,13 +121,13 @@ impl SpreadsheetState {
     pub fn selected_text(&self) -> Option<String> {
         let range = self.selection?;
         let sheet = self.sheets.get(self.active_sheet)?;
-        crate::features::sheet::clipboard::build_tsv_text(sheet, &self.display_indices, range)
+        crate::clipboard::build_tsv_text(sheet, &self.display_indices, range)
     }
 
     pub fn selected_html(&self) -> Option<String> {
         let range = self.selection?;
         let sheet = self.sheets.get(self.active_sheet)?;
-        crate::features::sheet::clipboard::build_html_table(sheet, &self.display_indices, range)
+        crate::clipboard::build_html_table(sheet, &self.display_indices, range)
     }
 
     pub fn active_cell_info(&self) -> Option<(String, String)> {
@@ -138,15 +138,15 @@ impl SpreadsheetState {
         let orig_idx = *self.display_indices.get(coord.row)?;
         let row_data = sheet.rows.get(orig_idx)?;
         let cell_text = row_data.get(coord.col).cloned().unwrap_or_default();
-        let col_letter = crate::features::sheet::parser::column_index_to_letter(coord.col);
+        let col_letter = crate::formatting::column_index_to_letter(coord.col);
         let addr = format!("{col_letter}{}", orig_idx + 1);
         Some((addr, cell_text))
     }
 
-    pub fn selection_stats(&self) -> Option<crate::features::sheet::stats::SelectionStats> {
+    pub fn selection_stats(&self) -> Option<crate::stats::SelectionStats> {
         let range = self.selection?;
         let sheet = self.sheets.get(self.active_sheet)?;
-        Some(crate::features::sheet::stats::calculate_selection_stats(
+        Some(crate::stats::calculate_selection_stats(
             sheet,
             &self.display_indices,
             range,

@@ -69,3 +69,16 @@ pub fn format_number_with_commas(s: &str) -> Cow<'_, str> {
 
     Cow::Owned(out)
 }
+
+pub fn column_index_to_letter(mut col: usize) -> String {
+    let mut s = String::new();
+    loop {
+        let rem = (col % 26) as u8;
+        s.push((b'A' + rem) as char);
+        if col < 26 {
+            break;
+        }
+        col = (col / 26) - 1;
+    }
+    s.chars().rev().collect()
+}

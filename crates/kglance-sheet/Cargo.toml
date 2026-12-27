@@ -1,0 +1,9 @@
+[package]
+name = "kglance-sheet"
+version.workspace = true
+edition = "2024"
+license = "AGPL-3.0-only"
+
+[dependencies]
+iced = { workspace = true }
+kglance-core = { workspace = true }
