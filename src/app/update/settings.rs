@@ -361,10 +361,16 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             }
             app.state.config.ui.custom_title_bar = enabled;
             app.commit_config_change("custom title bar changed");
-            if let Some(window_id) = app.window_id {
-                return iced::window::toggle_decorations(window_id);
+            let tasks: Vec<Task<Message>> = [app.window_id, app.settings_window_id]
+                .into_iter()
+                .flatten()
+                .map(iced::window::toggle_decorations)
+                .collect();
+            if tasks.is_empty() {
+                Task::none()
+            } else {
+                Task::batch(tasks)
             }
-            Task::none()
         }
         SettingsMsg::RememberWindowSizeChanged(enabled) => {
             app.state.config.ui.remember_window_size = enabled;
@@ -745,9 +751,17 @@ pub fn handle_settings_message(app: &mut KglanceApp, msg: SettingsMsg) -> Task<M
             let _ = app.save_config(&default_config);
             app.sync_global_menu_context();
             app.sync_global_menu_view_states();
-            let decoration_task = if custom_title_bar_changed && let Some(window_id) = app.window_id
-            {
-                iced::window::toggle_decorations(window_id)
+            let decoration_task = if custom_title_bar_changed {
+                let tasks: Vec<Task<Message>> = [app.window_id, app.settings_window_id]
+                    .into_iter()
+                    .flatten()
+                    .map(iced::window::toggle_decorations)
+                    .collect();
+                if tasks.is_empty() {
+                    Task::none()
+                } else {
+                    Task::batch(tasks)
+                }
             } else {
                 Task::none()
             };

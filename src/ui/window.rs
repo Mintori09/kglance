@@ -40,10 +40,6 @@ pub fn view_window_with_options<'a>(
         stack = stack.push(selection_layer);
     }
 
-    if matches!(state.view_mode, crate::core::ViewMode::Settings) {
-        stack = stack.push(settings_modal(state));
-    }
-
     if state.show_trash_confirm_dialog {
         stack = stack.push(trash_confirm_dialog(state));
     }
@@ -108,7 +104,7 @@ fn main_body<'a>(
             state.grid_search_visible,
             &state.grid_search_query,
         ),
-        crate::core::ViewMode::Detail | crate::core::ViewMode::Settings => preview_body,
+        crate::core::ViewMode::Detail => preview_body,
     }
 }
 
@@ -175,7 +171,7 @@ fn modal_backdrop<'a>(content: Element<'a, Message>) -> Element<'a, Message> {
     )
 }
 
-fn settings_modal<'a>(state: &'a KglanceState) -> Element<'a, Message> {
+pub fn view_settings_window<'a>(state: &'a KglanceState) -> Element<'a, Message> {
     let ui_config = crate::core::config::UiConfig {
         theme: state.config.ui.theme.clone(),
         theme_light: state.theme_light.name().to_string(),
@@ -219,9 +215,28 @@ fn settings_modal<'a>(state: &'a KglanceState) -> Element<'a, Message> {
         },
     );
 
-    let modal_box = container(settings_content).width(700.0).max_height(540.0);
-
-    modal_backdrop(modal_box.into())
+    if state.config.ui.custom_title_bar {
+        let modern = crate::ui::theme::modern::palette_for(state.app_theme);
+        container(
+            column![title_bar::settings_title_bar(state), settings_content]
+                .width(Length::Fill)
+                .height(Length::Fill),
+        )
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .style(move |theme: &iced::Theme| {
+            let mut style = default_root(theme);
+            style.border = iced::Border {
+                color: modern.border_hairline,
+                width: 1.0,
+                radius: 0.0.into(),
+            };
+            style
+        })
+        .into()
+    } else {
+        settings_content
+    }
 }
 
 fn trash_confirm_dialog<'a>(state: &'a KglanceState) -> Element<'a, Message> {
@@ -299,5 +314,17 @@ mod tests {
             duration: std::time::Duration::from_secs(8),
         });
         let _element: Element<'_, Message> = view_window(&state, container(text("")).into());
+    }
+
+    #[test]
+    fn test_view_settings_window_respects_custom_title_bar() {
+        let mut state = KglanceState::default();
+        state.config.ui.custom_title_bar = false;
+        {
+            let _native: Element<'_, Message> = view_settings_window(&state);
+        }
+
+        state.config.ui.custom_title_bar = true;
+        let _custom: Element<'_, Message> = view_settings_window(&state);
     }
 }

@@ -30,8 +30,9 @@ pub struct KglanceApp {
     pub is_daemon: bool,
     pub is_gui_open: Arc<std::sync::atomic::AtomicBool>,
     pub window_id: Option<iced::window::Id>,
+    pub settings_window_id: Option<iced::window::Id>,
     pub is_window_opening: bool,
-    pub last_titlebar_click: Option<std::time::Instant>,
+    pub last_titlebar_click: Option<(crate::app::messages::WindowTarget, std::time::Instant)>,
     pub current_content: Option<Arc<PreviewData>>,
     pub video: Option<iced_video_player::Video>,
     pub audio: Option<crate::features::audio::AudioPlayer>,
@@ -66,6 +67,7 @@ impl Default for KglanceApp {
             is_daemon: false,
             is_gui_open: Arc::new(AtomicBool::new(false)),
             window_id: None,
+            settings_window_id: None,
             is_window_opening: false,
             last_titlebar_click: None,
             current_content: None,
@@ -485,6 +487,7 @@ impl KglanceApp {
             is_daemon,
             is_gui_open,
             window_id: None,
+            settings_window_id: None,
             is_window_opening: false,
             last_titlebar_click: None,
             current_content: None,
@@ -1760,8 +1763,12 @@ impl KglanceApp {
     }
 
     /// Variant for [`iced::daemon`] which requires a `window::Id` parameter.
-    pub fn view_daemon(&self, _window_id: iced::window::Id) -> Element<'_, Message> {
-        self.view()
+    pub fn view_daemon(&self, window_id: iced::window::Id) -> Element<'_, Message> {
+        if self.settings_window_id == Some(window_id) {
+            crate::ui::window::view_settings_window(&self.state)
+        } else {
+            self.view()
+        }
     }
 
     pub fn subscription(&self) -> Subscription<Message> {
@@ -1772,16 +1779,19 @@ impl KglanceApp {
         let event_sub = iced::window::events()
             .map(|(id, event)| crate::app::messages::SystemMsg::WindowEvent(id, event).into());
 
-        let resize_sub = iced_window::resize_events().map(|(_id, size)| {
-            crate::app::messages::SystemMsg::WindowResized(size.width, size.height).into()
+        let resize_sub = iced_window::resize_events().map(|(id, size)| {
+            crate::app::messages::SystemMsg::WindowResized(id, size.width, size.height).into()
         });
 
-        let global_event_sub = iced::event::listen_with(|event, status, _window_id| match event {
+        let global_event_sub = iced::event::listen_with(|event, status, window_id| match event {
             iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { key, modifiers, .. }) => {
                 if matches!(status, iced::event::Status::Captured) {
                     None
                 } else {
-                    Some(crate::app::messages::SystemMsg::KeyPressed(key, modifiers).into())
+                    Some(
+                        crate::app::messages::SystemMsg::KeyPressed(window_id, key, modifiers)
+                            .into(),
+                    )
                 }
             }
             iced::Event::Keyboard(iced::keyboard::Event::KeyReleased {
@@ -1790,25 +1800,30 @@ impl KglanceApp {
                 if matches!(status, iced::event::Status::Captured) {
                     None
                 } else {
-                    Some(crate::app::messages::SystemMsg::KeyReleased(key, modifiers).into())
+                    Some(
+                        crate::app::messages::SystemMsg::KeyReleased(window_id, key, modifiers)
+                            .into(),
+                    )
                 }
             }
             iced::Event::Keyboard(iced::keyboard::Event::ModifiersChanged(modifiers)) => {
-                Some(Message::ModifiersUpdated(modifiers))
+                Some(Message::ModifiersUpdated(window_id, modifiers))
             }
             iced::Event::Mouse(iced::mouse::Event::CursorMoved { position }) => {
-                Some(Message::MouseMoved(position.x, position.y))
+                Some(Message::MouseMoved(window_id, position.x, position.y))
             }
             iced::Event::Mouse(iced::mouse::Event::ButtonPressed(iced::mouse::Button::Left)) => {
                 if matches!(status, iced::event::Status::Captured) {
                     None
                 } else {
-                    Some(Message::MousePressed(0.0, 0.0))
+                    Some(Message::MousePressed(window_id, 0.0, 0.0))
                 }
             }
             iced::Event::Mouse(iced::mouse::Event::ButtonReleased(iced::mouse::Button::Left))
             | iced::Event::Mouse(iced::mouse::Event::CursorLeft)
-            | iced::Event::Window(iced::window::Event::Unfocused) => Some(Message::MouseReleased),
+            | iced::Event::Window(iced::window::Event::Unfocused) => {
+                Some(Message::MouseReleased(window_id))
+            }
             iced::Event::Mouse(iced::mouse::Event::WheelScrolled { delta }) => {
                 let (dx, dy) = match delta {
                     iced::mouse::ScrollDelta::Lines { x, y } => (x * 80.0, y * 80.0),
@@ -1817,7 +1832,11 @@ impl KglanceApp {
                         y * crate::core::scroll::TOUCHPAD_SCROLL_MULTIPLIER,
                     ),
                 };
-                Some(Message::ScrollDelta { x: dx, y: dy })
+                Some(Message::ScrollDelta {
+                    window_id,
+                    x: dx,
+                    y: dy,
+                })
             }
             _ => None,
         });
@@ -2095,6 +2114,7 @@ pub(crate) mod test_util {
             is_daemon: false,
             is_gui_open: std::sync::Arc::new(std::sync::atomic::AtomicBool::new(false)),
             window_id: None,
+            settings_window_id: None,
             is_window_opening: false,
             last_titlebar_click: None,
             current_content: content.map(Arc::new),

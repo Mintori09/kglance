@@ -21,7 +21,7 @@ pub fn handle_grid_thumbnail_loaded(
 pub fn handle_toggle_view_mode(app: &mut KglanceApp) -> Task<Message> {
     match &app.state.view_mode {
         crate::core::ViewMode::Detail => enter_grid_view(app),
-        crate::core::ViewMode::Grid(_) | crate::core::ViewMode::Settings => {
+        crate::core::ViewMode::Grid(_) => {
             app.state.view_mode = crate::core::ViewMode::Detail;
             Task::none()
         }

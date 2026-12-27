@@ -791,20 +791,28 @@ fn subscription_ignores_captured_keyboard_and_mouse_events() {
     let mouse_event =
         iced::Event::Mouse(iced::mouse::Event::ButtonPressed(iced::mouse::Button::Left));
 
+    let dummy_window_id = iced::window::Id::unique();
     let filter = |event: iced::Event, status: iced::event::Status| -> Option<crate::app::Message> {
         match event {
             iced::Event::Keyboard(iced::keyboard::Event::KeyPressed { key, modifiers, .. }) => {
                 if matches!(status, iced::event::Status::Captured) {
                     None
                 } else {
-                    Some(crate::app::messages::SystemMsg::KeyPressed(key, modifiers).into())
+                    Some(
+                        crate::app::messages::SystemMsg::KeyPressed(
+                            dummy_window_id,
+                            key,
+                            modifiers,
+                        )
+                        .into(),
+                    )
                 }
             }
             iced::Event::Mouse(iced::mouse::Event::ButtonPressed(iced::mouse::Button::Left)) => {
                 if matches!(status, iced::event::Status::Captured) {
                     None
                 } else {
-                    Some(crate::app::Message::MousePressed(0.0, 0.0))
+                    Some(crate::app::Message::MousePressed(dummy_window_id, 0.0, 0.0))
                 }
             }
             _ => None,

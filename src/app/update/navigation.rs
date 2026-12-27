@@ -232,14 +232,13 @@ pub fn handle_sort_by_field(app: &mut KglanceApp, field: crate::core::SortField)
 }
 
 pub fn handle_toggle_settings(app: &mut KglanceApp) -> Task<Message> {
-    if matches!(app.state.view_mode, crate::core::ViewMode::Settings) {
-        app.state.view_mode = crate::core::ViewMode::Detail;
-        Task::none()
+    if app.settings_window_id.is_some() {
+        app.close_settings_window()
     } else {
-        app.state.view_mode = crate::core::ViewMode::Settings;
+        let open_task = app.open_settings_window();
         let fonts = crate::ui::views::setting_page::get_system_fonts();
-        if fonts.is_empty() {
-            return Task::perform(
+        let font_task = if fonts.is_empty() {
+            Task::perform(
                 async {
                     let _ = tokio::task::spawn_blocking(
                         crate::ui::views::setting_page::load_system_fonts,
@@ -247,11 +246,14 @@ pub fn handle_toggle_settings(app: &mut KglanceApp) -> Task<Message> {
                     .await;
                 },
                 |()| Message::Settings(crate::app::messages::SettingsMsg::SystemFontsLoaded),
-            );
-        } else if app.state.font_combos.is_empty() {
-            app.state.font_combos.populate(fonts);
-        }
-        Task::none()
+            )
+        } else {
+            if app.state.font_combos.is_empty() {
+                app.state.font_combos.populate(fonts);
+            }
+            Task::none()
+        };
+        Task::batch([open_task, font_task])
     }
 }
 
@@ -448,17 +450,17 @@ mod tests {
     }
 
     #[test]
-    fn test_handle_toggle_settings_toggles_view_mode() {
+    fn test_handle_toggle_settings_toggles_settings_window() {
         let mut app = create_test_app(vec![], 0, vec![]);
+        assert!(matches!(app.state.view_mode, crate::core::ViewMode::Detail));
+        assert!(app.settings_window_id.is_none());
+
+        let _ = handle_toggle_settings(&mut app);
+        assert!(app.settings_window_id.is_some());
         assert!(matches!(app.state.view_mode, crate::core::ViewMode::Detail));
 
         let _ = handle_toggle_settings(&mut app);
-        assert!(matches!(
-            app.state.view_mode,
-            crate::core::ViewMode::Settings
-        ));
-
-        let _ = handle_toggle_settings(&mut app);
+        assert!(app.settings_window_id.is_none());
         assert!(matches!(app.state.view_mode, crate::core::ViewMode::Detail));
     }
 }

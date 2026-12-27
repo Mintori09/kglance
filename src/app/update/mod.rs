@@ -152,36 +152,52 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
         Message::InlineMedia(msg) => inline_media::handle_inline_media(app, msg),
         Message::Action(msg) => match msg {
             crate::app::messages::ActionMsg::OpenClicked => app.handle_open_clicked(),
-            crate::app::messages::ActionMsg::WindowDrag => {
-                if let Some(id) = app.window_id {
+            crate::app::messages::ActionMsg::WindowDrag(target) => {
+                let id = match target {
+                    crate::app::messages::WindowTarget::Preview => app.window_id,
+                    crate::app::messages::WindowTarget::Settings => app.settings_window_id,
+                };
+                if let Some(id) = id {
                     let now = std::time::Instant::now();
-                    if let Some(prev) = app.last_titlebar_click
-                        && now.duration_since(prev) <= std::time::Duration::from_millis(300)
+                    if let Some((prev_target, prev_time)) = app.last_titlebar_click
+                        && prev_target == target
+                        && now.duration_since(prev_time) <= std::time::Duration::from_millis(300)
                     {
                         app.last_titlebar_click = None;
                         return iced::window::toggle_maximize(id);
                     }
-                    app.last_titlebar_click = Some(now);
+                    app.last_titlebar_click = Some((target, now));
                     iced::window::drag(id)
                 } else {
                     Task::none()
                 }
             }
-            crate::app::messages::ActionMsg::WindowMinimize => {
-                if let Some(id) = app.window_id {
+            crate::app::messages::ActionMsg::WindowMinimize(target) => {
+                let id = match target {
+                    crate::app::messages::WindowTarget::Preview => app.window_id,
+                    crate::app::messages::WindowTarget::Settings => app.settings_window_id,
+                };
+                if let Some(id) = id {
                     iced::window::minimize(id, true)
                 } else {
                     Task::none()
                 }
             }
-            crate::app::messages::ActionMsg::WindowToggleMaximize => {
-                if let Some(id) = app.window_id {
+            crate::app::messages::ActionMsg::WindowToggleMaximize(target) => {
+                let id = match target {
+                    crate::app::messages::WindowTarget::Preview => app.window_id,
+                    crate::app::messages::WindowTarget::Settings => app.settings_window_id,
+                };
+                if let Some(id) = id {
                     iced::window::toggle_maximize(id)
                 } else {
                     Task::none()
                 }
             }
-            crate::app::messages::ActionMsg::WindowClose => app.handle_close(),
+            crate::app::messages::ActionMsg::WindowClose(target) => match target {
+                crate::app::messages::WindowTarget::Preview => app.handle_close(),
+                crate::app::messages::WindowTarget::Settings => app.close_settings_window(),
+            },
             crate::app::messages::ActionMsg::CopyPathClicked => app.handle_copy_path(),
             crate::app::messages::ActionMsg::BackClicked => Task::none(),
             crate::app::messages::ActionMsg::CloseRequested => app.handle_close(),
@@ -190,8 +206,12 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
             crate::app::messages::ActionMsg::StartDragOut => handle_start_drag_out(app),
         },
         Message::System(msg) => match msg {
-            crate::app::messages::SystemMsg::WindowResized(width, height) => {
-                misc::update_current_window_size(app, width, height)
+            crate::app::messages::SystemMsg::WindowResized(window_id, width, height) => {
+                if app.settings_window_id == Some(window_id) {
+                    Task::none()
+                } else {
+                    misc::update_current_window_size(app, width, height)
+                }
             }
             crate::app::messages::SystemMsg::ThemeToggled => misc::handle_theme_toggled(app),
             crate::app::messages::SystemMsg::DaemonOpenWindow { path } => {
@@ -240,11 +260,32 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
             crate::app::messages::SystemMsg::WindowEvent(id, event) => {
                 app.handle_window_event(id, event)
             }
-            crate::app::messages::SystemMsg::KeyPressed(key, modifiers) => {
-                app.handle_key_pressed(key, modifiers)
+            crate::app::messages::SystemMsg::KeyPressed(window_id, key, modifiers) => {
+                if app.settings_window_id == Some(window_id) {
+                    let is_escape = matches!(
+                        key,
+                        iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape)
+                    );
+                    let is_ctrl_comma = (modifiers.control() || modifiers.command())
+                        && matches!(
+                            key,
+                            iced::keyboard::Key::Character(ref c) if c.as_str() == ","
+                        );
+                    if is_escape || is_ctrl_comma {
+                        app.close_settings_window()
+                    } else {
+                        Task::none()
+                    }
+                } else {
+                    app.handle_key_pressed(key, modifiers)
+                }
             }
-            crate::app::messages::SystemMsg::KeyReleased(key, modifiers) => {
-                app.handle_key_released(key, modifiers)
+            crate::app::messages::SystemMsg::KeyReleased(window_id, key, modifiers) => {
+                if app.settings_window_id == Some(window_id) {
+                    Task::none()
+                } else {
+                    app.handle_key_released(key, modifiers)
+                }
             }
             crate::app::messages::SystemMsg::ToastDismissed(id) => {
                 misc::handle_toast_dismissed(app, id)
@@ -1257,14 +1298,44 @@ fn update_message(app: &mut KglanceApp, message: Message) -> Task<Message> {
         },
         Message::CtrlHeldChanged(held) => app.handle_ctrl_changed(held),
         Message::ShiftHeldChanged(held) => app.handle_shift_changed(held),
-        Message::ModifiersUpdated(modifiers) => app.handle_modifiers_changed(modifiers),
-        Message::ScrollDelta { x, y } => app.handle_scroll_delta(x, y),
+        Message::ModifiersUpdated(window_id, modifiers) => {
+            if app.settings_window_id == Some(window_id) {
+                Task::none()
+            } else {
+                app.handle_modifiers_changed(modifiers)
+            }
+        }
+        Message::ScrollDelta { window_id, x, y } => {
+            if app.settings_window_id == Some(window_id) {
+                Task::none()
+            } else {
+                app.handle_scroll_delta(x, y)
+            }
+        }
         Message::SortByFieldClicked(field) => navigation::handle_sort_by_field(app, field),
         Message::SidebarDragStarted => misc::handle_sidebar_drag_started(app),
         Message::SidebarDragEnded => misc::handle_sidebar_drag_ended(app),
-        Message::MouseMoved(x, y) => misc::handle_mouse_moved(app, x, y),
-        Message::MousePressed(x, y) => misc::handle_mouse_pressed(app, x, y),
-        Message::MouseReleased => misc::handle_mouse_released(app),
+        Message::MouseMoved(window_id, x, y) => {
+            if app.settings_window_id == Some(window_id) {
+                Task::none()
+            } else {
+                misc::handle_mouse_moved(app, x, y)
+            }
+        }
+        Message::MousePressed(window_id, x, y) => {
+            if app.settings_window_id == Some(window_id) {
+                Task::none()
+            } else {
+                misc::handle_mouse_pressed(app, x, y)
+            }
+        }
+        Message::MouseReleased(window_id) => {
+            if app.settings_window_id == Some(window_id) {
+                Task::none()
+            } else {
+                misc::handle_mouse_released(app)
+            }
+        }
         Message::GlobalMenu(msg) => global_menu::handle_global_menu_msg(app, msg),
     }
 }

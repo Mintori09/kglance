@@ -359,6 +359,12 @@ pub enum ComicMsg {
     },
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WindowTarget {
+    Preview,
+    Settings,
+}
+
 #[derive(Debug, Clone)]
 pub enum ActionMsg {
     OpenClicked,
@@ -368,10 +374,10 @@ pub enum ActionMsg {
     CopyText(String),
     ShowInFolder,
     StartDragOut,
-    WindowDrag,
-    WindowMinimize,
-    WindowToggleMaximize,
-    WindowClose,
+    WindowDrag(WindowTarget),
+    WindowMinimize(WindowTarget),
+    WindowToggleMaximize(WindowTarget),
+    WindowClose(WindowTarget),
 }
 
 #[derive(Debug, Clone)]
@@ -408,15 +414,23 @@ pub enum SystemMsg {
         generation_id: usize,
     },
     WindowEvent(iced::window::Id, iced::window::Event),
-    KeyPressed(iced::keyboard::Key, iced::keyboard::Modifiers),
-    KeyReleased(iced::keyboard::Key, iced::keyboard::Modifiers),
+    KeyPressed(
+        iced::window::Id,
+        iced::keyboard::Key,
+        iced::keyboard::Modifiers,
+    ),
+    KeyReleased(
+        iced::window::Id,
+        iced::keyboard::Key,
+        iced::keyboard::Modifiers,
+    ),
     ToastDismissed(u64),
     OpenLink(String),
     FilePreviewError(String),
     ActiveFileModified(String),
     ActiveFileDeleted(String),
     DirectoryChanged(std::path::PathBuf),
-    WindowResized(f32, f32),
+    WindowResized(iced::window::Id, f32, f32),
     /// Debounced save of the remembered window size, tagged with its resize generation.
     WindowSizeSaveDue(u64),
     ReadPositionsTick,
@@ -627,18 +641,22 @@ pub enum Message {
 
     // Layout / Global Events
     SmoothScrollTick(std::time::Instant),
-    ScrollDelta { x: f32, y: f32 },
+    ScrollDelta {
+        window_id: iced::window::Id,
+        x: f32,
+        y: f32,
+    },
     CtrlHeldChanged(bool),
     ShiftHeldChanged(bool),
-    ModifiersUpdated(iced::keyboard::Modifiers),
+    ModifiersUpdated(iced::window::Id, iced::keyboard::Modifiers),
     SortByFieldClicked(kglance_core::shared_types::SortField),
 
     // Sidebar resize / Mouse drag (shared by Markdown & Epub)
     SidebarDragStarted,
     SidebarDragEnded,
-    MouseMoved(f32, f32),
-    MousePressed(f32, f32),
-    MouseReleased,
+    MouseMoved(iced::window::Id, f32, f32),
+    MousePressed(iced::window::Id, f32, f32),
+    MouseReleased(iced::window::Id),
 }
 
 impl From<ActionMsg> for Message {

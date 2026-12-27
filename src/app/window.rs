@@ -10,6 +10,8 @@ use crate::core::{PreviewData, ToastInfo};
 
 const TOAST_DURATION_SECS: u64 = 2;
 const MIN_GRID_COLUMNS: usize = 1;
+const SETTINGS_WINDOW_SIZE: Size = Size::new(740.0, 580.0);
+const SETTINGS_WINDOW_MIN_SIZE: Size = Size::new(620.0, 460.0);
 
 impl KglanceApp {
     pub fn title(&self) -> String {
@@ -24,8 +26,12 @@ impl KglanceApp {
         }
     }
 
-    pub fn title_daemon(&self, _window_id: iced::window::Id) -> String {
-        self.title()
+    pub fn title_daemon(&self, window_id: iced::window::Id) -> String {
+        if self.settings_window_id == Some(window_id) {
+            "Kglance Settings".to_string()
+        } else {
+            self.title()
+        }
     }
 
     fn update_grid_cols(&mut self, window_width: f32, window_height: f32) {
@@ -81,16 +87,14 @@ impl KglanceApp {
         crate::core::dnd::cleanup_temp_dnd_dir();
         crate::core::utils::trim_process_memory();
 
+        let close_settings = self.close_settings_window();
         if self.is_daemon {
-            self.window_id.take().map_or_else(Task::none, window::close)
+            let close_preview = self.window_id.take().map_or_else(Task::none, window::close);
+            Task::batch([close_preview, close_settings])
         } else {
             let _ = std::io::Write::flush(&mut std::io::stdout());
-            self.window_id.take().map_or_else(
-                || {
-                    std::process::exit(0);
-                },
-                window::close,
-            )
+            let close_preview = self.window_id.take().map_or_else(Task::none, window::close);
+            Task::batch([close_preview, close_settings, iced::exit()])
         }
     }
 
@@ -208,11 +212,49 @@ impl KglanceApp {
         open_task.map(|_| Message::None)
     }
 
+    pub(crate) fn open_settings_window(&mut self) -> Task<Message> {
+        if let Some(id) = self.settings_window_id {
+            return window::gain_focus(id);
+        }
+
+        let settings = WindowSettings {
+            size: SETTINGS_WINDOW_SIZE,
+            min_size: Some(SETTINGS_WINDOW_MIN_SIZE),
+            icon: crate::load_app_icon(),
+            decorations: !self.state.config.ui.custom_title_bar,
+            exit_on_close_request: false,
+            platform_specific: crate::platform_window_settings(),
+            ..Default::default()
+        };
+
+        let (id, open_task) = window::open(settings);
+        self.settings_window_id = Some(id);
+        open_task.map(|_| Message::None)
+    }
+
+    pub(crate) fn close_settings_window(&mut self) -> Task<Message> {
+        self.settings_window_id
+            .take()
+            .map_or_else(Task::none, window::close)
+    }
+
     pub fn handle_window_event(
         &mut self,
         window_id: window::Id,
         event: WindowEvent,
     ) -> Task<Message> {
+        if self.settings_window_id == Some(window_id) {
+            return match event {
+                WindowEvent::Opened { .. } => Task::none(),
+                WindowEvent::CloseRequested => self.close_settings_window(),
+                WindowEvent::Closed => {
+                    self.settings_window_id = None;
+                    Task::none()
+                }
+                _ => Task::none(),
+            };
+        }
+
         match event {
             WindowEvent::Opened { size, .. } => self.handle_window_opened(window_id, size),
             WindowEvent::CloseRequested => self.handle_window_close_requested(window_id),
@@ -340,7 +382,8 @@ impl KglanceApp {
                 .store(false, std::sync::atomic::Ordering::Release);
             crate::core::dnd::cleanup_temp_dnd_dir();
             crate::core::utils::trim_process_memory();
-            window::close(window_id)
+            let close_settings = self.close_settings_window();
+            Task::batch([window::close(window_id), close_settings])
         } else {
             self.close_current()
         }
@@ -498,5 +541,118 @@ mod tests {
                 .map(|p| p.scroll_y),
             Some(240.0)
         );
+    }
+
+    #[test]
+    fn test_settings_window_lifecycle_isolated_from_preview() {
+        let mut app = test_app(Some(crate::app::test_util::markdown_content("# Hello")));
+        app.is_daemon = true;
+        let preview_id = iced::window::Id::unique();
+        let _ = app.handle_window_opened(preview_id, iced::Size::new(900.0, 700.0));
+        let original_cols = app.state.grid_cols;
+        assert!(app.is_gui_open.load(std::sync::atomic::Ordering::Acquire));
+
+        let _ = app.open_settings_window();
+        let settings_id = app.settings_window_id.expect("settings window should open");
+        assert_ne!(settings_id, preview_id);
+        assert_eq!(app.window_id, Some(preview_id));
+        assert_eq!(app.title_daemon(settings_id), "Kglance Settings");
+
+        // Opening settings window event must not overwrite preview state
+        let _ = app.handle_window_event(
+            settings_id,
+            iced::window::Event::Opened {
+                position: None,
+                size: iced::Size::new(740.0, 580.0),
+            },
+        );
+        assert_eq!(app.window_id, Some(preview_id));
+        assert_eq!(app.state.grid_cols, original_cols);
+
+        // Unfocused event on settings window must not reset preview ctrl_held
+        app.ctrl_held = true;
+        let _ = app.handle_window_event(settings_id, iced::window::Event::Unfocused);
+        assert!(app.ctrl_held);
+
+        // Non-close key / resize / scroll / mouse release on settings window are ignored
+        let _ = app.update(
+            crate::app::messages::SystemMsg::WindowResized(settings_id, 500.0, 400.0).into(),
+        );
+        assert_eq!(app.state.window_width, 900.0);
+
+        let _ = app.update(
+            crate::app::messages::SystemMsg::KeyPressed(
+                settings_id,
+                iced::keyboard::Key::Character("j".into()),
+                iced::keyboard::Modifiers::empty(),
+            )
+            .into(),
+        );
+        assert!(app.settings_window_id.is_some());
+
+        let _ = app.update(crate::app::Message::MouseReleased(settings_id));
+
+        // Escape on settings window closes settings without closing preview
+        let _ = app.update(
+            crate::app::messages::SystemMsg::KeyPressed(
+                settings_id,
+                iced::keyboard::Key::Named(iced::keyboard::key::Named::Escape),
+                iced::keyboard::Modifiers::empty(),
+            )
+            .into(),
+        );
+        assert!(app.settings_window_id.is_none());
+        assert_eq!(app.window_id, Some(preview_id));
+        assert!(app.is_gui_open.load(std::sync::atomic::Ordering::Acquire));
+
+        // Ctrl+, on settings window also closes settings (using modifiers directly)
+        let _ = app.open_settings_window();
+        let settings_id = app
+            .settings_window_id
+            .expect("settings window should reopen");
+        app.ctrl_held = false;
+        let _ = app.update(
+            crate::app::messages::SystemMsg::KeyPressed(
+                settings_id,
+                iced::keyboard::Key::Character(",".into()),
+                iced::keyboard::Modifiers::CTRL,
+            )
+            .into(),
+        );
+        assert!(app.settings_window_id.is_none());
+
+        // External Closed event clears stale settings_window_id
+        let _ = app.open_settings_window();
+        let settings_id = app
+            .settings_window_id
+            .expect("settings window should reopen");
+        let _ = app.handle_window_event(settings_id, iced::window::Event::Closed);
+        assert!(app.settings_window_id.is_none());
+
+        // Closing preview window also closes open settings window
+        let _ = app.open_settings_window();
+        assert!(app.settings_window_id.is_some());
+        let _ = app.handle_window_close_requested(preview_id);
+        assert!(app.window_id.is_none());
+        assert!(app.settings_window_id.is_none());
+    }
+
+    #[test]
+    fn test_settings_window_close_action_keeps_preview_open() {
+        let mut app = test_app(Some(crate::app::test_util::markdown_content("# Hello")));
+        app.is_daemon = true;
+        let preview_id = iced::window::Id::unique();
+        let _ = app.handle_window_opened(preview_id, iced::Size::new(900.0, 700.0));
+        let _ = app.open_settings_window();
+        assert!(app.settings_window_id.is_some());
+
+        let _ = app.update(
+            crate::app::messages::ActionMsg::WindowClose(
+                crate::app::messages::WindowTarget::Settings,
+            )
+            .into(),
+        );
+        assert!(app.settings_window_id.is_none());
+        assert_eq!(app.window_id, Some(preview_id));
     }
 }

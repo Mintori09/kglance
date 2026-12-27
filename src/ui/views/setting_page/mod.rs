@@ -3,14 +3,13 @@ use iced::{Alignment, Element, Font, Theme};
 use std::process::Command;
 use std::sync::OnceLock;
 
-use crate::app::messages::{Message, NavigationMsg, SettingsMsg};
+use crate::app::messages::{Message, SettingsMsg};
 use crate::core::SettingTab;
 use crate::core::config::{CacheConfig, ScrollConfigOptions, UiConfig};
-use crate::ui::theme::color::BaseColors;
 use crate::ui::theme::font::get_main_font;
 use crate::ui::theme::tokens::{spacing, typography};
 use crate::ui::theme::{
-    default_button, default_card, default_inset, default_row_button, default_slider,
+    default_button, default_inset, default_root, default_row_button, default_slider,
     default_toggler,
 };
 
@@ -122,8 +121,6 @@ pub(super) fn build_setting_row<'a>(
     .into()
 }
 
-const TITLE_FONT_SIZE: f32 = typography::TITLE;
-
 pub struct SettingsPageContext<'a, 'b> {
     pub theme: &'b Theme,
     pub config: &'b UiConfig,
@@ -138,24 +135,7 @@ pub struct SettingsPageContext<'a, 'b> {
 }
 
 pub fn settings_page<'a>(ctx: SettingsPageContext<'a, '_>) -> Element<'a, Message> {
-    let base_colors = BaseColors::palette(ctx.theme);
     let main_font = get_main_font(ctx.config.font_family.as_deref());
-
-    // Header: Title + Close (✕)
-    let header_row = row![
-        text("Application settings")
-            .size(TITLE_FONT_SIZE)
-            .font(main_font)
-            .style(move |_| iced::widget::text::Style {
-                color: Some(base_colors.text)
-            }),
-        iced::widget::Space::new().width(iced::Length::Fill),
-        button(text("✕").size(typography::BODY_MD).font(main_font))
-            .on_press(NavigationMsg::ToggleSettingsClicked.into())
-            .style(default_button)
-            .padding([spacing::XS, spacing::S])
-    ]
-    .align_y(Alignment::Center);
 
     // Segmented Tabs: [ Appearance ] [ Window ] [ Previews ] [ Cache & Scroll ]
     let tab_button = |label: &'static str, tab: SettingTab| {
@@ -224,12 +204,13 @@ pub fn settings_page<'a>(ctx: SettingsPageContext<'a, '_>) -> Element<'a, Messag
     ]
     .align_y(Alignment::Center);
 
-    let modal_layout =
-        column![header_row, segmented_tabs, scrollable_content, footer_row,].spacing(spacing::M);
+    let page_layout = column![segmented_tabs, scrollable_content, footer_row,].spacing(spacing::M);
 
-    container(modal_layout)
+    container(page_layout)
+        .width(iced::Length::Fill)
+        .height(iced::Length::Fill)
         .padding(spacing::L)
-        .style(default_card)
+        .style(default_root)
         .into()
 }
 

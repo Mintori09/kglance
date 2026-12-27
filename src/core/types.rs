@@ -51,7 +51,6 @@ pub enum ViewMode {
     #[default]
     Detail,
     Grid(Vec<GridThumbnail>),
-    Settings,
 }
 
 pub const GRID_ITEM_WIDTH: f32 = 150.0;

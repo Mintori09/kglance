@@ -9,7 +9,7 @@ use iced::{
 };
 
 use crate::app::Message;
-use crate::app::messages::{ActionMsg, NavigationMsg};
+use crate::app::messages::{ActionMsg, NavigationMsg, WindowTarget};
 use crate::core::KglanceState;
 use crate::ui::theme::default_tooltip;
 use crate::ui::theme::modern::{ModernPalette, chrome, palette_for};
@@ -90,7 +90,9 @@ pub(super) fn title_bar<'a>(state: &'a KglanceState, mode: TitleBarMode) -> Elem
         .align_y(Alignment::Center)
         .clip(true),
     )
-    .on_press(Message::Action(ActionMsg::WindowDrag));
+    .on_press(Message::Action(ActionMsg::WindowDrag(
+        WindowTarget::Preview,
+    )));
 
     let open_btn = icon_button(
         &HANDLE_EXTERNAL,
@@ -119,7 +121,7 @@ pub(super) fn title_bar<'a>(state: &'a KglanceState, mode: TitleBarMode) -> Elem
         &HANDLE_MINIMIZE,
         "Minimize",
         main_font,
-        Message::Action(ActionMsg::WindowMinimize),
+        Message::Action(ActionMsg::WindowMinimize(WindowTarget::Preview)),
         modern,
         TitleBarButtonKind::WindowControl,
     );
@@ -127,7 +129,7 @@ pub(super) fn title_bar<'a>(state: &'a KglanceState, mode: TitleBarMode) -> Elem
         &HANDLE_MAXIMIZE,
         "Maximize",
         main_font,
-        Message::Action(ActionMsg::WindowToggleMaximize),
+        Message::Action(ActionMsg::WindowToggleMaximize(WindowTarget::Preview)),
         modern,
         TitleBarButtonKind::WindowControl,
     );
@@ -135,7 +137,7 @@ pub(super) fn title_bar<'a>(state: &'a KglanceState, mode: TitleBarMode) -> Elem
         &HANDLE_CLOSE,
         "Close",
         main_font,
-        Message::Action(ActionMsg::WindowClose),
+        Message::Action(ActionMsg::WindowClose(WindowTarget::Preview)),
         modern,
         TitleBarButtonKind::Close,
     );
@@ -158,6 +160,84 @@ pub(super) fn title_bar<'a>(state: &'a KglanceState, mode: TitleBarMode) -> Elem
         row(action_btns).spacing(2).align_y(Alignment::Center),
         sep,
         row(win_btns).spacing(2).align_y(Alignment::Center),
+    ]
+    .spacing(spacing::S)
+    .align_y(Alignment::Center)
+    .height(chrome::TITLEBAR_HEIGHT - 1.0);
+
+    let body = container(bar)
+        .width(Length::Fill)
+        .height(chrome::TITLEBAR_HEIGHT - 1.0)
+        .padding(
+            iced::Padding::new(0.0)
+                .left(chrome::TITLEBAR_PADDING_LEFT)
+                .right(chrome::TITLEBAR_PADDING_RIGHT),
+        )
+        .align_y(Alignment::Center)
+        .style(move |_: &iced::Theme| chrome::title_bar_style(modern));
+
+    let divider = container(Space::new())
+        .width(Length::Fill)
+        .height(1)
+        .style(move |_: &iced::Theme| chrome::divider_style(modern));
+
+    column![body, divider].into()
+}
+
+pub(super) fn settings_title_bar<'a>(state: &'a KglanceState) -> Element<'a, Message> {
+    let modern = palette_for(state.app_theme);
+    let main_font = crate::ui::theme::font::get_main_font(state.config.ui.font_family.as_deref());
+
+    let title_text = text("Kglance Settings")
+        .size(chrome::TITLEBAR_TEXT_SIZE)
+        .font(Font {
+            weight: iced::font::Weight::Medium,
+            ..main_font
+        })
+        .color(modern.text_primary)
+        .wrapping(text::Wrapping::None);
+
+    let drag_region = mouse_area(
+        container(row![title_text, Space::new().width(Length::Fill)].align_y(Alignment::Center))
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .align_y(Alignment::Center)
+            .clip(true),
+    )
+    .on_press(Message::Action(ActionMsg::WindowDrag(
+        WindowTarget::Settings,
+    )));
+
+    let min_btn = icon_button(
+        &HANDLE_MINIMIZE,
+        "Minimize",
+        main_font,
+        Message::Action(ActionMsg::WindowMinimize(WindowTarget::Settings)),
+        modern,
+        TitleBarButtonKind::WindowControl,
+    );
+    let max_btn = icon_button(
+        &HANDLE_MAXIMIZE,
+        "Maximize",
+        main_font,
+        Message::Action(ActionMsg::WindowToggleMaximize(WindowTarget::Settings)),
+        modern,
+        TitleBarButtonKind::WindowControl,
+    );
+    let close_btn = icon_button(
+        &HANDLE_CLOSE,
+        "Close",
+        main_font,
+        Message::Action(ActionMsg::WindowClose(WindowTarget::Settings)),
+        modern,
+        TitleBarButtonKind::Close,
+    );
+
+    let bar = row![
+        drag_region,
+        row![min_btn, max_btn, close_btn]
+            .spacing(2)
+            .align_y(Alignment::Center),
     ]
     .spacing(spacing::S)
     .align_y(Alignment::Center)

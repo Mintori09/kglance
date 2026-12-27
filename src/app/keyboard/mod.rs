@@ -182,14 +182,6 @@ impl super::KglanceApp {
             }
         }
 
-        if matches!(self.state.view_mode, crate::core::ViewMode::Settings) {
-            if matches!(chord.map(|c| c.key), Some(KeyPattern::Named(Named::Escape))) {
-                return self
-                    .update(crate::app::messages::NavigationMsg::ToggleSettingsClicked.into());
-            }
-            return Task::none();
-        }
-
         if let Some(chord) = chord
             && let Some((show_info, close_msg, next_msg, prev_msg)) = self
                 .state
@@ -573,7 +565,6 @@ impl super::KglanceApp {
                 _ => None,
             },
             crate::core::ViewMode::Grid(_) => self.handle_grid_navigation(key),
-            crate::core::ViewMode::Settings => None,
         }
     }
 

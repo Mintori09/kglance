@@ -69,7 +69,7 @@ pub async fn is_on_current_desktop() -> Option<bool> {
     var onCurrent = false;
     for (var i = 0; i < workspace.stackingOrder.length; ++i) {{
         var win = workspace.stackingOrder[i];
-        if (win.pid === targetPid || win.resourceClass === "kglance") {{
+        if ((win.pid === targetPid || win.resourceClass === "kglance") && win.caption !== "Kglance Settings") {{
             for (var j = 0; j < win.desktops.length; ++j) {{
                 if (win.desktops[j] === workspace.currentDesktop || (win.desktops[j].id && win.desktops[j].id === workspace.currentDesktop.id)) {{
                     onCurrent = true;

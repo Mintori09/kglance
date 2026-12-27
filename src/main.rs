@@ -284,7 +284,7 @@ fn run_standalone_internal(
     };
     let max_size = None;
     let resizable = true;
-    iced::application(
+    iced::daemon(
         move || {
             let (mut app, task) = KglanceApp::new(
                 reg.clone(),
@@ -298,29 +298,33 @@ fn run_standalone_internal(
                 app.is_bench_mode = true;
                 app.bench_start_time = Some(start_time);
             }
+            let window_settings = iced::window::Settings {
+                visible: true,
+                min_size,
+                max_size,
+                size: initial_size,
+                resizable,
+                icon: window_icon.clone(),
+                exit_on_close_request: false,
+                decorations: !custom_title_bar,
+                platform_specific: kglance::platform_window_settings(),
+                ..Default::default()
+            };
+            let (_, open_task) = iced::window::open(window_settings);
             let duration = start_time.elapsed();
             log_info!("[PERF] PreviewWindow GUI initialized in: {:?}", duration);
-            (app, task)
+            (
+                app,
+                iced::Task::batch([task, open_task.map(|_| kglance::app::Message::None)]),
+            )
         },
         KglanceApp::update,
-        KglanceApp::view,
+        KglanceApp::view_daemon,
     )
-    .window(iced::window::Settings {
-        visible: true,
-        min_size,
-        max_size,
-        size: initial_size,
-        resizable,
-        icon: window_icon,
-        exit_on_close_request: false,
-        decorations: !custom_title_bar,
-        platform_specific: kglance::platform_window_settings(),
-        ..Default::default()
-    })
     .default_font(default_font)
-    .title(KglanceApp::title)
+    .title(KglanceApp::title_daemon)
     .subscription(KglanceApp::subscription)
-    .theme(KglanceApp::theme)
+    .theme(KglanceApp::theme_daemon)
     .run()?;
 
     log_info!("Standalone event loop quit.");

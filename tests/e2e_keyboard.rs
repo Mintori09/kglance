@@ -9,7 +9,6 @@ use kglance::app::KglanceApp;
 use kglance::app::messages::{ActionMsg, JsonMsg, NavigationMsg, SystemMsg, TrashMsg};
 use kglance::core::PreviewData;
 use kglance::core::config::AppConfig;
-use kglance::core::types::ViewMode;
 use kglance::engine::registry::build_registry;
 use kglance::features::sheet::types::CellCoord;
 
@@ -74,15 +73,13 @@ fn test_general_close_and_modal_shortcuts() {
     // CloseRequested updates window state cleanly
     let _ = app.update(ActionMsg::CloseRequested.into());
 
-    // Ctrl+, toggles Settings view
-    assert_ne!(app.state.view_mode, ViewMode::Settings);
+    assert!(app.settings_window_id.is_none());
     let _ = app.handle_key_pressed(Key::Character(",".into()), Modifiers::CTRL);
     let _ = app.update(NavigationMsg::ToggleSettingsClicked.into());
-    assert_eq!(app.state.view_mode, ViewMode::Settings);
+    assert!(app.settings_window_id.is_some());
 
-    // Toggle back out of Settings
     let _ = app.update(NavigationMsg::ToggleSettingsClicked.into());
-    assert_ne!(app.state.view_mode, ViewMode::Settings);
+    assert!(app.settings_window_id.is_none());
 
     // Ctrl+T toggles Light/Dark theme
     let initial_theme = app.state.app_theme;
