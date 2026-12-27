@@ -1,6 +1,6 @@
-use crate::app::messages::Message;
 use crate::features::lightbox::ops::LightboxHost;
 use iced::Task;
+use kglance_messages::Message;
 
 pub fn handle_open_image_lightbox(host: &mut impl LightboxHost, path: String) -> Task<Message> {
     let all_images = collect_all_epub_image_paths(host);

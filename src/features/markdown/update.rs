@@ -1,8 +1,8 @@
-use crate::app::messages::Message;
 use crate::core::{KglanceState, PreviewData};
 use crate::parsers::markdown::Block;
 use iced::Task;
 use iced::widget::operation;
+use kglance_messages::Message;
 
 pub trait MarkdownHost {
     fn state(&self) -> &KglanceState;

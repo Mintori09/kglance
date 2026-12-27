@@ -2,12 +2,12 @@ pub mod components;
 pub mod style;
 pub mod tree;
 
-use crate::app::Message;
-use crate::app::messages::JsonMsg;
 use crate::core::types::JsonState;
 use crate::ui::components::search_bar::{SearchKind, search_bar};
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::tokens::spacing;
+use kglance_messages::JsonMsg;
+use kglance_messages::Message;
 use kglance_ui::scroll_pane::scroll_pane;
 
 use components::{render_breadcrumbs, render_raw};

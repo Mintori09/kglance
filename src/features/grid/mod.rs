@@ -6,11 +6,11 @@ pub mod thumbnails;
 
 pub use thumbnails::get_freedesktop_thumbnail_path;
 
-use crate::app::Message;
 use crate::core::types::GridThumbnail;
 use crate::features::grid::constants::CARD_GRID_SPACING;
 use crate::features::grid::layout::render_grid_layout;
 use crate::features::grid::thumbnails::filter_thumbnails;
+use kglance_messages::Message;
 
 use crate::ui::components::search_bar::{SearchKind, search_bar};
 

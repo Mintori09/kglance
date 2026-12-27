@@ -1,9 +1,9 @@
-use crate::app::Message;
 use crate::ui::theme::color::primitive;
 use crate::ui::theme::scale_size;
 use crate::ui::theme::tokens::{border, radius, spacing, tables};
 use iced::widget::{button, container, text, tooltip};
 use iced::{Border, Color, Element, Shadow};
+use kglance_messages::Message;
 
 pub(crate) const STYLE: MarkdownStyle = MarkdownStyle {
     general: GeneralStyle {
@@ -207,7 +207,7 @@ pub(super) fn copy_button<'a>(
             .font(code_font)
             .size(scale_size(STYLE.code.label_button_font_size, font_size)),
     )
-    .on_press(crate::app::messages::ActionMsg::CopyText(copy_content).into())
+    .on_press(kglance_messages::ActionMsg::CopyText(copy_content).into())
     .style(move |_: &iced::Theme, status| copy_button_style(palette, status))
     .padding(STYLE.code.button_padding);
 

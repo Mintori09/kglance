@@ -9,12 +9,12 @@ pub trait SheetHost {
     fn commit_config_change(&mut self, context: &str);
     fn show_toast(&mut self, message: impl Into<String>) -> Task<Message>;
 }
-use crate::app::messages::Message;
 use crate::core::types::KglanceState;
 use crate::features::sheet::parser::try_parse_date_or_datetime;
 use crate::features::sheet::types::{ColumnMeta, ColumnType, SheetInfo};
 use crate::features::sheet::view::{COL_SPACING, ROWS_LIST_SPACING, RowHeightMetrics};
 use iced::Task;
+use kglance_messages::Message;
 
 pub use crate::features::sheet::font::{
     header_height, min_row_height, rescale_spreadsheet_font, rescale_spreadsheet_geometry,

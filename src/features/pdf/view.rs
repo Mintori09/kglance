@@ -1,10 +1,10 @@
-use crate::app::Message;
 use crate::core::PdfState;
 use crate::core::preview::compute_pdf_page_offsets;
 use crate::core::types::PdfSidebarMode;
 use crate::ui::theme::tokens::{radius, spacing, typography};
 use iced::widget::{button, column, container, image, row, text};
 use iced::{Alignment, Border, Element, Length};
+use kglance_messages::Message;
 use kglance_ui::scroll_pane::scroll_pane;
 use kglance_ui::sidebar::{sidebar_entry_style, with_sidebar_layout};
 
@@ -119,7 +119,7 @@ pub fn view_pdf<'a>(
     theme: crate::ui::theme::AppTheme,
 ) -> Element<'a, Message> {
     let pages_view = view_pdf_pages(state, SCROLL_PANE_ID, font_size, theme, |vp| {
-        crate::app::messages::PdfMsg::Scrolled(vp).into()
+        kglance_messages::PdfMsg::Scrolled(vp).into()
     });
 
     let main_view = with_sidebar_layout(
@@ -300,10 +300,10 @@ pub fn view_pdf_pages<'a>(
         .is_selecting(state.is_selecting)
         .selection_color(selection_color)
         .search_matches(page_matches_slice, active_match)
-        .on_drag_start(|pos| crate::app::messages::PdfMsg::SelectionDragStart(pos).into())
-        .on_drag_update(|pos| crate::app::messages::PdfMsg::SelectionDragUpdate(pos).into())
-        .on_drag_end(|| crate::app::messages::PdfMsg::SelectionDragEnd.into())
-        .on_clear_selection(|| crate::app::messages::PdfMsg::SelectionClear.into());
+        .on_drag_start(|pos| kglance_messages::PdfMsg::SelectionDragStart(pos).into())
+        .on_drag_update(|pos| kglance_messages::PdfMsg::SelectionDragUpdate(pos).into())
+        .on_drag_end(|| kglance_messages::PdfMsg::SelectionDragEnd.into())
+        .on_clear_selection(|| kglance_messages::PdfMsg::SelectionClear.into());
 
         let page_card = container(page_widget)
             .width(Length::Fill)
@@ -326,7 +326,7 @@ pub fn view_pdf_pages<'a>(
 
     scroll_pane(scroll_id, centered)
         .filter_wheel(true)
-        .on_wheel(|delta| crate::app::messages::PdfMsg::WheelScrolled(delta).into())
+        .on_wheel(|delta| kglance_messages::PdfMsg::WheelScrolled(delta).into())
         .on_scroll(on_scroll)
         .build()
 }
@@ -369,9 +369,7 @@ fn render_sidebar_tabs<'a>(
 ) -> Element<'a, Message> {
     let thumbs_btn =
         button(container(text("Thumbnails").size(typography::CAPTION)).center_x(Length::Fill))
-            .on_press(
-                crate::app::messages::PdfMsg::SetSidebarMode(PdfSidebarMode::Thumbnails).into(),
-            )
+            .on_press(kglance_messages::PdfMsg::SetSidebarMode(PdfSidebarMode::Thumbnails).into())
             .width(Length::Fill)
             .style(move |iced_theme, status| {
                 sidebar_entry_style(
@@ -385,7 +383,7 @@ fn render_sidebar_tabs<'a>(
 
     let toc_btn =
         button(container(text("Contents").size(typography::CAPTION)).center_x(Length::Fill))
-            .on_press(crate::app::messages::PdfMsg::SetSidebarMode(PdfSidebarMode::Toc).into())
+            .on_press(kglance_messages::PdfMsg::SetSidebarMode(PdfSidebarMode::Toc).into())
             .width(Length::Fill)
             .style(move |iced_theme, status| {
                 sidebar_entry_style(
@@ -432,7 +430,7 @@ fn render_thumbnails_list<'a>(
     }
 
     let scroll = scroll_pane("pdf_thumb_scroll", thumbs_col)
-        .on_scroll(|vp| crate::app::messages::PdfMsg::SidebarScrolled(vp).into())
+        .on_scroll(|vp| kglance_messages::PdfMsg::SidebarScrolled(vp).into())
         .build();
 
     container(scroll)
@@ -549,7 +547,7 @@ fn render_thumb_item<'a>(
     });
 
     button(card_stack)
-        .on_press(crate::app::messages::PdfMsg::ThumbnailClicked(page_idx).into())
+        .on_press(kglance_messages::PdfMsg::ThumbnailClicked(page_idx).into())
         .width(Length::Fixed(thumb_width))
         .style(move |iced_theme, status| {
             crate::ui::theme::default_grid_card(iced_theme, status, is_active)

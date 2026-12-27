@@ -1,7 +1,5 @@
 use std::cell::Cell;
 
-use crate::app::Message;
-use crate::app::messages::ActionMsg;
 use crate::features::markdown::view::blocks::render_block;
 use crate::features::markdown::view::highlight::highlight_code;
 use crate::features::notebook::types::NotebookCell;
@@ -11,6 +9,8 @@ use crate::ui::theme::font::{get_code_font, get_main_font};
 use crate::ui::types::RenderContext;
 use iced::widget::{button, column, container, row, text};
 use iced::{Element, Length, Padding};
+use kglance_messages::ActionMsg;
+use kglance_messages::Message;
 use kglance_ui::selectable_text::SelectableText;
 
 #[allow(clippy::too_many_arguments)]

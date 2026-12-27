@@ -9,9 +9,9 @@ pub trait EpubHost {
     fn record_read_position(&mut self);
     fn close_file_tree(&mut self);
 }
-use crate::app::messages::Message;
 use iced::Task;
 use iced::widget::operation;
+use kglance_messages::Message;
 
 use super::anchor::*;
 

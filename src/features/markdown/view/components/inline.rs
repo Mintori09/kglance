@@ -1,10 +1,10 @@
-use crate::app::Message;
 use crate::features::markdown::view::components::inline_spans::{
     SpanCtx, inlines_to_spans_with_links,
 };
 use crate::parsers::markdown::Inline;
 use crate::ui::types::RenderContext;
 use iced::Element;
+use kglance_messages::Message;
 
 #[derive(Clone, Copy)]
 pub struct InlineStyleOptions<'a> {

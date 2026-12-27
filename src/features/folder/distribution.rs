@@ -3,11 +3,11 @@ use std::path::Path;
 use iced::widget::{column, container, row, text};
 use iced::{Color, Element, Length};
 
-use crate::app::Message;
 use crate::core::file_identity;
 pub use crate::core::file_identity::FileCategory;
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::tokens::{radius, spacing, typography};
+use kglance_messages::Message;
 
 const MAX_SCAN_DEPTH: usize = 8;
 const MAX_SCAN_ENTRIES: usize = 20_000;

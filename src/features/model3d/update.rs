@@ -1,6 +1,6 @@
-use crate::app::messages::Model3dMsg;
 use crate::core::KglanceState;
 use iced::Task;
+use kglance_messages::Model3dMsg;
 
 pub trait Model3dHost {
     fn state_mut(&mut self) -> &mut KglanceState;
@@ -9,7 +9,7 @@ pub trait Model3dHost {
 pub fn handle_model3d_message(
     host: &mut impl Model3dHost,
     msg: Model3dMsg,
-) -> Task<crate::app::Message> {
+) -> Task<kglance_messages::Message> {
     let state = host.state_mut();
     match msg {
         Model3dMsg::Rotate {

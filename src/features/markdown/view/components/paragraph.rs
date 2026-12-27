@@ -1,5 +1,4 @@
 use super::style::STYLE;
-use crate::app::Message;
 use crate::features::epub::parser::css::BlockStyle;
 use crate::features::markdown::view::components::inline::{
     InlineStyleOptions, render_inlines_with_options, resolve_body_font_size,
@@ -8,6 +7,7 @@ use crate::parsers::markdown::Inline;
 use crate::ui::types::RenderContext;
 use iced::widget::container;
 use iced::{Element, Length, Padding};
+use kglance_messages::Message;
 
 pub(crate) fn render_paragraph<'a>(
     content: &'a [Inline],

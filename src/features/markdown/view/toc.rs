@@ -1,4 +1,3 @@
-use crate::app::Message;
 use crate::core::{MarkdownState, TocEntry};
 use crate::features::markdown::types::MarkdownSidebarTab;
 use crate::features::markdown::view::components::style::STYLE;
@@ -6,6 +5,7 @@ use crate::ui::theme::tokens::{border, radius, spacing, typography};
 use crate::ui::theme::{AppTheme, default_text_input};
 use iced::widget::{Space, button, column, container, row, text, text_input, tooltip};
 use iced::{Alignment, Border, Color, Element, Font, Length, Padding, Shadow};
+use kglance_messages::Message;
 use kglance_ui::button::breeze_tool;
 use kglance_ui::scroll_pane::scroll_pane;
 use kglance_ui::sidebar::{collapse_arrow, sidebar_entry_style};
@@ -87,7 +87,7 @@ fn sidebar_tab_button<'a>(
     } else {
         main_font
     }))
-    .on_press(crate::app::messages::MarkdownMsg::SidebarTabChanged(tab).into())
+    .on_press(kglance_messages::MarkdownMsg::SidebarTabChanged(tab).into())
     .padding([spacing::XS as u16, spacing::S as u16])
     .style(move |_, status| sidebar_tab_style(theme, status, is_active))
     .into()
@@ -144,8 +144,8 @@ fn build_sidebar_search_bar<'a>(
 
     let input = text_input("Search in document...", &state.search_query)
         .id("md_sidebar_search_input")
-        .on_input(|q| crate::app::messages::MarkdownMsg::SearchQueryChanged(q).into())
-        .on_submit(crate::app::messages::MarkdownMsg::SearchNext.into())
+        .on_input(|q| kglance_messages::MarkdownMsg::SearchQueryChanged(q).into())
+        .on_submit(kglance_messages::MarkdownMsg::SearchNext.into())
         .size(typography::BODY)
         .font(main_font)
         .padding([spacing::XS as u16, spacing::S as u16])
@@ -173,7 +173,7 @@ fn build_sidebar_search_bar<'a>(
             .padding([spacing::XXS as u16, spacing::XS as u16])
             .style(breeze_tool);
         if total > 0 {
-            prev_btn = prev_btn.on_press(crate::app::messages::MarkdownMsg::SearchPrev.into());
+            prev_btn = prev_btn.on_press(kglance_messages::MarkdownMsg::SearchPrev.into());
         }
         let prev_btn = tooltip(prev_btn, "Previous match", tooltip::Position::Bottom);
 
@@ -181,13 +181,13 @@ fn build_sidebar_search_bar<'a>(
             .padding([spacing::XXS as u16, spacing::XS as u16])
             .style(breeze_tool);
         if total > 0 {
-            next_btn = next_btn.on_press(crate::app::messages::MarkdownMsg::SearchNext.into());
+            next_btn = next_btn.on_press(kglance_messages::MarkdownMsg::SearchNext.into());
         }
         let next_btn = tooltip(next_btn, "Next match", tooltip::Position::Bottom);
 
         let clear_btn = tooltip(
             button(text("✕").size(typography::CAPTION).font(main_font))
-                .on_press(crate::app::messages::MarkdownMsg::SearchClosed.into())
+                .on_press(kglance_messages::MarkdownMsg::SearchClosed.into())
                 .padding([spacing::XXS as u16, spacing::XS as u16])
                 .style(breeze_tool),
             "Close search",
@@ -256,7 +256,7 @@ fn build_sidebar_search_results<'a>(
                         palette.text_dim
                     }),
             )
-            .on_press(crate::app::messages::MarkdownMsg::SearchResultClicked(match_idx).into())
+            .on_press(kglance_messages::MarkdownMsg::SearchResultClicked(match_idx).into())
             .padding([spacing::XS as u16, spacing::S as u16])
             .width(Length::Fill)
             .style(move |_, status| button::Style {
@@ -422,7 +422,7 @@ fn render_toc_entry<'a>(
         .size(STYLE.toc.entry_font_size)
         .font(main_font);
     let heading_button = button(heading_label)
-        .on_press(crate::app::messages::MarkdownMsg::TocHeadingClicked(entry.block_index).into())
+        .on_press(kglance_messages::MarkdownMsg::TocHeadingClicked(entry.block_index).into())
         .width(Length::Fill)
         .style(move |iced_theme, status| sidebar_entry_style(iced_theme, status, is_active, theme))
         .padding(STYLE.toc.entry_padding);
@@ -432,7 +432,7 @@ fn render_toc_entry<'a>(
             collapse_arrow(
                 is_collapsed,
                 theme,
-                crate::app::messages::MarkdownMsg::TocToggleCollapse(entry.block_index).into(),
+                kglance_messages::MarkdownMsg::TocToggleCollapse(entry.block_index).into(),
             )
         } else {
             Space::new()

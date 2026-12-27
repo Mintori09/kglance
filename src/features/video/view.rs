@@ -1,4 +1,3 @@
-use crate::app::Message;
 use crate::core::MediaState;
 use crate::ui::theme::{video_controls_pill, video_pill_button, video_slider};
 use iced::widget::{
@@ -6,6 +5,7 @@ use iced::widget::{
 };
 use iced::{Alignment, Color, Element, Length, Padding};
 use iced_video_player::VideoPlayer;
+use kglance_messages::Message;
 
 use crate::ui::theme::tokens::{elevation, radius, spacing, typography};
 
@@ -182,14 +182,12 @@ fn render_center_status_badge<'a>(state: &'a MediaState) -> Option<Element<'a, M
     });
 
     Some(
-        container(
-            mouse_area(badge).on_press(crate::app::messages::MediaMsg::PlayPauseClicked.into()),
-        )
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .center_x(Length::Fill)
-        .center_y(Length::Fill)
-        .into(),
+        container(mouse_area(badge).on_press(kglance_messages::MediaMsg::PlayPauseClicked.into()))
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .center_x(Length::Fill)
+            .center_y(Length::Fill)
+            .into(),
     )
 }
 
@@ -234,10 +232,10 @@ fn render_video_player<'a>(
             .width(Length::Fill)
             .height(Length::Fill)
             .content_fit(iced::ContentFit::Contain)
-            .on_end_of_stream(crate::app::messages::MediaMsg::VideoEndOfStream.into())
-            .on_new_frame(crate::app::messages::MediaMsg::VideoNewFrame.into()),
+            .on_end_of_stream(kglance_messages::MediaMsg::VideoEndOfStream.into())
+            .on_new_frame(kglance_messages::MediaMsg::VideoNewFrame.into()),
     )
-    .on_press(crate::app::messages::MediaMsg::PlayPauseClicked.into())
+    .on_press(kglance_messages::MediaMsg::PlayPauseClicked.into())
     .into()
 }
 
@@ -339,8 +337,8 @@ fn render_bottom_controls_layer<'a>(state: &'a MediaState) -> Element<'a, Messag
     };
 
     let bottom_hover_area = mouse_area(bottom_content)
-        .on_enter(crate::app::messages::MediaMsg::MouseEnter.into())
-        .on_exit(crate::app::messages::MediaMsg::MouseLeave.into());
+        .on_enter(kglance_messages::MediaMsg::MouseEnter.into())
+        .on_exit(kglance_messages::MediaMsg::MouseLeave.into());
 
     container(bottom_hover_area)
         .width(Length::Fill)
@@ -357,7 +355,7 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
     };
 
     let seek_bar = slider(0.0..=1.0, state.progress, |val| {
-        crate::app::messages::MediaMsg::SeekClicked(val).into()
+        kglance_messages::MediaMsg::SeekClicked(val).into()
     })
     .step(SEEK_STEP)
     .style(video_slider)
@@ -395,9 +393,7 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
 
     let rewind_btn = iced::widget::tooltip(
         button(rewind_icon)
-            .on_press(
-                crate::app::messages::MediaMsg::SeekRelativeClicked(-SEEK_SKIP_SECONDS).into(),
-            )
+            .on_press(kglance_messages::MediaMsg::SeekRelativeClicked(-SEEK_SKIP_SECONDS).into())
             .style(video_pill_button)
             .padding([spacing::XS as u16, spacing::S as u16]),
         text("Rewind 10s (J)").size(typography::CAPTION),
@@ -414,7 +410,7 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
     };
     let play_pause_btn = iced::widget::tooltip(
         button(play_pause_icon)
-            .on_press(crate::app::messages::MediaMsg::PlayPauseClicked.into())
+            .on_press(kglance_messages::MediaMsg::PlayPauseClicked.into())
             .style(video_pill_button)
             .padding([spacing::XS as u16, spacing::M as u16]),
         text(play_tooltip).size(typography::CAPTION),
@@ -424,7 +420,7 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
 
     let fast_forward_btn = iced::widget::tooltip(
         button(fast_forward_icon)
-            .on_press(crate::app::messages::MediaMsg::SeekRelativeClicked(SEEK_SKIP_SECONDS).into())
+            .on_press(kglance_messages::MediaMsg::SeekRelativeClicked(SEEK_SKIP_SECONDS).into())
             .style(video_pill_button)
             .padding([spacing::XS as u16, spacing::S as u16]),
         text("Forward 10s (L)").size(typography::CAPTION),
@@ -453,7 +449,7 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
     };
     let mute_btn = iced::widget::tooltip(
         button(vol_icon)
-            .on_press(crate::app::messages::MediaMsg::ToggleMuteClicked.into())
+            .on_press(kglance_messages::MediaMsg::ToggleMuteClicked.into())
             .style(video_pill_button)
             .padding([spacing::XS as u16, spacing::S as u16]),
         text(mute_tooltip).size(typography::CAPTION),
@@ -463,7 +459,7 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
 
     let vol_val = if state.muted { 0.0 } else { state.volume };
     let volume_slider = slider(0.0..=1.0, vol_val, |val| {
-        crate::app::messages::MediaMsg::VolumeChanged(val).into()
+        kglance_messages::MediaMsg::VolumeChanged(val).into()
     })
     .step(VOLUME_STEP)
     .width(Length::Fixed(60.0))
@@ -526,7 +522,7 @@ fn render_controls_overlay<'a>(state: &'a MediaState) -> Element<'a, Message> {
                 }
             },
         ))
-        .on_press(crate::app::messages::MediaMsg::CycleSubtitleTrack.into())
+        .on_press(kglance_messages::MediaMsg::CycleSubtitleTrack.into())
         .style(video_pill_button)
         .padding([3, 7]);
 

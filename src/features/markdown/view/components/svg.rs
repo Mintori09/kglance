@@ -1,11 +1,11 @@
 use super::mermaid::{DiagramCardParams, diagram_card};
 use super::style::STYLE;
-use crate::app::Message;
 use crate::ui::theme::font::get_code_font;
 use crate::ui::theme::scale_size;
 use crate::ui::types::RenderContext;
 use iced::widget::{container, text};
 use iced::{Element, Length};
+use kglance_messages::Message;
 
 pub(crate) fn render_svg<'a>(
     index: usize,

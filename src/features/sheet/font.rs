@@ -1,7 +1,6 @@
 use super::update::SheetHost;
 use iced::Task;
 
-use crate::app::Message;
 use crate::core::SpreadsheetState;
 use crate::features::sheet::view::{
     BOTTOM_BAR_HEIGHT, CELL_PADDING_X, CELL_PADDING_Y, CELL_TEXT_SIZE, EMPTY_STATE_TEXT_SIZE,
@@ -9,6 +8,7 @@ use crate::features::sheet::view::{
     ROW_NUMBER_COL_WIDTH, ROWS_LIST_SPACING, TAB_TEXT_SIZE,
 };
 use crate::features::text::update::{FONT_MAX, FONT_MIN};
+use kglance_messages::Message;
 
 #[inline]
 pub fn scale_ratio(user_font_size: f32) -> f32 {

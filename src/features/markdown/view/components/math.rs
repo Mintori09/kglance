@@ -1,9 +1,9 @@
 use super::style::STYLE;
-use crate::app::Message;
 use crate::ui::theme::scale_size;
 use crate::ui::types::RenderContext;
 use iced::widget::{Space, container, row, svg as svg_widget, text};
 use iced::{Alignment, Element, Length};
+use kglance_messages::Message;
 use lru::LruCache;
 use rustc_hash::FxHasher;
 use std::hash::{Hash, Hasher};

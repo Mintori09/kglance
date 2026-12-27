@@ -1,4 +1,3 @@
-use crate::app::Message;
 use crate::core::ImageState;
 use crate::features::image::ImageCanvas;
 use crate::ui::theme::AppTheme;
@@ -7,6 +6,7 @@ use iced::Element;
 use iced::Length;
 use iced::Size;
 use iced::widget::{container, text};
+use kglance_messages::Message;
 
 const EMPTY_LABEL: &str = "No image loaded";
 const EMPTY_LABEL_FONT_SIZE: f32 = typography::DISPLAY;
@@ -67,7 +67,7 @@ fn render_info_card<'a>(state: &'a ImageState, font_family: Option<&str>) -> Ele
         iced::widget::Space::new().width(Length::Fill),
         iced::widget::tooltip(
             button(text("✕").size(typography::CAPTION).font(font))
-                .on_press(crate::app::messages::ImageMsg::CloseInfo.into())
+                .on_press(kglance_messages::ImageMsg::CloseInfo.into())
                 .style(kglance_ui::button::breeze_close)
                 .padding([spacing::NONE, spacing::XS]),
             text("Close info").size(typography::CAPTION).font(font),
@@ -170,9 +170,9 @@ fn render_image_canvas<'a>(state: &'a ImageState) -> Element<'a, Message> {
     ImageCanvas::new(state, &state.camera)
         .width(Length::Fill)
         .height(Length::Fill)
-        .on_zoom(|factor, cursor| crate::app::messages::ImageMsg::Zoom { factor, cursor }.into())
-        .on_drag(|dx, dy| crate::app::messages::ImageMsg::PanDelta(dx, dy).into())
-        .on_double_click(|| crate::app::messages::ImageMsg::FitToWindow.into())
+        .on_zoom(|factor, cursor| kglance_messages::ImageMsg::Zoom { factor, cursor }.into())
+        .on_drag(|dx, dy| kglance_messages::ImageMsg::PanDelta(dx, dy).into())
+        .on_double_click(|| kglance_messages::ImageMsg::FitToWindow.into())
         .into()
 }
 

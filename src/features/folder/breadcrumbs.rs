@@ -3,11 +3,11 @@ use std::path::Path;
 use iced::widget::{button, row, text};
 use iced::{Alignment, Border, Element, Font, Shadow, Theme};
 
-use crate::app::Message;
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::color::base::BaseColors;
 use crate::ui::theme::color::roles;
 use crate::ui::theme::tokens::{radius, spacing, typography};
+use kglance_messages::Message;
 
 pub fn create_breadcrumbs<'a>(
     folder_path: &'a str,
@@ -56,7 +56,7 @@ pub fn create_breadcrumbs<'a>(
                     .color(dim),
             )
             .padding([spacing::XXS as u16, spacing::XS as u16])
-            .on_press(crate::app::messages::NavigationMsg::OpenPath(target_path).into())
+            .on_press(kglance_messages::NavigationMsg::OpenPath(target_path).into())
             .style(breadcrumb_button_style);
 
             let separator = text("›")

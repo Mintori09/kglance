@@ -5,7 +5,6 @@ use iced::{Alignment, Border, Color, Element, Font, Length, Shadow, Theme, align
 
 use super::breadcrumbs::create_breadcrumbs;
 use super::distribution::create_distribution_bar;
-use crate::app::Message;
 use crate::core::{FolderState, SortField};
 use crate::ui::components::search_bar::{SearchKind, search_bar};
 use crate::ui::theme::color::base::BaseColors;
@@ -13,6 +12,7 @@ use crate::ui::theme::color::{primitive, roles};
 use crate::ui::theme::font::{get_main_font, get_main_font_bold, get_main_font_medium};
 use crate::ui::theme::tokens::{border, radius, spacing, tables, typography};
 use crate::ui::theme::{AppTheme, default_scrollable, icon_theme};
+use kglance_messages::Message;
 
 const COLUMN_WIDTH_KIND: f32 = 140.0;
 const COLUMN_WIDTH_SIZE: f32 = 80.0;
@@ -103,7 +103,7 @@ pub fn view_folder<'a>(
         scrollable(rows_list)
             .id("content_scroll")
             .style(default_scrollable)
-            .on_scroll(|vp| crate::app::messages::NavigationMsg::FolderScrolled(vp).into())
+            .on_scroll(|vp| kglance_messages::NavigationMsg::FolderScrolled(vp).into())
             .width(Length::Fill)
             .height(Length::Fill),
     );
@@ -534,7 +534,7 @@ fn create_folder_row<'a>(
     .width(Length::Fill);
 
     button(row_content)
-        .on_press(crate::app::messages::NavigationMsg::FileClicked(row_index).into())
+        .on_press(kglance_messages::NavigationMsg::FileClicked(row_index).into())
         .style(move |theme, status| folder_row_style(theme, status, is_selected, is_odd))
         .padding(0)
         .height(ROW_BUTTON_HEIGHT)

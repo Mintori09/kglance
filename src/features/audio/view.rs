@@ -1,11 +1,11 @@
-use crate::app::Message;
-use crate::app::messages::AudioMsg;
 use crate::features::audio::types::AudioState;
 use crate::ui::theme::color::{AppTheme, BaseColors, primitive, roles};
 use crate::ui::theme::tokens::{elevation, radius, spacing, typography};
 use crate::ui::theme::{default_button, default_button_primary, default_card, default_slider};
 use iced::widget::{Space, button, column, container, image, row, slider, svg, text};
 use iced::{Alignment, Border, Color, ContentFit, Element, Length};
+use kglance_messages::AudioMsg;
+use kglance_messages::Message;
 
 const SEEK_STEP: f32 = 0.001;
 const VOLUME_STEP: f32 = 0.01;

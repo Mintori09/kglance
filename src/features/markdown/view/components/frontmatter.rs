@@ -1,10 +1,10 @@
-use crate::app::Message;
 use crate::features::markdown::view::build_selectable;
 use crate::ui::theme::tokens::{radius, spacing};
 use crate::ui::types::RenderContext;
 use iced::font::Weight;
 use iced::widget::{column, container};
 use iced::{Element, Font, Length, Padding};
+use kglance_messages::Message;
 
 pub(crate) fn render_frontmatter<'a>(
     entries: &'a [(String, String)],

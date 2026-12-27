@@ -7,7 +7,7 @@ pub trait LightboxHost {
 use iced::Task;
 
 use super::types::{LightboxItem, LightboxState};
-use crate::app::Message;
+use kglance_messages::Message;
 
 pub fn create_lightbox_image_state(bytes: &[u8]) -> crate::features::image::ImageState {
     crate::features::image::populate::build_lightbox_image_state(bytes)

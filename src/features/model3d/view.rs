@@ -1,5 +1,3 @@
-use crate::app::Message;
-use crate::app::messages::Model3dMsg;
 use crate::core::types::KglanceState;
 use crate::features::model3d::pipeline::model3d_widget;
 use crate::features::model3d::types::Model3dMesh;
@@ -7,6 +5,8 @@ use crate::ui::theme::AppTheme;
 use crate::ui::theme::tokens::{elevation, radius, spacing, typography};
 use iced::widget::{button, container, row, stack, text};
 use iced::{Alignment, Background, Border, Element, Length, Shadow, Theme};
+use kglance_messages::Message;
+use kglance_messages::Model3dMsg;
 use std::sync::Arc;
 
 fn hud_pill_container(theme: &Theme) -> container::Style {

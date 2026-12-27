@@ -7,10 +7,10 @@ pub trait ImageHost {
     fn state_mut(&mut self) -> &mut KglanceState;
     fn sync_global_menu_context(&mut self);
 }
-use crate::app::messages::Message;
 use crate::core::PreviewData;
 use crate::log_debug;
 use iced::Task;
+use kglance_messages::Message;
 
 use std::sync::OnceLock;
 use std::sync::atomic::Ordering;
@@ -436,7 +436,7 @@ pub fn spawn_decode_task_delayed(
         },
         move |opt| match opt {
             Some((full_handle, preview_info, width, height)) => {
-                crate::app::messages::ImageMsg::Decoded {
+                kglance_messages::ImageMsg::Decoded {
                     load_id: load_id_val,
                     handle: full_handle,
                     cached_preview: preview_info,

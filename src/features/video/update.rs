@@ -8,9 +8,9 @@ pub trait VideoHost {
         &mut self,
     ) -> (&mut KglanceState, Option<&mut iced_video_player::Video>);
 }
-use crate::app::messages::Message;
 use crate::features::video::subtitles::{SubtitleTrack, find_active_subtitle};
 use iced::Task;
+use kglance_messages::Message;
 
 pub fn handle_play_pause(host: &mut impl VideoHost) -> Task<Message> {
     let (state, video) = host.split_state_and_video();

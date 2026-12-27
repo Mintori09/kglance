@@ -1,11 +1,11 @@
 use super::style::STYLE;
-use crate::app::Message;
 use crate::features::markdown::view::blocks::render_block;
 use crate::parsers::markdown::Block;
 use crate::ui::theme::tokens::radius;
 use crate::ui::types::RenderContext;
 use iced::widget::{Space, column, container, row};
 use iced::{Border, Element, Length};
+use kglance_messages::Message;
 
 pub(crate) fn render_quote<'a>(
     blocks: &'a [Block],

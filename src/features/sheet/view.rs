@@ -1,4 +1,3 @@
-use crate::app::Message;
 use crate::core::SpreadsheetState;
 use crate::features::sheet::types::{ColumnMeta, ColumnType, SheetInfo};
 use crate::ui::components::search_bar::{SearchKind, search_bar};
@@ -8,6 +7,7 @@ use crate::ui::theme::tokens::{radius, spacing, typography};
 use iced::alignment;
 use iced::widget::{button, column, container, mouse_area, row, text};
 use iced::{Border, Color, Element, Length, Shadow, Theme};
+use kglance_messages::Message;
 use kglance_ui::scroll_pane::scroll_pane;
 
 use crate::features::sheet::font::{
@@ -202,7 +202,7 @@ fn render_bottom_sheet_bar<'a>(
             .align_y(alignment::Vertical::Center)
             .height(Length::Fill),
         )
-        .on_press(crate::app::messages::SpreadsheetMsg::SheetTabClicked(index).into())
+        .on_press(kglance_messages::SpreadsheetMsg::SheetTabClicked(index).into())
         .style(sheet_tab_button_style(theme, is_active))
         .padding([spacing::NONE, spacing::M])
         .height(Length::Fill);
@@ -306,8 +306,8 @@ fn render_spreadsheet_body<'a>(
                 .margin(2),
         })
         .filter_wheel(true)
-        .on_scroll(|vp| crate::app::messages::SpreadsheetMsg::Scrolled(vp).into())
-        .on_wheel(|delta| crate::app::messages::SpreadsheetMsg::WheelScrolled(delta).into())
+        .on_scroll(|vp| kglance_messages::SpreadsheetMsg::Scrolled(vp).into())
+        .on_wheel(|delta| kglance_messages::SpreadsheetMsg::WheelScrolled(delta).into())
         .build();
 
     layout = layout.push(header_scroll);
@@ -381,7 +381,7 @@ fn render_table_header<'a>(
                 .width(Length::Fill)
                 .height(Length::Fill),
         )
-        .on_press(crate::app::messages::SpreadsheetMsg::ColumnClicked(column_index).into())
+        .on_press(kglance_messages::SpreadsheetMsg::ColumnClicked(column_index).into())
         .style(grid_header_button_style(theme, is_sorted))
         .clip(true)
         .padding([0, cell_padding_x(font_size) as u16])
@@ -626,9 +626,9 @@ fn render_table_rows<'a>(
             .padding([cell_padding_y(font_size) / 2.0, 2.0]);
 
         let row_num_widget = mouse_area(row_num_container)
-            .on_press(crate::app::messages::SpreadsheetMsg::RowHeaderPressed(row_idx).into())
-            .on_enter(crate::app::messages::SpreadsheetMsg::RowHeaderEntered(row_idx).into())
-            .on_release(crate::app::messages::SpreadsheetMsg::CellReleased.into());
+            .on_press(kglance_messages::SpreadsheetMsg::RowHeaderPressed(row_idx).into())
+            .on_enter(kglance_messages::SpreadsheetMsg::RowHeaderEntered(row_idx).into())
+            .on_release(kglance_messages::SpreadsheetMsg::CellReleased.into());
 
         row_widget = row_widget.push(row_num_widget);
 
@@ -686,20 +686,20 @@ fn render_table_rows<'a>(
 
             let cell_widget = mouse_area(cell_container)
                 .on_press(
-                    crate::app::messages::SpreadsheetMsg::CellPressed {
+                    kglance_messages::SpreadsheetMsg::CellPressed {
                         row: row_idx,
                         col: col_idx,
                     }
                     .into(),
                 )
                 .on_enter(
-                    crate::app::messages::SpreadsheetMsg::CellEntered {
+                    kglance_messages::SpreadsheetMsg::CellEntered {
                         row: row_idx,
                         col: col_idx,
                     }
                     .into(),
                 )
-                .on_release(crate::app::messages::SpreadsheetMsg::CellReleased.into());
+                .on_release(kglance_messages::SpreadsheetMsg::CellReleased.into());
 
             row_widget = row_widget.push(cell_widget);
         }

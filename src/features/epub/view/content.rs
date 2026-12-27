@@ -4,10 +4,10 @@ use iced::{Element, Length, Padding};
 use kglance_ui::measured::Measured;
 use std::cell::Cell;
 
-use crate::app::Message;
 use crate::core::types::EpubState;
 use crate::features::epub::view::constants::CONTENT_SPACING;
 use crate::ui::types::RenderContext;
+use kglance_messages::Message;
 use kglance_ui::content_layout::scrollable_content;
 
 pub const VIRTUAL_THRESHOLD: usize = 60;
@@ -122,7 +122,7 @@ pub(crate) fn build_epub_content<'a>(
                         .get(i)
                         .map_or(0.0, BlockLayout::effective_height),
                     |block_index, height| {
-                        crate::app::messages::MarkdownMsg::BlockMeasured {
+                        kglance_messages::MarkdownMsg::BlockMeasured {
                             block_index,
                             height,
                         }
@@ -182,7 +182,7 @@ pub(crate) fn build_epub_content<'a>(
                         .get(i)
                         .map_or(0.0, BlockLayout::effective_height),
                     |block_index, height| {
-                        crate::app::messages::MarkdownMsg::BlockMeasured {
+                        kglance_messages::MarkdownMsg::BlockMeasured {
                             block_index,
                             height,
                         }
@@ -196,9 +196,9 @@ pub(crate) fn build_epub_content<'a>(
 
     scrollable_content(elements, max_text_width, content_padding, "content_scroll")
         .filter_wheel(true)
-        .on_wheel(|delta| crate::app::messages::MarkdownMsg::SmoothWheelScrolled(delta).into())
+        .on_wheel(|delta| kglance_messages::MarkdownMsg::SmoothWheelScrolled(delta).into())
         .on_scroll(|v| {
-            crate::app::messages::MarkdownMsg::Scrolled {
+            kglance_messages::MarkdownMsg::Scrolled {
                 y: v.absolute_offset().y,
                 viewport_height: v.bounds().height,
                 content_height: v.content_bounds().height,

@@ -1,12 +1,12 @@
 use super::modern;
 use super::style::{STYLE, copy_button, copy_button_style, lightbox_button_style};
-use crate::app::Message;
 use crate::ui::theme::font::get_code_font;
 use crate::ui::theme::scale_size;
 use crate::ui::theme::tokens::typography;
 use crate::ui::types::RenderContext;
 use iced::widget::{Space, button, column, container, image, row, text, tooltip};
 use iced::{Element, Length};
+use kglance_messages::Message;
 
 pub(super) struct DiagramCardParams<'a> {
     pub index: usize,
@@ -56,7 +56,7 @@ pub(super) fn diagram_card<'a>(
             .font(code_font)
             .size(scale_size(STYLE.code.label_button_font_size, font_size)),
     )
-    .on_press(crate::app::messages::MarkdownMsg::ToggleDiagramSource { index }.into())
+    .on_press(kglance_messages::MarkdownMsg::ToggleDiagramSource { index }.into())
     .style(move |_: &iced::Theme, status| copy_button_style(palette, status))
     .padding(STYLE.code.button_padding);
 
@@ -97,7 +97,7 @@ pub(super) fn diagram_card<'a>(
         .padding(STYLE.mermaid.image_padding);
 
         let image_btn = button(image_container)
-            .on_press(crate::app::messages::MarkdownMsg::OpenImageLightbox(lightbox_id).into())
+            .on_press(kglance_messages::MarkdownMsg::OpenImageLightbox(lightbox_id).into())
             .style(move |_theme: &iced::Theme, status: button::Status| {
                 lightbox_button_style(palette, status, modern::CARD_RADIUS)
             })

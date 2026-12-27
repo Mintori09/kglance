@@ -1,4 +1,3 @@
-use crate::app::Message;
 use crate::features::common::parser::css::{ComputedStyle, Display, TextAlign};
 use crate::features::markdown::view::build_selectable;
 use crate::features::markdown::view::components::style::STYLE;
@@ -8,6 +7,7 @@ use iced::alignment::Horizontal;
 use iced::font::{Style as FontStyle, Weight};
 use iced::widget::container;
 use iced::{Border, Color, Element, Font, Length, Padding};
+use kglance_messages::Message;
 
 pub(crate) fn render_html<'a>(html: &'a str, ctx: &RenderContext<'_>) -> Element<'a, Message> {
     let trimmed = html.trim();

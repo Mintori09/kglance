@@ -1,10 +1,10 @@
 use iced::widget::{Space, button, column, container, row, text};
 use iced::{Alignment, Element, Length};
 
-use crate::app::Message;
-use crate::app::messages::PdfMsg;
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::tokens::{spacing, typography};
+use kglance_messages::Message;
+use kglance_messages::PdfMsg;
 use kglance_ui::scroll_pane::scroll_pane;
 use kglance_ui::sidebar::sidebar_entry_style;
 

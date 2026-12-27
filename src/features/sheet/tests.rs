@@ -969,7 +969,7 @@ fn test_spreadsheet_font_scaling_and_geometry_rescale() {
 
     // Settings font size change synchronization
     app.state.font_size = 14.0;
-    let _ = app.update(crate::app::messages::SettingsMsg::FontSizeChanged(21.0).into());
+    let _ = app.update(kglance_messages::SettingsMsg::FontSizeChanged(21.0).into());
     assert_eq!(app.state.font_size, 21.0);
     assert_eq!(app.state.spreadsheet.scroll_y, 200.0 * (21.0 / 14.0));
 }

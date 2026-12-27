@@ -1,7 +1,6 @@
 use iced::widget::{button, column, container, row, text, text_input};
 use iced::{Border, Color, Element, Font, Length, Padding, Shadow};
 
-use crate::app::Message;
 use crate::core::types::{EpubChapterInfo, EpubState};
 use crate::features::epub::view::constants::{
     CHAPTER_ENTRY_SPACING, CHAPTER_LIST_PADDING, ENTRY_PADDING_BOTTOM, ENTRY_PADDING_LEFT_BASE,
@@ -13,6 +12,7 @@ use crate::features::epub::view::helpers::{
 };
 use crate::ui::theme::color::primitive;
 use crate::ui::theme::default_text_input;
+use kglance_messages::Message;
 use kglance_ui::scroll_pane::scroll_pane;
 use kglance_ui::sidebar::{
     SIDEBAR_BORDER_WIDTH as BORDER_WIDTH, SIDEBAR_ITEM_SPACING as CHAPTER_LIST_SPACING,
@@ -70,8 +70,8 @@ fn build_sidebar_search_bar<'a>(
 
     let input = text_input("Search in book...", &state.search.query)
         .id("epub_sidebar_search_input")
-        .on_input(|q| crate::app::messages::EpubMsg::SearchQueryChanged(q).into())
-        .on_submit(crate::app::messages::EpubMsg::SearchNext.into())
+        .on_input(|q| kglance_messages::EpubMsg::SearchQueryChanged(q).into())
+        .on_submit(kglance_messages::EpubMsg::SearchNext.into())
         .size(12)
         .font(main_font)
         .padding([5, 8])
@@ -108,7 +108,7 @@ fn build_sidebar_search_bar<'a>(
                 ..Default::default()
             });
         if total > 0 {
-            prev_btn = prev_btn.on_press(crate::app::messages::EpubMsg::SearchPrev.into());
+            prev_btn = prev_btn.on_press(kglance_messages::EpubMsg::SearchPrev.into());
         }
 
         let mut next_btn = button(text("▼").size(10).font(main_font))
@@ -123,11 +123,11 @@ fn build_sidebar_search_bar<'a>(
                 ..Default::default()
             });
         if total > 0 {
-            next_btn = next_btn.on_press(crate::app::messages::EpubMsg::SearchNext.into());
+            next_btn = next_btn.on_press(kglance_messages::EpubMsg::SearchNext.into());
         }
 
         let clear_btn = button(text("✕").size(11).font(main_font))
-            .on_press(crate::app::messages::EpubMsg::SearchClear.into())
+            .on_press(kglance_messages::EpubMsg::SearchClear.into())
             .padding([2, 5])
             .style(move |_, _| button::Style {
                 background: None,
@@ -239,7 +239,7 @@ fn build_sidebar_search_results<'a>(
                         palette.text_dim
                     }),
             )
-            .on_press(crate::app::messages::EpubMsg::SearchResultClicked(match_idx).into())
+            .on_press(kglance_messages::EpubMsg::SearchResultClicked(match_idx).into())
             .padding([6, 8])
             .width(Length::Fill)
             .style(move |_, status| button::Style {
@@ -314,7 +314,7 @@ fn build_sidebar_header<'a>(
                 .size(11)
                 .font(if is_toc { main_font_bold } else { main_font }),
         )
-        .on_press(crate::app::messages::EpubMsg::SidebarTabChanged(EpubSidebarTab::Toc).into())
+        .on_press(kglance_messages::EpubMsg::SidebarTabChanged(EpubSidebarTab::Toc).into())
         .padding([3, 8])
         .style(move |_, status| {
             let bg = if is_toc {
@@ -346,7 +346,7 @@ fn build_sidebar_header<'a>(
     } else {
         main_font
     }))
-    .on_press(crate::app::messages::EpubMsg::SidebarTabChanged(EpubSidebarTab::Gallery).into())
+    .on_press(kglance_messages::EpubMsg::SidebarTabChanged(EpubSidebarTab::Gallery).into())
     .padding([3, 8])
     .style(move |_, status| {
         let bg = if is_gallery {
@@ -409,7 +409,7 @@ fn build_resize_button<'a>(
     main_font: Font,
 ) -> Element<'a, Message> {
     let btn = button(text(label).size(RESIZE_BUTTON_FONT_SIZE).font(main_font))
-        .on_press(crate::app::messages::EpubMsg::SidebarResized(new_width).into())
+        .on_press(kglance_messages::EpubMsg::SidebarResized(new_width).into())
         .padding([1, 4])
         .style(|_, _| button::Style {
             background: None,
@@ -491,7 +491,7 @@ fn build_sidebar_gallery<'a>(
             .align_x(iced::Alignment::Center);
 
         let btn = button(card_content)
-            .on_press(crate::app::messages::EpubMsg::OpenImageLightbox(path_clone).into())
+            .on_press(kglance_messages::EpubMsg::OpenImageLightbox(path_clone).into())
             .padding(6)
             .style(move |_, status| {
                 let border_color = match status {
@@ -720,8 +720,7 @@ fn build_chapter_entry<'a>(
 
     let arrow_element: Option<Element<'a, Message>> = if has_hierarchy {
         if has_children {
-            let collapse_message =
-                crate::app::messages::EpubMsg::ChapterToggleCollapse(index).into();
+            let collapse_message = kglance_messages::EpubMsg::ChapterToggleCollapse(index).into();
             Some(collapse_arrow(is_collapsed, theme, collapse_message))
         } else {
             // Reserve exact same width as collapse_arrow (ARROW_FONT_SIZE + padding) for alignment
@@ -732,7 +731,7 @@ fn build_chapter_entry<'a>(
     };
 
     let entry_button = button(label)
-        .on_press(crate::app::messages::EpubMsg::ChapterClicked(index).into())
+        .on_press(kglance_messages::EpubMsg::ChapterClicked(index).into())
         .width(Length::Fill)
         .style(move |iced_theme, status| {
             let mut style = sidebar_entry_style(iced_theme, status, is_active, theme);

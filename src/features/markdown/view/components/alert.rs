@@ -1,6 +1,5 @@
 use super::modern;
 use super::style::STYLE;
-use crate::app::Message;
 use crate::features::markdown::parser::AlertKind;
 use crate::features::markdown::view::blocks::render_block;
 use crate::parsers::markdown::Block;
@@ -10,6 +9,7 @@ use crate::ui::types::RenderContext;
 use iced::font::Weight;
 use iced::widget::{column, container, row, text};
 use iced::{Element, Font, Length, Padding};
+use kglance_messages::Message;
 
 fn modern_tone(kind: AlertKind, alerts: &ModernAlerts) -> AlertTone {
     match kind {

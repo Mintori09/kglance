@@ -1,7 +1,7 @@
-use crate::app::Message;
 use crate::core::types::GridThumbnail;
 use crate::features::grid::calculate::truncate_middle;
 use crate::features::grid::constants::*;
+use kglance_messages::Message;
 
 use crate::ui::theme::icon_theme::icon_for_entry;
 use crate::ui::theme::tokens::typography;
@@ -29,7 +29,7 @@ pub fn create_grid_card<'a>(
         .padding(CARD_PADDING);
 
     let btn = button(card_content)
-        .on_press(crate::app::messages::NavigationMsg::FileClickedInGrid(item_index).into())
+        .on_press(kglance_messages::NavigationMsg::FileClickedInGrid(item_index).into())
         .style(move |theme: &Theme, status: button::Status| {
             default_grid_card(theme, status, is_active)
         })

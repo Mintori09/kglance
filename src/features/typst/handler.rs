@@ -6,8 +6,8 @@ use iced::Task;
 use iced::futures::SinkExt;
 use iced::futures::channel::mpsc::Sender;
 
-use crate::app::Message;
 use crate::parsers::typst::compile_typst_to_pdf;
+use kglance_messages::Message;
 
 pub fn lazy_load_typst_pages(
     file_path: String,
@@ -83,7 +83,7 @@ async fn process_typst_thumbnail_loading(
         visible_thumb_page,
         generation_id,
         |page_index, page_data| {
-            crate::app::messages::PdfMsg::ThumbReady(
+            kglance_messages::PdfMsg::ThumbReady(
                 page_index,
                 page_data.data,
                 page_data.width,
@@ -91,7 +91,7 @@ async fn process_typst_thumbnail_loading(
             )
             .into()
         },
-        crate::app::messages::PdfMsg::PagesLoaded(Vec::new()).into(),
+        kglance_messages::PdfMsg::PagesLoaded(Vec::new()).into(),
     )
     .await;
 }
@@ -114,7 +114,7 @@ async fn process_typst_page_loading(
 
     let Some((temp_pdf, _, _, _, _, _)) = compiled else {
         let _ = output
-            .send(crate::app::messages::TypstMsg::CompileError.into())
+            .send(kglance_messages::TypstMsg::CompileError.into())
             .await;
         return;
     };
@@ -129,7 +129,7 @@ async fn process_typst_page_loading(
         generation_id,
         disk_cache,
         |page_index, page_data, page_text| {
-            crate::app::messages::TypstMsg::PageReady(
+            kglance_messages::TypstMsg::PageReady(
                 page_index,
                 page_data.data,
                 page_data.width,
@@ -138,7 +138,7 @@ async fn process_typst_page_loading(
             )
             .into()
         },
-        crate::app::messages::TypstMsg::PagesLoaded.into(),
+        kglance_messages::TypstMsg::PagesLoaded.into(),
     )
     .await;
 }

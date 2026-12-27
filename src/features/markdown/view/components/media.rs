@@ -3,9 +3,9 @@ use std::path::Path;
 use iced::widget::{Space, button, column, container, row, slider, svg, text};
 use iced::{Alignment, Background, Border, Color, Element, Length};
 
-use crate::app::Message;
-use crate::app::messages::InlineMediaMsg;
 use crate::ui::types::RenderContext;
+use kglance_messages::InlineMediaMsg;
+use kglance_messages::Message;
 
 const PLAY_SVG: &[u8] =
     br#"<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v14l11-7-11-7z"/></svg>"#;

@@ -1,11 +1,11 @@
-use crate::app::Message;
-use crate::app::messages::GridMsg;
 use crate::core::types::GridThumbnail;
 use crate::features::grid::calculate::{
     calculate_column_count, calculate_horizontal_padding, calculate_visible_row_range,
 };
 use crate::features::grid::card::create_grid_card;
 use crate::features::grid::constants::ScaledDimensions;
+use kglance_messages::GridMsg;
+use kglance_messages::Message;
 
 use iced::widget::{Space, column, responsive, row, scrollable};
 use iced::{Element, Length};

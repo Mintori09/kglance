@@ -1,4 +1,3 @@
-use crate::app::Message;
 use crate::features::markdown::view::components::{
     render_alert, render_audio_card, render_code_block, render_footnote_definition,
     render_frontmatter, render_heading, render_horizontal_rule, render_html, render_inline_flow,
@@ -8,6 +7,7 @@ use crate::features::markdown::view::components::{
 use crate::parsers::markdown::Block;
 use crate::ui::types::RenderContext;
 use iced::Element;
+use kglance_messages::Message;
 
 pub(crate) fn render_block<'a>(
     index: usize,

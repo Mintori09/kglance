@@ -7,8 +7,8 @@ use iced::Task;
 use iced::futures::SinkExt;
 use iced::futures::channel::mpsc::Sender;
 
-use crate::app::Message;
 use crate::features::pdf::types::PageData;
+use kglance_messages::Message;
 
 pub const PRELOAD_RADIUS: usize = 3;
 pub const BATCH_SIZE: usize = 2;

@@ -1,9 +1,9 @@
-use crate::app::Message;
 use crate::core::types::JsonState;
 use crate::parsers::json::JsonNode;
 use crate::ui::theme::tokens::spacing;
 use iced::widget::{button, container, row, text};
 use iced::{Element, Length, Padding};
+use kglance_messages::Message;
 use kglance_ui::code_viewer::VirtualCodeViewer;
 use kglance_ui::scroll_pane::scroll_pane;
 
@@ -91,7 +91,7 @@ pub fn render_breadcrumbs<'a>(
                         .size(font_size * 0.8)
                         .color(link_color(theme)),
                 )
-                .on_press(crate::app::messages::JsonMsg::BreadcrumbClicked(*idx).into())
+                .on_press(kglance_messages::JsonMsg::BreadcrumbClicked(*idx).into())
                 .padding(0)
                 .style(kglance_ui::button::transparent),
             ));
@@ -102,7 +102,7 @@ pub fn render_breadcrumbs<'a>(
 
     let copy_path_btn = breadcrumb_action_button(
         "Copy path",
-        crate::app::messages::JsonMsg::CopyPath(active),
+        kglance_messages::JsonMsg::CopyPath(active),
         font_size,
         theme,
     );
@@ -115,7 +115,7 @@ pub fn render_breadcrumbs<'a>(
     if has_key {
         actions.push(breadcrumb_action_button(
             "Copy key",
-            crate::app::messages::JsonMsg::CopyKey(active),
+            kglance_messages::JsonMsg::CopyKey(active),
             font_size,
             theme,
         ));
@@ -124,14 +124,14 @@ pub fn render_breadcrumbs<'a>(
     if is_container {
         actions.push(breadcrumb_action_button(
             "Copy JSON",
-            crate::app::messages::JsonMsg::CopySubtree(active),
+            kglance_messages::JsonMsg::CopySubtree(active),
             font_size,
             theme,
         ));
     } else {
         actions.push(breadcrumb_action_button(
             "Copy value",
-            crate::app::messages::JsonMsg::CopyValue(active),
+            kglance_messages::JsonMsg::CopyValue(active),
             font_size,
             theme,
         ));
@@ -170,7 +170,7 @@ pub fn render_breadcrumbs<'a>(
 
 fn breadcrumb_action_button<'a>(
     label: &'a str,
-    msg: crate::app::messages::JsonMsg,
+    msg: kglance_messages::JsonMsg,
     font_size: f32,
     theme: AppTheme,
 ) -> Element<'a, Message> {
@@ -204,13 +204,13 @@ pub fn render_raw<'a>(
                 &state.raw_text.search_matches,
                 state.raw_text.search_match_index,
             )
-            .on_select(|sel| crate::app::messages::JsonMsg::RawSelectionChanged(sel).into())
-            .on_copy(|text| crate::app::messages::ActionMsg::CopyText(text).into());
+            .on_select(|sel| kglance_messages::JsonMsg::RawSelectionChanged(sel).into())
+            .on_copy(|text| kglance_messages::ActionMsg::CopyText(text).into());
 
     scroll_pane("json_raw_scroll", viewer)
         .filter_wheel(true)
         .container_padding(0.0)
-        .on_scroll(|vp| crate::app::messages::JsonMsg::RawScrolled(vp).into())
-        .on_wheel(|delta| crate::app::messages::JsonMsg::RawWheelScrolled(delta).into())
+        .on_scroll(|vp| kglance_messages::JsonMsg::RawScrolled(vp).into())
+        .on_wheel(|delta| kglance_messages::JsonMsg::RawWheelScrolled(delta).into())
         .build()
 }

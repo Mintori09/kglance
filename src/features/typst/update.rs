@@ -3,9 +3,9 @@ use crate::features::pdf::update::PdfHost;
 pub trait TypstHost: PdfHost {
     fn sync_global_menu_context(&mut self);
 }
-use crate::app::messages::Message;
 use crate::features::pdf::update as pdf;
 use iced::Task;
+use kglance_messages::Message;
 
 pub fn handle_scrolled(
     host: &mut impl TypstHost,

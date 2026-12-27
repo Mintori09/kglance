@@ -1,6 +1,6 @@
-use crate::app::Message;
 use iced::widget::{column, container, scrollable, text};
 use iced::{Alignment, Color, Element, Font, Length};
+use kglance_messages::Message;
 use std::collections::HashSet;
 use std::sync::{Mutex, OnceLock};
 

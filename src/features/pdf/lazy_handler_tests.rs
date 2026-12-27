@@ -23,7 +23,7 @@ async fn test_process_page_loading_renders_subsequent_pages_on_scroll() {
 
     let make_msg =
         |idx: usize, _data: PageData, _text: Option<crate::features::pdf::PdfPageText>| {
-            Message::Pdf(crate::app::messages::PdfMsg::PageReady(
+            Message::Pdf(kglance_messages::PdfMsg::PageReady(
                 idx,
                 Vec::new(),
                 100,
@@ -31,7 +31,7 @@ async fn test_process_page_loading_renders_subsequent_pages_on_scroll() {
                 None,
             ))
         };
-    let done_msg = Message::Pdf(crate::app::messages::PdfMsg::PagesLoaded(Vec::new()));
+    let done_msg = Message::Pdf(kglance_messages::PdfMsg::PagesLoaded(Vec::new()));
 
     let v_clone = visible_page.clone();
     let g_clone = generation_id.clone();
@@ -54,7 +54,7 @@ async fn test_process_page_loading_renders_subsequent_pages_on_scroll() {
     // Read the initial window pages (0..=3)
     let timeout = tokio::time::Duration::from_millis(1500);
     while let Ok(Some(msg)) = tokio::time::timeout(timeout, rx.next()).await {
-        if let Message::Pdf(crate::app::messages::PdfMsg::PageReady(idx, ..)) = msg {
+        if let Message::Pdf(kglance_messages::PdfMsg::PageReady(idx, ..)) = msg {
             initial_pages.push(idx);
             if initial_pages.len() >= 3 {
                 break;
@@ -71,7 +71,7 @@ async fn test_process_page_loading_renders_subsequent_pages_on_scroll() {
     // The background task should still be alive and render pages in window 7..=13!
     let mut scrolled_pages = Vec::new();
     while let Ok(Some(msg)) = tokio::time::timeout(timeout, rx.next()).await {
-        if let Message::Pdf(crate::app::messages::PdfMsg::PageReady(idx, ..)) = msg {
+        if let Message::Pdf(kglance_messages::PdfMsg::PageReady(idx, ..)) = msg {
             scrolled_pages.push(idx);
             if scrolled_pages.contains(&10) {
                 break;
@@ -103,7 +103,7 @@ async fn test_process_page_loading_exits_on_generation_id_change() {
 
     let make_msg =
         |idx: usize, _data: PageData, _text: Option<crate::features::pdf::PdfPageText>| {
-            Message::Pdf(crate::app::messages::PdfMsg::PageReady(
+            Message::Pdf(kglance_messages::PdfMsg::PageReady(
                 idx,
                 Vec::new(),
                 100,
@@ -111,7 +111,7 @@ async fn test_process_page_loading_exits_on_generation_id_change() {
                 None,
             ))
         };
-    let done_msg = Message::Pdf(crate::app::messages::PdfMsg::PagesLoaded(Vec::new()));
+    let done_msg = Message::Pdf(kglance_messages::PdfMsg::PagesLoaded(Vec::new()));
 
     let v_clone = visible_page.clone();
     let g_clone = generation_id.clone();

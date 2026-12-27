@@ -4,11 +4,11 @@ use iced::{Border, Element, Length, Padding, Shadow};
 use super::types::{FileTreeNode, FileTreeState};
 use super::view_chrome::{render_filter_bar, render_footer, render_header};
 use super::view_row::render_node_row;
-use crate::app::Message;
-use crate::app::messages::FileTreeMsg;
 use crate::ui::theme::font::{get_main_font, get_main_font_medium};
 use crate::ui::theme::tokens::{spacing, typography};
 use crate::ui::theme::{AppTheme, default_scrollable};
+use kglance_messages::FileTreeMsg;
+use kglance_messages::Message;
 
 const ROW_HEIGHT: f32 = 30.0;
 const ROW_SPACING: f32 = 2.0;

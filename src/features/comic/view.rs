@@ -5,10 +5,10 @@ use super::types::{
     COMIC_CONTINUOUS_SCROLL_ID, COMIC_SINGLE_SCROLL_ID, CONTINUOUS_PAGE_SPACING,
     CONTINUOUS_TOP_PADDING, ComicFitMode, ComicReadingMode, ComicState,
 };
-use crate::app::Message;
-use crate::app::messages::ComicMsg;
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::tokens::{border, sidebar as sidebar_tokens, spacing, typography};
+use kglance_messages::ComicMsg;
+use kglance_messages::Message;
 use kglance_ui::sidebar::sidebar_entry_style;
 
 pub fn view_comic<'a>(

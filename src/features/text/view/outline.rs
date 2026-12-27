@@ -1,11 +1,11 @@
 use iced::widget::{Space, button, column, container, row, text};
 use iced::{Alignment, Border, Element, Length, Padding};
 
-use crate::app::Message;
 use crate::features::text::display_map::DisplayMap;
 use crate::features::text::outline::CodeSymbol;
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::tokens::{spacing, typography};
+use kglance_messages::Message;
 use kglance_ui::scroll_pane::scroll_pane;
 use kglance_ui::sidebar::sidebar_entry_style;
 
@@ -132,7 +132,7 @@ fn render_symbol_entry<'a>(
     let line_num = sym.line_number;
 
     button(row_widgets)
-        .on_press(crate::app::messages::TextMsg::SymbolClicked(line_num).into())
+        .on_press(kglance_messages::TextMsg::SymbolClicked(line_num).into())
         .width(Length::Fill)
         .padding(Padding {
             top: spacing::XS,

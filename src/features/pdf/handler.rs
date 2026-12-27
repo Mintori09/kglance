@@ -3,7 +3,7 @@ use std::sync::atomic::AtomicUsize;
 
 use iced::Task;
 
-use crate::app::Message;
+use kglance_messages::Message;
 
 pub fn lazy_load_pages(
     file_path: String,
@@ -19,7 +19,7 @@ pub fn lazy_load_pages(
         generation_id,
         disk_cache,
         |page_index, page_data, page_text| {
-            crate::app::messages::PdfMsg::PageReady(
+            kglance_messages::PdfMsg::PageReady(
                 page_index,
                 page_data.data,
                 page_data.width,
@@ -28,7 +28,7 @@ pub fn lazy_load_pages(
             )
             .into()
         },
-        crate::app::messages::PdfMsg::PagesLoaded(Vec::new()).into(),
+        kglance_messages::PdfMsg::PagesLoaded(Vec::new()).into(),
     )
 }
 
@@ -44,7 +44,7 @@ pub fn lazy_load_thumbnails(
         visible_thumb_page,
         generation_id,
         |page_index, page_data| {
-            crate::app::messages::PdfMsg::ThumbReady(
+            kglance_messages::PdfMsg::ThumbReady(
                 page_index,
                 page_data.data,
                 page_data.width,
@@ -52,6 +52,6 @@ pub fn lazy_load_thumbnails(
             )
             .into()
         },
-        crate::app::messages::PdfMsg::PagesLoaded(Vec::new()).into(),
+        kglance_messages::PdfMsg::PagesLoaded(Vec::new()).into(),
     )
 }

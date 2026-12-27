@@ -1,10 +1,10 @@
 use iced::widget::{button, container, row, text, text_input};
 use iced::{Alignment, Element, Length, Padding};
 
-use crate::app::Message;
-use crate::app::messages::PdfMsg;
 use crate::ui::theme::tokens::{radius, spacing, typography};
 use crate::ui::theme::{default_button, default_text_input};
+use kglance_messages::Message;
+use kglance_messages::PdfMsg;
 
 pub const GOTO_PAGE_INPUT_ID: &str = "pdf_goto_page_input";
 

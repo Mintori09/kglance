@@ -1,8 +1,8 @@
 use super::update::{MarkdownHost, active_markdown_state_mut};
-use crate::app::messages::Message;
 use crate::core::scroll::GestureState;
 use iced::Task;
 use iced::widget::operation;
+use kglance_messages::Message;
 
 /// Queues a block height measurement to be processed in batch.
 pub fn handle_block_measured(

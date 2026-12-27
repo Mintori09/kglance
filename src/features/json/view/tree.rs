@@ -1,9 +1,9 @@
-use crate::app::Message;
 use crate::core::types::JsonState;
 use crate::parsers::json::JsonNode;
 use crate::ui::theme::tokens::spacing;
 use iced::widget::{button, column, container, row, text};
 use iced::{Color, Element, Length, Padding};
+use kglance_messages::Message;
 use kglance_ui::button as ui_btn;
 use std::collections::HashSet;
 
@@ -263,14 +263,14 @@ pub fn render_tree_node<'a>(
 
     if node.children_count > 0 {
         button(padded)
-            .on_press(crate::app::messages::JsonMsg::ToggleNode(index).into())
+            .on_press(kglance_messages::JsonMsg::ToggleNode(index).into())
             .style(ui_btn::transparent)
             .padding(0)
             .width(Length::Fill)
             .into()
     } else {
         button(padded)
-            .on_press(crate::app::messages::JsonMsg::NodeClicked(index).into())
+            .on_press(kglance_messages::JsonMsg::NodeClicked(index).into())
             .style(ui_btn::transparent)
             .padding(0)
             .width(Length::Fill)

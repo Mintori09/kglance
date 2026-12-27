@@ -352,7 +352,7 @@ pub fn update_search_results(
 pub fn scroll_to_match(
     pdf_state: &mut crate::core::PdfState,
     match_item: &PdfSearchMatch,
-) -> iced::Task<crate::app::Message> {
+) -> iced::Task<kglance_messages::Message> {
     let page = match_item.page_index;
     let page_y = pdf_state.page_y_offsets.get(page).copied().unwrap_or(0.0);
 
@@ -400,7 +400,7 @@ pub fn scroll_to_match(
 
 pub fn handle_search_open(
     host: &mut impl super::update::PdfHost,
-) -> iced::Task<crate::app::Message> {
+) -> iced::Task<kglance_messages::Message> {
     let pdf_state = crate::features::pdf::update::active_pdf_state_mut(host);
     pdf_state.search.open();
     iced::widget::operation::focus(SEARCH_INPUT_ID)
@@ -408,7 +408,7 @@ pub fn handle_search_open(
 
 pub fn handle_search_close(
     host: &mut impl super::update::PdfHost,
-) -> iced::Task<crate::app::Message> {
+) -> iced::Task<kglance_messages::Message> {
     let pdf_state = crate::features::pdf::update::active_pdf_state_mut(host);
     pdf_state.search.close();
     iced::Task::none()
@@ -417,7 +417,7 @@ pub fn handle_search_close(
 pub fn handle_search_query_changed(
     host: &mut impl super::update::PdfHost,
     query: String,
-) -> iced::Task<crate::app::Message> {
+) -> iced::Task<kglance_messages::Message> {
     let doc_path = if host.state_mut().file_name.is_empty() {
         None
     } else {
@@ -437,7 +437,7 @@ pub fn handle_search_query_changed(
 
 pub fn handle_search_next(
     host: &mut impl super::update::PdfHost,
-) -> iced::Task<crate::app::Message> {
+) -> iced::Task<kglance_messages::Message> {
     let pdf_state = crate::features::pdf::update::active_pdf_state_mut(host);
     if let Some(next_match) = pdf_state.search.next_match().cloned() {
         scroll_to_match(pdf_state, &next_match)
@@ -448,7 +448,7 @@ pub fn handle_search_next(
 
 pub fn handle_search_prev(
     host: &mut impl super::update::PdfHost,
-) -> iced::Task<crate::app::Message> {
+) -> iced::Task<kglance_messages::Message> {
     let pdf_state = crate::features::pdf::update::active_pdf_state_mut(host);
     if let Some(prev_match) = pdf_state.search.prev_match().cloned() {
         scroll_to_match(pdf_state, &prev_match)

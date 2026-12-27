@@ -2,10 +2,10 @@ use iced::widget::{button, container, row, svg, text, text_input};
 use iced::{Alignment, Border, Color, Element, Length, Padding, Shadow, Theme};
 
 use super::types::FileTreeState;
-use crate::app::Message;
-use crate::app::messages::FileTreeMsg;
 use crate::ui::theme::tokens::{radius, spacing, typography};
 use crate::ui::theme::{AppTheme, icon_theme};
+use kglance_messages::FileTreeMsg;
+use kglance_messages::Message;
 
 const HEADER_HEIGHT: f32 = 42.0;
 const FOOTER_HEIGHT: f32 = 28.0;

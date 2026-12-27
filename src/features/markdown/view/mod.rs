@@ -5,7 +5,6 @@ pub mod toc;
 
 use std::cell::Cell;
 
-use crate::app::Message;
 use crate::core::MarkdownState;
 use crate::features::markdown::view::toc::render_toc_sidebar;
 use crate::parsers::markdown::Block;
@@ -13,6 +12,7 @@ use crate::parsers::markdown::BlockLayout;
 use crate::ui::types::RenderContext;
 use iced::widget::container;
 use iced::{Element, Length, Padding};
+use kglance_messages::Message;
 use kglance_ui::content_layout::scrollable_content;
 use kglance_ui::measured::Measured;
 use kglance_ui::selectable_text::SelectableText;
@@ -48,32 +48,29 @@ fn attach_selection_callbacks<'a>(
         if result_popup {
             widget
                 .on_selection_change(|s| {
-                    crate::app::messages::SelectionMenuMsg::ResultSelectionChanged(s).into()
+                    kglance_messages::SelectionMenuMsg::ResultSelectionChanged(s).into()
                 })
                 .on_drag_start(|block, offset| {
-                    crate::app::messages::SelectionMenuMsg::ResultDragStart { block, offset }.into()
+                    kglance_messages::SelectionMenuMsg::ResultDragStart { block, offset }.into()
                 })
                 .on_drag_update(|block, offset| {
-                    crate::app::messages::SelectionMenuMsg::ResultDragUpdate { block, offset }
-                        .into()
+                    kglance_messages::SelectionMenuMsg::ResultDragUpdate { block, offset }.into()
                 })
-                .on_drag_end(|| crate::app::messages::SelectionMenuMsg::ResultDragEnd.into())
+                .on_drag_end(|| kglance_messages::SelectionMenuMsg::ResultDragEnd.into())
                 .on_clear_selection(|| {
-                    crate::app::messages::SelectionMenuMsg::ResultSelectionClear.into()
+                    kglance_messages::SelectionMenuMsg::ResultSelectionClear.into()
                 })
         } else {
             widget
-                .on_selection_change(|s| {
-                    crate::app::messages::MarkdownMsg::SelectionChanged(s).into()
-                })
+                .on_selection_change(|s| kglance_messages::MarkdownMsg::SelectionChanged(s).into())
                 .on_drag_start(|block, offset| {
-                    crate::app::messages::MarkdownMsg::SelectionDragStart { block, offset }.into()
+                    kglance_messages::MarkdownMsg::SelectionDragStart { block, offset }.into()
                 })
                 .on_drag_update(|block, offset| {
-                    crate::app::messages::MarkdownMsg::SelectionDragUpdate { block, offset }.into()
+                    kglance_messages::MarkdownMsg::SelectionDragUpdate { block, offset }.into()
                 })
-                .on_drag_end(|| crate::app::messages::MarkdownMsg::SelectionDragEnd.into())
-                .on_clear_selection(|| crate::app::messages::MarkdownMsg::SelectionClear.into())
+                .on_drag_end(|| kglance_messages::MarkdownMsg::SelectionDragEnd.into())
+                .on_clear_selection(|| kglance_messages::MarkdownMsg::SelectionClear.into())
         }
     } else {
         widget
@@ -108,7 +105,7 @@ pub(crate) fn build_selectable_with_links<'a>(
         .line_height(line_height)
         .selection_range(selection_range)
         .drag_active(drag_active)
-        .on_link_click(|url| crate::app::messages::SystemMsg::OpenLink(url).into());
+        .on_link_click(|url| kglance_messages::SystemMsg::OpenLink(url).into());
 
     attach_selection_callbacks(widget, block_index, result_popup)
 }
@@ -297,7 +294,7 @@ fn build_scrollable_content<'a>(
                             .get(i)
                             .map_or(0.0, BlockLayout::effective_height),
                         |block_index, height| {
-                            crate::app::messages::MarkdownMsg::BlockMeasured {
+                            kglance_messages::MarkdownMsg::BlockMeasured {
                                 block_index,
                                 height,
                             }
@@ -346,7 +343,7 @@ fn build_scrollable_content<'a>(
                         .get(index)
                         .map_or(0.0, BlockLayout::effective_height),
                     |block_index, height| {
-                        crate::app::messages::MarkdownMsg::BlockMeasured {
+                        kglance_messages::MarkdownMsg::BlockMeasured {
                             block_index,
                             height,
                         }
@@ -361,9 +358,9 @@ fn build_scrollable_content<'a>(
     scrollable_content(elements, max_text_width, content_padding, SCROLL_PANE_ID)
         .modern_scrollbar(ctx.modern)
         .filter_wheel(true)
-        .on_wheel(|delta| crate::app::messages::MarkdownMsg::SmoothWheelScrolled(delta).into())
+        .on_wheel(|delta| kglance_messages::MarkdownMsg::SmoothWheelScrolled(delta).into())
         .on_scroll(|v| {
-            crate::app::messages::MarkdownMsg::Scrolled {
+            kglance_messages::MarkdownMsg::Scrolled {
                 y: v.absolute_offset().y,
                 viewport_height: v.bounds().height,
                 content_height: v.content_bounds().height,

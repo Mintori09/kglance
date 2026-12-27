@@ -9,8 +9,8 @@ pub trait PdfHost {
     fn show_toast(&mut self, message: impl Into<String>) -> Task<Message>;
     fn close_file_tree(&mut self);
 }
-use crate::app::messages::Message;
 use iced::Task;
+use kglance_messages::Message;
 
 #[inline]
 pub fn active_pdf_state_mut(host: &mut impl PdfHost) -> &mut crate::core::PdfState {
@@ -694,7 +694,7 @@ fn start_thumbnail_loading_if_needed(host: &impl PdfHost) -> Task<Message> {
                 pdf.visible_thumb_page.clone(),
                 pdf.thumb_generation_id.clone(),
                 |page_index, page_data| {
-                    crate::app::messages::PdfMsg::ThumbReady(
+                    kglance_messages::PdfMsg::ThumbReady(
                         page_index,
                         page_data.data,
                         page_data.width,
@@ -702,7 +702,7 @@ fn start_thumbnail_loading_if_needed(host: &impl PdfHost) -> Task<Message> {
                     )
                     .into()
                 },
-                crate::app::messages::PdfMsg::PagesLoaded(Vec::new()).into(),
+                kglance_messages::PdfMsg::PagesLoaded(Vec::new()).into(),
             )
         }
     } else {

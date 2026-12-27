@@ -1,7 +1,7 @@
-use crate::app::Message;
 use crate::core::TypstState;
 use crate::ui::theme::font::get_code_font;
 use iced::Element;
+use kglance_messages::Message;
 use kglance_ui::code_viewer::VirtualCodeViewer;
 use kglance_ui::scroll_pane::scroll_pane;
 
@@ -24,14 +24,14 @@ pub fn view_typst<'a>(
                     state.source_text.cached_tokens_start_line,
                 )
                 .selection(state.source_text.selection)
-                .on_select(|sel| crate::app::messages::TypstMsg::SelectionChanged(sel).into())
-                .on_copy(|text| crate::app::messages::ActionMsg::CopyText(text).into());
+                .on_select(|sel| kglance_messages::TypstMsg::SelectionChanged(sel).into())
+                .on_copy(|text| kglance_messages::ActionMsg::CopyText(text).into());
 
         let editor_pane = scroll_pane("typst_source_scroll", viewer)
             .filter_wheel(true)
             .container_padding(0.0)
-            .on_scroll(|vp| crate::app::messages::TypstMsg::SourceScrolled(vp).into())
-            .on_wheel(|delta| crate::app::messages::TypstMsg::SourceWheelScrolled(delta).into())
+            .on_scroll(|vp| kglance_messages::TypstMsg::SourceScrolled(vp).into())
+            .on_wheel(|delta| kglance_messages::TypstMsg::SourceWheelScrolled(delta).into())
             .build();
 
         if let Some(err_msg) = &state.error {

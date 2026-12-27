@@ -1,5 +1,4 @@
 use super::style::{STYLE, divider_line_style, heading_layout};
-use crate::app::Message;
 use crate::features::epub::parser::css::BlockStyle;
 use crate::features::markdown::view::components::inline::{
     InlineStyleOptions, render_inlines_with_options,
@@ -9,6 +8,7 @@ use crate::ui::types::RenderContext;
 use iced::font::Weight;
 use iced::widget::{column, container, text};
 use iced::{Element, Length, Padding};
+use kglance_messages::Message;
 
 pub(crate) fn render_heading<'a>(
     level: u8,

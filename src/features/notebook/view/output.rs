@@ -1,9 +1,9 @@
-use crate::app::Message;
 use crate::features::notebook::types::CellOutput;
 use crate::ui::theme::AppTheme;
 use crate::ui::theme::font::get_code_font;
 use iced::widget::{button, column, container, image, text};
 use iced::{Element, Length, Padding};
+use kglance_messages::Message;
 
 pub fn render_cell_output<'a>(
     output: &'a CellOutput,
@@ -106,7 +106,7 @@ pub fn render_cell_output<'a>(
 
             let image_id = format!("cell_{cell_index}_out_{output_index}");
             let img_btn = button(img_container)
-                .on_press(crate::app::messages::NotebookMsg::OpenImageLightbox(image_id).into())
+                .on_press(kglance_messages::NotebookMsg::OpenImageLightbox(image_id).into())
                 .padding(0)
                 .style(move |t: &iced::Theme, status: button::Status| {
                     let mut hover_color =

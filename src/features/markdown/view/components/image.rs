@@ -1,5 +1,4 @@
 use super::style::{STYLE, lightbox_button_style};
-use crate::app::Message;
 use crate::core::KglanceState;
 use crate::core::PreviewData;
 use crate::features::image::png_to_rgba_handle;
@@ -9,6 +8,7 @@ use crate::ui::theme::ColorPalette;
 use crate::ui::theme::tokens::border;
 use iced::widget::{button, column, container, image, row};
 use iced::{Alignment, Border, Element, Length, Task};
+use kglance_messages::Message;
 
 fn build_image_card_button<'a>(
     path: &'a str,
@@ -45,9 +45,9 @@ fn build_image_card_button<'a>(
 
     let path_clone = path.to_string();
     let on_press_msg = if is_epub {
-        crate::app::messages::EpubMsg::OpenImageLightbox(path_clone).into()
+        kglance_messages::EpubMsg::OpenImageLightbox(path_clone).into()
     } else {
-        crate::app::messages::MarkdownMsg::OpenImageLightbox(path_clone).into()
+        kglance_messages::MarkdownMsg::OpenImageLightbox(path_clone).into()
     };
 
     use crate::ui::theme::tokens::typography;
@@ -394,7 +394,7 @@ pub(crate) fn spawn_svg_render_tasks(
             tasks.push(Task::perform(
                 async move {
                     if gen_clone.load(Ordering::Relaxed) != current_gen {
-                        return crate::app::messages::MarkdownMsg::SvgBlockRendered {
+                        return kglance_messages::MarkdownMsg::SvgBlockRendered {
                             generation_id: current_gen,
                             index: i,
                             png_bytes: None,
@@ -411,7 +411,7 @@ pub(crate) fn spawn_svg_render_tasks(
                     .await
                     .ok()
                     .flatten();
-                    crate::app::messages::MarkdownMsg::SvgBlockRendered {
+                    kglance_messages::MarkdownMsg::SvgBlockRendered {
                         generation_id: current_gen,
                         index: i,
                         png_bytes: png,

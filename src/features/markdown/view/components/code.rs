@@ -1,6 +1,5 @@
 use super::modern;
 use super::style::{STYLE, copy_button};
-use crate::app::Message;
 use crate::features::markdown::view::build_selectable;
 use crate::features::markdown::view::highlight::highlight_code;
 use crate::ui::theme::font::{get_code_font, get_main_font};
@@ -8,6 +7,7 @@ use crate::ui::theme::{ColorPalette, scale_size};
 use crate::ui::types::RenderContext;
 use iced::widget::{Space, column, container, row, text};
 use iced::{Element, Length};
+use kglance_messages::Message;
 
 fn is_circled_number(c: char) -> bool {
     let u = c as u32;

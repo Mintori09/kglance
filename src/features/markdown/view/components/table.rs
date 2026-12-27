@@ -4,7 +4,6 @@ use super::style::{
     STYLE, copy_button, table_border_style, table_footer_style, table_header_style,
     table_separator_style, table_toolbar_badge_style,
 };
-use crate::app::Message;
 use crate::features::markdown::view::components::render_inlines_aligned;
 use crate::parsers::markdown::TableBlock;
 use crate::ui::theme::font::get_code_font;
@@ -14,6 +13,7 @@ use crate::ui::types::RenderContext;
 use iced::alignment::Horizontal;
 use iced::widget::{column, container, row, scrollable, text};
 use iced::{Element, Length};
+use kglance_messages::Message;
 
 pub const MAX_VISIBLE_ROWS: usize = 100;
 
@@ -220,7 +220,7 @@ pub(crate) fn render_table<'a>(
                     .margin(2),
             ))
             .on_scroll(move |vp| {
-                crate::app::messages::MarkdownMsg::TableScrolled {
+                kglance_messages::MarkdownMsg::TableScrolled {
                     block_index,
                     x: vp.absolute_offset().x,
                 }

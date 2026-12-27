@@ -1,9 +1,9 @@
 use crate::features::lightbox::ops::LightboxHost;
 use iced::Task;
 
-use crate::app::Message;
 use crate::features::lightbox::types::LightboxItem;
 use crate::features::notebook::types::{CellOutput, NotebookCell, NotebookData};
+use kglance_messages::Message;
 
 pub fn collect_notebook_lightbox_items(
     data: &NotebookData,

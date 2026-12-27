@@ -1,13 +1,13 @@
 pub mod cell;
 pub mod output;
 
-use crate::app::Message;
 use crate::features::markdown::view::toc::render_toc_sidebar;
 use crate::features::notebook::types::NotebookData;
 use crate::features::notebook::view::cell::render_cell;
 use crate::ui::theme::AppTheme;
 use iced::widget::{container, text};
 use iced::{Element, Length, Padding};
+use kglance_messages::Message;
 use kglance_ui::content_layout::scrollable_content;
 use kglance_ui::sidebar::with_sidebar_layout;
 
@@ -73,9 +73,9 @@ pub fn view_notebook<'a>(
         NOTEBOOK_SCROLL_ID,
     )
     .filter_wheel(true)
-    .on_wheel(|delta| crate::app::messages::MarkdownMsg::SmoothWheelScrolled(delta).into())
+    .on_wheel(|delta| kglance_messages::MarkdownMsg::SmoothWheelScrolled(delta).into())
     .on_scroll(|v| {
-        crate::app::messages::MarkdownMsg::Scrolled {
+        kglance_messages::MarkdownMsg::Scrolled {
             y: v.absolute_offset().y,
             viewport_height: v.bounds().height,
             content_height: v.content_bounds().height,

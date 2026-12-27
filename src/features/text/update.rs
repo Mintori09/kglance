@@ -1,5 +1,5 @@
-use crate::app::messages::Message;
 use crate::core::{KglanceState, PreviewData};
+use kglance_messages::Message;
 
 pub trait TextHost {
     fn state(&self) -> &KglanceState;

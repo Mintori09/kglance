@@ -1,5 +1,5 @@
-use crate::app::messages::Message;
 use crate::core::KglanceState;
+use kglance_messages::Message;
 
 pub trait JsonHost {
     fn state(&self) -> &KglanceState;

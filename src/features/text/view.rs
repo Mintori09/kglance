@@ -1,12 +1,12 @@
 pub mod outline;
 
-use crate::app::Message;
 use crate::core::TextState;
 use crate::features::text::view::outline::render_outline_sidebar;
 use crate::ui::components::search_bar::{SearchKind, goto_line_bar, search_bar};
 use crate::ui::theme::font::get_code_font;
 use iced::Element;
 use iced::widget::column;
+use kglance_messages::Message;
 use kglance_ui::code_viewer::VirtualCodeViewer;
 use kglance_ui::scroll_pane::scroll_pane;
 use kglance_ui::sidebar::with_sidebar_layout;
@@ -57,21 +57,19 @@ pub fn view_text<'a>(
             &state.search_matches,
             state.search_match_index,
         )
-        .on_select(|sel| crate::app::messages::TextMsg::SelectionChanged(sel).into())
-        .on_drag_start(|pos| crate::app::messages::TextMsg::SelectionDragStarted(pos).into())
-        .on_drag_end(|| crate::app::messages::TextMsg::SelectionDragEnded.into())
-        .on_auto_scroll(|delta, cursor| {
-            crate::app::messages::TextMsg::AutoScroll(delta, cursor).into()
-        })
-        .on_copy(|text| crate::app::messages::ActionMsg::CopyText(text).into());
+        .on_select(|sel| kglance_messages::TextMsg::SelectionChanged(sel).into())
+        .on_drag_start(|pos| kglance_messages::TextMsg::SelectionDragStarted(pos).into())
+        .on_drag_end(|| kglance_messages::TextMsg::SelectionDragEnded.into())
+        .on_auto_scroll(|delta, cursor| kglance_messages::TextMsg::AutoScroll(delta, cursor).into())
+        .on_copy(|text| kglance_messages::ActionMsg::CopyText(text).into());
 
     let code_element: Element<'a, Message> = code_viewer.into();
 
     let scrollable_viewer = scroll_pane(SCROLL_PANE_ID, code_element)
         .filter_wheel(true)
         .container_padding(SCROLL_PANE_PADDING)
-        .on_scroll(|viewport| crate::app::messages::TextMsg::Scrolled(viewport).into())
-        .on_wheel(|delta| crate::app::messages::TextMsg::WheelScrolled(delta).into())
+        .on_scroll(|viewport| kglance_messages::TextMsg::Scrolled(viewport).into())
+        .on_wheel(|delta| kglance_messages::TextMsg::WheelScrolled(delta).into())
         .build();
 
     main_content = main_content.push(scrollable_viewer);

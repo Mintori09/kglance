@@ -5,8 +5,8 @@ use base64::Engine;
 use base64::engine::general_purpose::STANDARD as BASE64_STANDARD;
 use iced::Task;
 
-use crate::app::messages::{MarkdownMsg, Message};
 use crate::log_debug;
+use kglance_messages::{MarkdownMsg, Message};
 
 /// Decode a base64 data URI (e.g. `data:image/png;base64,...`) into raw bytes.
 pub fn parse_data_image_uri(uri: &str) -> Option<Vec<u8>> {

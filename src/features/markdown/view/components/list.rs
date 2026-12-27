@@ -1,6 +1,5 @@
 use super::modern;
 use super::style::STYLE;
-use crate::app::Message;
 use crate::core::config::RubyDisplayMode;
 use crate::features::markdown::view::blocks::render_block;
 use crate::features::markdown::view::components::inline::{
@@ -11,6 +10,7 @@ use crate::ui::theme::font::get_main_font;
 use crate::ui::types::RenderContext;
 use iced::widget::{column, container, row, text};
 use iced::{Border, Color, Element, Length, Padding};
+use kglance_messages::Message;
 use kglance_ui::selectable_text::ruby_top_padding;
 
 struct ListPrefixArgs<'a> {

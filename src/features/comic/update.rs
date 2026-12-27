@@ -7,8 +7,8 @@ use super::types::{
     COMIC_CONTINUOUS_SCROLL_ID, COMIC_SINGLE_SCROLL_ID, COMIC_ZOOM_STEP, ComicReadingMode,
     DEFAULT_COMIC_ZOOM, MAX_COMIC_ZOOM, MIN_COMIC_ZOOM,
 };
-use crate::app::messages::{ComicMsg, Message};
 use crate::core::KglanceState;
+use kglance_messages::{ComicMsg, Message};
 
 pub trait ComicHost {
     fn state(&self) -> &KglanceState;

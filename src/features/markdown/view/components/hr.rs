@@ -1,9 +1,9 @@
 use super::style::STYLE;
-use crate::app::Message;
 use crate::ui::theme::ColorPalette;
 use iced::alignment;
 use iced::widget::{container, text};
 use iced::{Element, Length};
+use kglance_messages::Message;
 
 pub(crate) fn render_horizontal_rule(
     palette: &'static ColorPalette,

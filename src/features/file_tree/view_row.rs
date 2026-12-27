@@ -2,11 +2,11 @@ use iced::widget::{Space, button, container, row, svg, text};
 use iced::{Alignment, Border, Color, Element, Length, Padding, Shadow, Theme};
 
 use super::types::FileTreeNode;
-use crate::app::Message;
-use crate::app::messages::FileTreeMsg;
 use crate::features::folder::tree::{CHEVRON_DOWN_SVG, CHEVRON_RIGHT_SVG};
 use crate::ui::theme::tokens::{radius, typography};
 use crate::ui::theme::{AppTheme, icon_theme};
+use kglance_messages::FileTreeMsg;
+use kglance_messages::Message;
 
 const ROW_HEIGHT: f32 = 30.0;
 const INDENT_STEP: f32 = 16.0;

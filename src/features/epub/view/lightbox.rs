@@ -1,11 +1,11 @@
 use iced::widget::{button, container, row, text, tooltip};
 use iced::{Alignment, Border, Element, Length, Shadow};
 
-use crate::app::Message;
-use crate::app::messages::EpubMsg;
 use crate::core::types::EpubState;
 use crate::ui::theme::tokens::{border, radius, spacing, typography};
 use crate::ui::theme::{AppTheme, default_tooltip};
+use kglance_messages::EpubMsg;
+use kglance_messages::Message;
 use kglance_ui::button::breeze_close;
 
 pub fn render_lightbox<'a>(

@@ -1,7 +1,7 @@
-use crate::app::messages::Message;
 use crate::core::KglanceState;
 use crate::features::audio::AudioPlayer;
 use iced::Task;
+use kglance_messages::Message;
 
 pub trait AudioHost {
     fn state(&self) -> &KglanceState;
