@@ -18,11 +18,24 @@ jobs:
       issues: write
       pull-requests: write
     steps:
+      - name: Normalize Gemini API key
+        env:
+          RAW_GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          key="$(printf '%s' "$RAW_GEMINI_API_KEY" | tr -d '[:space:]')"
+          if [ -z "$key" ]; then
+            echo "::error::GEMINI_API_KEY secret is empty"
+            exit 1
+          fi
+          # Guard against accidental trailing newlines pasted into the secret.
+          echo "::add-mask::$key"
+          echo "GEMINI_API_KEY_CLEAN=$key" >> "$GITHUB_ENV"
+
       - name: Run PR-Agent
         uses: the-pr-agent/pr-agent@main
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GOOGLE_AI_STUDIO.GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GOOGLE_AI_STUDIO.GEMINI_API_KEY: ${{ env.GEMINI_API_KEY_CLEAN }}
           # Manual mode: respond to /review, /describe, /improve, /ask, /help.
           # Set auto_review/auto_describe to "true" to run on PR open
           # (keep CodeRabbit auto-review disabled to avoid duplicate bot comments).
