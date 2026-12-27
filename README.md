@@ -7,8 +7,8 @@
     <a href="https://github.com/Mintori09/kglance/releases/latest">
       <img src="https://img.shields.io/github/v/release/Mintori09/kglance?style=flat-square&color=blue" alt="Latest Release" />
     </a>
-    <a href="https://github.com/Mintori09/kglance/actions/workflows/test-push.yml">
-      <img src="https://img.shields.io/github/actions/workflow/status/Mintori09/kglance/test-push.yml?branch=main&style=flat-square" alt="CI Status" />
+    <a href="https://github.com/Mintori09/kglance/actions/workflows/test.yml">
+      <img src="https://img.shields.io/github/actions/workflow/status/Mintori09/kglance/test.yml?branch=main&style=flat-square" alt="CI Status" />
     </a>
     <a href="LICENSE">
       <img src="https://img.shields.io/badge/license-AGPL--3.0--only-orange?style=flat-square" alt="License: AGPL-3.0-only" />

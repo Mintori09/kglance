@@ -2,17 +2,22 @@ name: CI Matrix & Smoke Tests
 
 on:
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
     branches: [main]
     paths-ignore:
       - "**.md"
       - "docs/**"
       - "LICENSE*"
+      - ".coderabbit.yaml"
+      - ".coderabbit.yml"
   push:
     branches: [main]
     paths-ignore:
       - "**.md"
       - "docs/**"
       - "LICENSE*"
+      - ".coderabbit.yaml"
+      - ".coderabbit.yml"
   schedule:
     # Run weekly on Sunday at 03:00 UTC
     - cron: "0 3 * * 0"
@@ -30,6 +35,7 @@ env:
 jobs:
   distro-matrix:
     name: Build & Test (${{ matrix.distro }})
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
     runs-on: ubuntu-latest
     container:
       image: ${{ matrix.image }}
@@ -122,6 +128,7 @@ jobs:
 
   missing-optional-deps:
     name: Test Without Optional Deps
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
     runs-on: ubuntu-24.04
 
     steps:
@@ -169,6 +176,7 @@ jobs:
 
   headless-gui-smoke:
     name: Headless GUI Smoke Test
+    if: github.event_name != 'pull_request' || contains(github.event.pull_request.labels.*.name, 'ci:full')
     runs-on: ubuntu-24.04
 
     steps:

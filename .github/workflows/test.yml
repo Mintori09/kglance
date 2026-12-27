@@ -1,4 +1,4 @@
-name: Test on Pull Request
+name: Test
 
 on:
   pull_request:
@@ -7,6 +7,16 @@ on:
       - "**.md"
       - "docs/**"
       - "LICENSE*"
+      - ".coderabbit.yaml"
+      - ".coderabbit.yml"
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE*"
+      - ".coderabbit.yaml"
+      - ".coderabbit.yml"
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
@@ -29,7 +39,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /var/cache/apt/archives
-          key: apt-x86_64-${{ hashFiles('.github/workflows/test-pr.yml') }}
+          key: apt-x86_64-${{ hashFiles('.github/workflows/test.yml') }}
           restore-keys: apt-x86_64-
 
       - name: Install system dependencies
