@@ -14,7 +14,7 @@ use std::hash::Hasher;
 
 use crate::ui::theme::ColorPalette;
 
-pub(crate) use super::latex::render_latex_to_text;
+pub(crate) use kglance_markdown::parser::render_latex_to_text;
 
 pub struct SpanCtx<'a> {
     pub font_family: Option<&'a str>,
@@ -467,7 +467,7 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
                 });
             }
             Inline::InlineMath(latex) | Inline::DisplayMath(latex) => {
-                let display_text = super::latex::render_latex_to_text(latex);
+                let display_text = render_latex_to_text(latex);
                 let math_color = span_ctx.palette.markdown.math;
                 let math_tooltip = match inline {
                     Inline::DisplayMath(_) => format!("$${latex}$$"),

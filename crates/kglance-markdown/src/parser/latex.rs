@@ -1,6 +1,6 @@
 use super::latex_commands::latex_cmd_to_unicode;
 
-pub(crate) fn render_latex_to_text(latex: &str) -> String {
+pub fn render_latex_to_text(latex: &str) -> String {
     if !latex.contains('\\') && !latex.contains('_') && !latex.contains('^') && !latex.contains('&')
     {
         return latex.to_string();

@@ -2,6 +2,8 @@ pub mod flatten;
 pub mod frontmatter;
 pub mod handle;
 pub mod html;
+pub mod latex;
+mod latex_commands;
 pub mod layout;
 pub mod layout_constants;
 pub mod mermaid;
@@ -18,6 +20,7 @@ pub use flatten::{
     is_empty_anchor_html, is_standalone_anchor_block, strip_anchor_tags, strip_anchor_tags_cow,
 };
 pub use handle::{parse_markdown, parse_to_blocks};
+pub use latex::render_latex_to_text;
 pub use layout::{
     block_margin, block_margin_with_next, calculate_column_weights, estimated_block_height,
     estimated_block_height_with_next, estimated_block_height_with_next_and_mode, extract_toc,

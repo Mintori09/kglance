@@ -8,8 +8,6 @@ pub(crate) mod html;
 pub(crate) mod image;
 pub(crate) mod inline;
 pub mod inline_spans;
-pub(crate) mod latex;
-pub(crate) mod latex_commands;
 pub(crate) mod list;
 pub(crate) mod math;
 pub(crate) mod media;
