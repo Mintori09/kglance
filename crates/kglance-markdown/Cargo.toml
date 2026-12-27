@@ -1,0 +1,21 @@
+[package]
+name = "kglance-markdown"
+version.workspace = true
+edition = "2024"
+license = "AGPL-3.0-only"
+
+[dependencies]
+chrono = { workspace = true }
+dirs = { workspace = true }
+kglance-core = { workspace = true }
+kglance-feature-common = { workspace = true }
+md5 = { workspace = true }
+mermaid-rs-renderer = { workspace = true }
+pulldown-cmark = { workspace = true }
+resvg = { workspace = true }
+serde_json = { workspace = true }
+tempfile = { workspace = true }
+unicode-width = { workspace = true }
+
+[dev-dependencies]
+image = { workspace = true }

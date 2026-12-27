@@ -1,8 +1,8 @@
 use std::path::Path;
 
-use crate::features::common::parser::html::decode_html_entities;
-use crate::features::image::types::ImageRef;
-use crate::parsers::markdown::Inline;
+use crate::parser::Inline;
+use kglance_core::shared_types::ImageRef;
+use kglance_feature_common::parser::html::decode_html_entities;
 
 pub(crate) fn extract_html_attribute(tag: &str, attr: &str) -> Option<String> {
     let lower_tag = tag.to_ascii_lowercase();
@@ -357,7 +357,7 @@ pub(super) fn handle_inline_html<F>(
             });
 
         if !src.is_empty() {
-            let resolved = crate::features::markdown::vault::resolve_image_path(&src, parent);
+            let resolved = crate::vault::resolve_image_path(&src, parent);
 
             images.push(ImageRef {
                 alt_text: alt.clone(),
@@ -415,11 +415,13 @@ pub(super) fn handle_inline_html<F>(
                     let k = k.trim().to_ascii_lowercase();
                     let v = v.trim();
                     if k == "color"
-                        && let Some(c) = crate::features::epub::parser::css::parse_css_color(v)
+                        && let Some(c) =
+                            kglance_feature_common::parser::epub_css::parse_css_color(v)
                     {
                         color = Some(c);
                     } else if (k == "background-color" || k == "background")
-                        && let Some(c) = crate::features::epub::parser::css::parse_css_color(v)
+                        && let Some(c) =
+                            kglance_feature_common::parser::epub_css::parse_css_color(v)
                     {
                         background = Some(c);
                     }
@@ -428,7 +430,7 @@ pub(super) fn handle_inline_html<F>(
         }
 
         if let Some(c_attr) = extract_html_attribute(trimmed, "color")
-            && let Some(c) = crate::features::epub::parser::css::parse_css_color(&c_attr)
+            && let Some(c) = kglance_feature_common::parser::epub_css::parse_css_color(&c_attr)
         {
             color = Some(c);
         }

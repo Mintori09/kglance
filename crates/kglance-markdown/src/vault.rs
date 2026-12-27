@@ -4,9 +4,9 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, LazyLock, RwLock};
 use std::time::SystemTime;
 
-use crate::features::image::types::ImageRef;
-use crate::features::markdown::parser::Inline;
-use crate::features::markdown::parser::html::decode_entity_if_present;
+use crate::parser::Inline;
+use crate::parser::html::decode_entity_if_present;
+use kglance_core::shared_types::ImageRef;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum MediaKind {
@@ -323,7 +323,7 @@ pub fn resolve_vault_path(target_str: &str, file_or_parent: &Path) -> Option<Pat
 
 /// Resolves an image path taking into account remote URLs, Obsidian vaults, and parent relative directories.
 pub fn resolve_image_path(url: &str, parent: Option<&Path>) -> String {
-    let is_remote = crate::core::net::is_remote_url(url);
+    let is_remote = kglance_core::net::is_remote_url(url);
     if is_remote {
         return url.to_string();
     }

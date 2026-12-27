@@ -3,12 +3,7 @@ use iced::widget::image;
 use std::sync::Arc;
 use std::sync::atomic::AtomicU64;
 
-#[derive(Debug)]
-#[allow(dead_code)]
-pub struct ImageRef {
-    pub alt_text: String,
-    pub path: String,
-}
+pub use kglance_core::shared_types::ImageRef;
 
 #[derive(Debug, Clone, Copy)]
 pub enum ImageFormat {

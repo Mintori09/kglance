@@ -6,13 +6,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 
-#[derive(Debug, Clone)]
-pub struct TocEntry {
-    pub level: u8,
-    pub text: String,
-    pub block_index: usize,
-    pub y_offset: f32,
-}
+pub use kglance_core::shared_types::TocEntry;
 
 pub use kglance_ui::selectable_text::{SelectionPoint, SelectionRange};
 

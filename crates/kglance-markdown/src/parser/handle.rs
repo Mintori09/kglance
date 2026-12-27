@@ -1,8 +1,9 @@
 use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Parser, Tag, TagEnd};
 use std::path::Path;
 
-use crate::features::common::parser::html::convert_html_to_markdown;
-use crate::{features::image::types::ImageRef, log_debug};
+use kglance_core::log_debug;
+use kglance_core::shared_types::ImageRef;
+use kglance_feature_common::parser::html::convert_html_to_markdown;
 
 use super::frontmatter::{detect_and_convert_alert, extract_frontmatter};
 use super::split::{split_inlines, split_inlines_by_display_math};
@@ -61,7 +62,7 @@ impl<'a> EventStream<'a> {
             let Some(event) = self.iter.next() else { break };
             match event {
                 Event::Text(t) => {
-                    result.extend(crate::features::markdown::vault::parse_text_inlines(
+                    result.extend(crate::vault::parse_text_inlines(
                         &t,
                         self.parent,
                         &mut self.images,
@@ -108,11 +109,10 @@ impl<'a> EventStream<'a> {
                     }
                     let _ = self.iter.next();
 
-                    let resolved =
-                        crate::features::markdown::vault::resolve_image_path(&url, self.parent);
+                    let resolved = crate::vault::resolve_image_path(&url, self.parent);
                     log_debug!("{}", resolved.to_string());
                     let (final_alt, width, height) =
-                        crate::features::markdown::vault::extract_image_dimensions(&alt, &url);
+                        crate::vault::extract_image_dimensions(&alt, &url);
                     self.images.push(ImageRef {
                         alt_text: final_alt.clone(),
                         path: resolved.clone(),
@@ -298,8 +298,7 @@ impl<'a> EventStream<'a> {
                 if let Some(super::html::ParsedFlowItem::Image(img)) =
                     parsed_items.into_iter().next()
                 {
-                    let resolved =
-                        crate::features::markdown::vault::resolve_image_path(&img.src, self.parent);
+                    let resolved = crate::vault::resolve_image_path(&img.src, self.parent);
                     self.images.push(ImageRef {
                         alt_text: img.alt.clone(),
                         path: resolved.clone(),
@@ -322,10 +321,7 @@ impl<'a> EventStream<'a> {
                         super::FlowItem::Text(vec![super::Inline::Text(text)])
                     }
                     super::html::ParsedFlowItem::Image(img) => {
-                        let resolved = crate::features::markdown::vault::resolve_image_path(
-                            &img.src,
-                            self.parent,
-                        );
+                        let resolved = crate::vault::resolve_image_path(&img.src, self.parent);
                         self.images.push(ImageRef {
                             alt_text: img.alt.clone(),
                             path: resolved.clone(),
@@ -372,8 +368,7 @@ impl<'a> EventStream<'a> {
         if lower.starts_with("<img")
             && let Some(img) = super::html::parse_img_tag_attrs(trimmed)
         {
-            let resolved =
-                crate::features::markdown::vault::resolve_image_path(&img.src, self.parent);
+            let resolved = crate::vault::resolve_image_path(&img.src, self.parent);
 
             self.images.push(ImageRef {
                 alt_text: img.alt.clone(),
@@ -411,7 +406,7 @@ impl<'a> EventStream<'a> {
         if !has_rich_sub_elements
             && let Some(inline_css) = super::html::extract_html_attribute(open_tag_slice, "style")
         {
-            use crate::features::common::parser::css::{
+            use kglance_feature_common::parser::css::{
                 Display, ElementNode, ParsedStylesheet, TextAlign, TextTransform,
                 parse_inline_style, resolve_style,
             };
@@ -827,10 +822,9 @@ impl<'a> EventStream<'a> {
                         self.iter.next();
                     }
                     let _ = self.iter.next();
-                    let resolved =
-                        crate::features::markdown::vault::resolve_image_path(&url, self.parent);
+                    let resolved = crate::vault::resolve_image_path(&url, self.parent);
                     let (final_alt, width, height) =
-                        crate::features::markdown::vault::extract_image_dimensions(&alt, &url);
+                        crate::vault::extract_image_dimensions(&alt, &url);
                     self.images.push(ImageRef {
                         alt_text: final_alt.clone(),
                         path: resolved.clone(),
@@ -1000,7 +994,7 @@ fn resolve_media_src(src: &str, parent: Option<&std::path::Path>) -> String {
     {
         trimmed.to_string()
     } else {
-        crate::features::markdown::vault::resolve_image_path(trimmed, parent)
+        crate::vault::resolve_image_path(trimmed, parent)
     }
 }
 
@@ -1043,7 +1037,7 @@ fn strip_html_tags_plain(input: &str) -> String {
             out.push(ch);
         }
     }
-    let decoded = crate::features::common::parser::html::decode_html_entities(&out);
+    let decoded = kglance_feature_common::parser::html::decode_html_entities(&out);
     decoded
         .lines()
         .map(str::trim)

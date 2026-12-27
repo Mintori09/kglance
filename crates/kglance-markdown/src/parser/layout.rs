@@ -3,8 +3,8 @@ use std::collections::HashMap;
 use super::Block;
 use super::flatten::flatten_inlines_toc;
 use super::layout_constants::{self as lc, heading_layout, scale_size};
-use crate::core::TocEntry;
-use crate::core::config::MarkdownLineBreakMode;
+use kglance_core::config::MarkdownLineBreakMode;
+use kglance_core::shared_types::TocEntry;
 
 pub fn inlines_metrics(inlines: &[super::Inline]) -> (usize, usize) {
     inlines_metrics_with_mode(inlines, MarkdownLineBreakMode::default())
@@ -421,7 +421,7 @@ pub fn intrinsic_block_height_with_mode(
             }
         }
         Block::StyledHtml { text, style } => {
-            if style.display == crate::features::common::parser::css::Display::None
+            if style.display == kglance_feature_common::parser::css::Display::None
                 || style.is_hidden
             {
                 return 0.0;
@@ -588,7 +588,7 @@ pub fn block_margin_with_next(block: &Block, next_block: Option<&Block>, font_si
         || matches!(
             block,
             Block::StyledHtml { style, .. }
-                if style.display == crate::features::common::parser::css::Display::None
+                if style.display == kglance_feature_common::parser::css::Display::None
                     || style.is_hidden
         )
     {
@@ -834,7 +834,7 @@ pub fn calculate_column_weights(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::features::markdown::parser::Inline;
+    use crate::parser::Inline;
 
     #[test]
     fn test_inlines_metrics_with_mode_soft_break() {
@@ -962,7 +962,7 @@ mod tests {
 
     #[test]
     fn test_styled_html_height_accounts_for_wrapping_padding_border_and_scale() {
-        use crate::features::common::parser::css::{
+        use kglance_feature_common::parser::css::{
             BorderStyle, BoxSpacing, ComputedStyle, Display,
         };
 

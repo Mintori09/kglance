@@ -86,7 +86,7 @@ fn flatten_inlines_with(inlines: &[Inline], mode: FlattenMode) -> String {
             },
             Inline::InlineMath(latex) | Inline::DisplayMath(latex) => match mode {
                 FlattenMode::Visual | FlattenMode::Plain => {
-                    s.push_str(&crate::features::markdown::view::components::inline_spans::render_latex_to_text(latex));
+                    s.push_str(latex);
                 }
                 _ => s.push_str(latex),
             },

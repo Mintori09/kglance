@@ -71,3 +71,18 @@ pub struct LightboxItem {
     pub link_url: Option<String>,
     pub in_memory_bytes: Option<Vec<u8>>,
 }
+
+#[derive(Debug)]
+#[allow(dead_code)]
+pub struct ImageRef {
+    pub alt_text: String,
+    pub path: String,
+}
+
+#[derive(Debug, Clone, PartialEq)]
+pub struct TocEntry {
+    pub level: u8,
+    pub text: String,
+    pub block_index: usize,
+    pub y_offset: f32,
+}

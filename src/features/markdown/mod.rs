@@ -6,7 +6,7 @@ pub mod state;
 pub mod tasks;
 pub mod types;
 pub mod update;
-pub mod vault;
+pub use kglance_markdown::vault;
 pub mod view;
 
 pub use lightbox::*;

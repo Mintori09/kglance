@@ -143,7 +143,7 @@ pub enum Block {
     Html(String),
     StyledHtml {
         text: String,
-        style: Box<crate::features::common::parser::css::ComputedStyle>,
+        style: Box<kglance_feature_common::parser::css::ComputedStyle>,
     },
     Math(String),
 }

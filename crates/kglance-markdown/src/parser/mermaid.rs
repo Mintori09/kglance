@@ -3,9 +3,9 @@ use std::process::Command;
 use std::sync::{Arc, LazyLock};
 use tempfile::NamedTempFile;
 
-use super::{Block, MarkdownParser};
-use crate::core::config::MermaidRenderer;
-use crate::{log_debug, log_error, log_info};
+use super::Block;
+use kglance_core::config::MermaidRenderer;
+use kglance_core::{log_debug, log_error, log_info};
 
 use std::path::PathBuf;
 use std::time::Duration;
@@ -92,19 +92,17 @@ fn mermaid_cache_path(
     Some(cache_dir.join(format!("{}.png", hash_hex)))
 }
 
-impl MarkdownParser {
-    pub fn render_mermaid_blocks(
-        blocks: &mut [Block],
-        renderer: MermaidRenderer,
-        mermaid_theme: MermaidTheme,
-    ) {
-        for block in blocks {
-            if let Block::Mermaid { lines, rendered } = block
-                && rendered.is_none()
-            {
-                let diagram_code = lines.join("\n");
-                *rendered = render_mermaid_to_png(&diagram_code, None, renderer, mermaid_theme);
-            }
+pub fn render_mermaid_blocks(
+    blocks: &mut [Block],
+    renderer: MermaidRenderer,
+    mermaid_theme: MermaidTheme,
+) {
+    for block in blocks {
+        if let Block::Mermaid { lines, rendered } = block
+            && rendered.is_none()
+        {
+            let diagram_code = lines.join("\n");
+            *rendered = render_mermaid_to_png(&diagram_code, None, renderer, mermaid_theme);
         }
     }
 }
@@ -240,7 +238,7 @@ fn render_mermaid_by_mermaid_cli(
 
     let _lock = MMDC_SEMAPHORE.lock().ok()?;
 
-    crate::log_info!("Attempting to render Mermaid diagram via mermaid-cli (mmdc)");
+    kglance_core::log_info!("Attempting to render Mermaid diagram via mermaid-cli (mmdc)");
 
     let input_file = NamedTempFile::with_suffix(INPUT_EXTENSION).ok()?;
     fs::write(input_file.path(), diagram_code).ok()?;
@@ -305,7 +303,7 @@ fn render_mermaid_by_mermaid_cli(
     }
 
     let bytes = fs::read(&output_path).ok()?;
-    crate::log_info!(
+    kglance_core::log_info!(
         "Successfully rendered Mermaid via mmdc CLI ({} bytes)",
         bytes.len()
     );

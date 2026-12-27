@@ -1,4 +1,4 @@
-use crate::parsers::markdown::{Block, FlowItem, ImageRowItem, Inline};
+use crate::parser::{Block, FlowItem, ImageRowItem, Inline};
 
 pub(crate) fn split_inlines_by_display_math(inlines: Vec<Inline>) -> Vec<Block> {
     let mut blocks = Vec::new();
@@ -80,7 +80,7 @@ pub(crate) fn split_inlines(inlines: Vec<Inline>) -> Vec<Block> {
             1 => match flow_items.remove(0) {
                 FlowItem::Text(text) => blocks.push(Block::Paragraph(text)),
                 FlowItem::Image(item) => {
-                    use crate::features::markdown::vault::{MediaKind, classify_media_source};
+                    use crate::vault::{MediaKind, classify_media_source};
                     let title = (!item.alt.is_empty()).then_some(item.alt.clone());
                     match classify_media_source(&item.path) {
                         Some(MediaKind::Audio) => blocks.push(Block::Audio {

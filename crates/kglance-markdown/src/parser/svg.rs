@@ -1,5 +1,5 @@
 use super::mermaid::parse_svg_tree;
-use crate::log_debug;
+use kglance_core::log_debug;
 
 /// Maximum rendered pixel edge for inline SVG blocks to avoid unbounded memory use.
 const MAX_RENDER_EDGE_PX: f32 = 4096.0;

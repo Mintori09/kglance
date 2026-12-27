@@ -1,4 +1,4 @@
-use crate::parsers::markdown::{AlertKind, Block, Inline};
+use crate::parser::{AlertKind, Block, Inline};
 
 pub(crate) fn detect_and_convert_alert(mut blocks: Vec<Block>) -> Option<(AlertKind, Vec<Block>)> {
     if blocks.is_empty() {
