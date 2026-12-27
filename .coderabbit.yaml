@@ -1,0 +1,92 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+tone_instructions: "Be concise and technical. Focus on correctness, Rust idioms, performance, and safety. Skip style nits already enforced by rustfmt/clippy."
+early_access: false
+enable_free_tier: true
+
+reviews:
+  profile: "chill"
+  high_level_summary: true
+  high_level_summary_placeholder: "@coderabbitai summary"
+  review_status: true
+  review_details: false
+  collapse_walkthrough: false
+  sequence_diagrams: true
+  poem: false
+  in_progress_fortune: false
+  auto_review:
+    enabled: true
+    drafts: false
+    auto_incremental_review: true
+    auto_pause_after_reviewed_commits: 5
+    base_branches:
+      - "^main$"
+    ignore_title_keywords:
+      - "WIP"
+      - "Draft"
+      - "DO NOT MERGE"
+  path_filters:
+    - "!target/**"
+    - "!vendor/**"
+    - "!data/images/**"
+    - "!testing-file/**"
+    - "!**/*.local*"
+    - "!Cargo.lock"
+  path_instructions:
+    - path: "src/**"
+      instructions: |
+        Kglance is a Rust + Iced file preview app (KDE Plasma 6, DBus daemon).
+        Follow AGENTS.md strictly: no unwrap()/expect() in production paths,
+        no wildcard `_` arms on domain enums, idiomatic ownership/borrowing,
+        inline format args. Keep modules small (<500 LoC target; split before ~800 LoC).
+        `src/app.rs` must only hold app state/message routing; no parser/DBus business logic.
+        `src/ui/**` must not parse files, read files, call DBus, or create caches inside view().
+        Heavy work (>10ms) must run in a Task/worker, never block the UI thread.
+        Parsers must be UI-independent and take &str/Cow when ownership is not needed.
+    - path: "crates/**"
+      instructions: |
+        Workspace crates (kglance-core, kglance-parsers, kglance-ui, ...).
+        Check public API boundaries, error propagation with Result, and avoid new
+        dependencies unless justified. Preserve DBus interfaces, CLI flags, and
+        config schema (public contracts) unless explicitly changed.
+    - path: "tests/**"
+      instructions: |
+        Prefer assert_eq! deep equality on whole structs, not field-by-field checks.
+        Tests must not mutate process env vars; pass config explicitly.
+        External-facing behavior and bugfixes need regression tests.
+    - path: "benches/**"
+      instructions: |
+        Benchmarks use criterion; flag any optimization claim not backed by a benchmark.
+    - path: ".github/workflows/**"
+      instructions: |
+        Verify CI still builds/tests on Ubuntu, Fedora, Arch; Ubuntu 24.04 uses
+        libegl1 (not libegl1-mesa). Avoid secrets in logs.
+    - path: "scripts/**"
+      instructions: |
+        Shell scripts must use `set -euo pipefail`, quote variables, and clean up temp files.
+  tools:
+    clippy: { enabled: true }
+    shellcheck: { enabled: true }
+    actionlint: { enabled: true }
+    yamllint: { enabled: true }
+    markdownlint: { enabled: true }
+    gitleaks: { enabled: true }
+    trufflehog: { enabled: true }
+    hadolint: { enabled: false }
+    checkmake: { enabled: false }
+
+chat:
+  auto_reply: true
+  art: false
+
+knowledge_base:
+  code_guidelines:
+    enabled: true
+    filePatterns:
+      - "AGENTS.md"
+      - "README.md"
+      - "docs/**/*.md"
+  web_search:
+    enabled: true
+  learnings:
+    scope: "local"
