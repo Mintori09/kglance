@@ -587,8 +587,7 @@ fn get_range_values(
     }
     let end_row = rref.end_row.min(sheet.rows.len().saturating_sub(1));
     let mut vals = Vec::new();
-    for r in rref.start_row..=end_row {
-        let row = &sheet.rows[r];
+    for row in sheet.rows.iter().take(end_row + 1).skip(rref.start_row) {
         let end_col = rref.end_col.min(row.len().saturating_sub(1));
         for c in rref.start_col..=end_col {
             let raw = row.get(c).map(String::as_str).unwrap_or("");
