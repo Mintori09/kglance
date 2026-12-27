@@ -124,13 +124,13 @@ pub const LIGHT: ModernPalette = ModernPalette {
 // The Dark scrollbar and status bar chip values are provisional: the Dark
 // Reader board was not measured.
 pub const DARK: ModernPalette = ModernPalette {
-    bg_canvas: hex(0x14161A),
-    bg_surface: hex(0x181B20),
-    bg_code: hex(0x1F242D),
-    border_hairline: hex(0x2A303C),
-    text_primary: hex(0xF9FAFB),
-    text_body: hex(0xD1D5DB),
-    text_muted: hex(0x9CA3AF),
+    bg_canvas: primitive::DARK_BG,
+    bg_surface: primitive::DARK_SURFACE,
+    bg_code: primitive::DARK_SURFACE_RAISED,
+    border_hairline: primitive::DARK_BORDER,
+    text_primary: primitive::DARK_TEXT,
+    text_body: hex(0xD4D4D4),
+    text_muted: primitive::DARK_TEXT_DIM,
     accent_link: hex(0x60A5FA),
     alerts: ModernAlerts {
         note: alert(0x60A5FA, 0x93C5FD, 0x142038, 0x1E3A6E),
@@ -139,15 +139,15 @@ pub const DARK: ModernPalette = ModernPalette {
         warning: alert(0xF59E0B, 0xFCD34D, 0x291E0E, 0x664315),
         caution: alert(0xEF4444, 0xFCA5A5, 0x2B1416, 0x692328),
     },
-    code_block_bg: hex(0x181B22),
-    code_bar_bg: hex(0x1F242E),
-    quote_bar: hex(0x3B4252),
-    list_marker: hex(0x6B7280),
+    code_block_bg: primitive::DARK_SURFACE,
+    code_bar_bg: primitive::DARK_SURFACE_RAISED,
+    quote_bar: hex(0x3F3F3F),
+    list_marker: primitive::DARK_TEXT_DIM,
     task_done: TASK_DONE,
-    task_border: hex(0x3B4252),
-    scrollbar_thumb: hex(0x3A414F),
-    chip_bg: hex(0x1F242D),
-    chip_active_bg: hex(0x2A303C),
+    task_border: hex(0x3F3F3F),
+    scrollbar_thumb: hex(0x3A3A3A),
+    chip_bg: primitive::DARK_SURFACE,
+    chip_active_bg: primitive::DARK_SURFACE_RAISED,
 };
 
 struct LightModernSpec {

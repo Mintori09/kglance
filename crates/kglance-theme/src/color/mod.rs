@@ -237,7 +237,8 @@ impl std::str::FromStr for AppTheme {
 impl From<AppTheme> for iced::Theme {
     fn from(theme: AppTheme) -> Self {
         match theme {
-            AppTheme::Dark | AppTheme::ProperDark => iced::Theme::Dark,
+            AppTheme::Dark => iced::Theme::Dark,
+            AppTheme::ProperDark => PROPER_DARK_ICED.clone(),
             AppTheme::Light => iced::Theme::Light,
             AppTheme::CatppuccinMocha => iced::Theme::CatppuccinMocha,
             AppTheme::CatppuccinLatte => iced::Theme::CatppuccinLatte,
@@ -268,6 +269,21 @@ static NORD_LIGHT_ICED: std::sync::LazyLock<iced::Theme> = std::sync::LazyLock::
     )
 });
 
+/// iced has no Proper Dark builtin; build it once so `theme()` only clones an `Arc`.
+static PROPER_DARK_ICED: std::sync::LazyLock<iced::Theme> = std::sync::LazyLock::new(|| {
+    iced::Theme::custom(
+        AppTheme::ProperDark.display_name(),
+        iced::theme::Palette {
+            background: primitive::PROPER_DARK_BG,
+            text: primitive::PROPER_DARK_TEXT,
+            primary: primitive::PROPER_DARK_LAVENDER,
+            success: primitive::PROPER_DARK_GREEN,
+            warning: primitive::PROPER_DARK_AMBER,
+            danger: primitive::PROPER_DARK_RED,
+        },
+    )
+});
+
 impl From<&iced::Theme> for AppTheme {
     fn from(theme: &iced::Theme) -> Self {
         match theme {
@@ -286,6 +302,11 @@ impl From<&iced::Theme> for AppTheme {
                 if iced::theme::Base::name(theme) == AppTheme::NordLight.display_name() =>
             {
                 AppTheme::NordLight
+            }
+            iced::Theme::Custom(_)
+                if iced::theme::Base::name(theme) == AppTheme::ProperDark.display_name() =>
+            {
+                AppTheme::ProperDark
             }
             _ => AppTheme::Dark,
         }

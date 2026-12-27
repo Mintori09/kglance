@@ -25,3 +25,11 @@ fn tone_follows_theme_darkness() {
         ]
     );
 }
+
+#[test]
+fn app_theme_round_trips_through_iced_theme() {
+    for theme in AppTheme::ALL {
+        let iced_theme = iced::Theme::from(*theme);
+        assert_eq!(AppTheme::from(&iced_theme), *theme);
+    }
+}
