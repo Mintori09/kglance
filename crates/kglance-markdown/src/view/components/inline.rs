@@ -1,10 +1,8 @@
-use crate::features::markdown::view::components::inline_spans::{
-    SpanCtx, inlines_to_spans_with_links,
-};
-use crate::parsers::markdown::Inline;
-use crate::ui::types::RenderContext;
+use crate::parser::Inline;
+use crate::view::components::inline_spans::{SpanCtx, inlines_to_spans_with_links};
 use iced::Element;
 use kglance_messages::Message;
+use kglance_ui::render_context::RenderContext;
 
 #[derive(Clone, Copy)]
 pub struct InlineStyleOptions<'a> {
@@ -112,7 +110,7 @@ pub fn render_inlines_with_options<'a>(
         let prefix_font = iced::Font {
             weight: opts.base_weight.unwrap_or(iced::font::Weight::Normal),
             style: opts.base_style.unwrap_or(iced::font::Style::Normal),
-            ..crate::ui::theme::font::get_main_font(span_ctx.font_family)
+            ..kglance_theme::font::get_main_font(span_ctx.font_family)
         };
         spans.insert(
             0,
@@ -124,7 +122,7 @@ pub fn render_inlines_with_options<'a>(
     }
 
     let blk = ctx.alloc_block_index();
-    crate::features::markdown::view::build_selectable_with_links(
+    crate::view::build_selectable_with_links(
         spans,
         links,
         rubies,
@@ -154,7 +152,7 @@ pub fn render_inlines_with_options<'a>(
 /// Structural font scales (e.g. footnotes/subscripts < 0.80, display callouts > 1.15)
 /// are preserved.
 #[inline]
-pub(crate) fn resolve_body_font_size(font_scale: Option<f32>, ctx: &RenderContext<'_>) -> f32 {
+pub fn resolve_body_font_size(font_scale: Option<f32>, ctx: &RenderContext<'_>) -> f32 {
     if let Some(scale) = font_scale {
         if ctx.is_epub && (ctx.epub_override_book_font || (0.80..=1.15).contains(&scale)) {
             ctx.font_size

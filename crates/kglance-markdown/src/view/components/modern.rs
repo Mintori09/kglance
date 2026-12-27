@@ -1,20 +1,20 @@
 //! Container styles for the Modern interface style (Penpot: Markdown Components).
 
-use crate::ui::theme::modern::ModernPalette;
-use crate::ui::theme::modern::palette::AlertTone;
-use crate::ui::theme::tokens::radius;
 use iced::widget::container;
 use iced::{Border, Color};
+use kglance_theme::modern::ModernPalette;
+use kglance_theme::modern::palette::AlertTone;
+use kglance_theme::tokens::radius;
 
 /// Corner radius of callouts and code blocks (`radius.callout`).
-pub(super) const CARD_RADIUS: f32 = radius::LG;
+pub const CARD_RADIUS: f32 = radius::LG;
 /// Corner radius of task checkboxes (Penpot: 4.5).
-pub(super) const TASK_RADIUS: f32 = 4.5;
-pub(super) const ACCENT_BAR_WIDTH: f32 = 3.0;
+pub const TASK_RADIUS: f32 = 4.5;
+pub const ACCENT_BAR_WIDTH: f32 = 3.0;
 /// Card padding that keeps children inside the 1px border.
-pub(super) const CARD_INSET: f32 = 1.0;
+pub const CARD_INSET: f32 = 1.0;
 /// Vertical inset of the callout accent bar so it clears the rounded corners.
-pub(super) const ACCENT_BAR_INSET: f32 = 6.0;
+pub const ACCENT_BAR_INSET: f32 = 6.0;
 
 fn card(bg: Color, border: Color) -> container::Style {
     container::Style {
@@ -28,15 +28,15 @@ fn card(bg: Color, border: Color) -> container::Style {
     }
 }
 
-pub(super) fn alert_card_style(tone: AlertTone) -> container::Style {
+pub fn alert_card_style(tone: AlertTone) -> container::Style {
     card(tone.bg, tone.border)
 }
 
-pub(super) fn code_card_style(m: &ModernPalette) -> container::Style {
+pub fn code_card_style(m: &ModernPalette) -> container::Style {
     card(m.code_block_bg, m.border_hairline)
 }
 
-pub(super) fn code_bar_style(m: &ModernPalette) -> container::Style {
+pub fn code_bar_style(m: &ModernPalette) -> container::Style {
     container::Style {
         background: Some(m.code_bar_bg.into()),
         text_color: Some(m.text_muted),
@@ -53,7 +53,7 @@ pub(super) fn code_bar_style(m: &ModernPalette) -> container::Style {
     }
 }
 
-pub(super) fn fill_style(color: Color) -> container::Style {
+pub fn fill_style(color: Color) -> container::Style {
     container::Style {
         background: Some(color.into()),
         ..Default::default()

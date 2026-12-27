@@ -7,13 +7,22 @@ license = "AGPL-3.0-only"
 [dependencies]
 chrono = { workspace = true }
 dirs = { workspace = true }
+iced = { workspace = true }
+iced_math = { workspace = true }
 kglance-core = { workspace = true }
 kglance-feature-common = { workspace = true }
+kglance-messages = { workspace = true }
+kglance-text = { workspace = true }
+kglance-theme = { workspace = true }
+kglance-ui = { workspace = true }
+lru = { workspace = true }
 md5 = { workspace = true }
 mermaid-rs-renderer = { workspace = true }
 pulldown-cmark = { workspace = true }
 resvg = { workspace = true }
+rustc-hash = { workspace = true }
 serde_json = { workspace = true }
+syntect = { workspace = true }
 tempfile = { workspace = true }
 unicode-width = { workspace = true }
 

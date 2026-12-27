@@ -9,6 +9,7 @@ profile-telemetry = []
 [dependencies]
 iced = { workspace = true }
 kglance-core = { workspace = true }
+kglance-messages = { workspace = true }
 kglance-theme = { workspace = true }
 lru = { workspace = true }
 rustc-hash = { workspace = true }

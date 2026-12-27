@@ -6,10 +6,10 @@ use syntect::easy::HighlightLines;
 use syntect::parsing::SyntaxSet;
 use syntect::util::LinesWithEndings;
 
-use crate::features::text::syntax::{global_syntax_set, global_theme_set};
+use kglance_text::syntax::{global_syntax_set, global_theme_set};
 
-use crate::ui::theme::AppTheme;
-use crate::ui::theme::color::primitive::syntect_to_iced_color;
+use kglance_theme::AppTheme;
+use kglance_theme::color::primitive::syntect_to_iced_color;
 use rustc_hash::FxHasher;
 use std::hash::Hasher;
 
@@ -26,7 +26,7 @@ fn highlight_cache() -> &'static Mutex<LruCache<HighlightCacheKey, HighlightSpan
     })
 }
 
-pub(crate) fn highlight_code<'a>(
+pub fn highlight_code<'a>(
     lang: &Option<String>,
     code: &'a str,
     app_theme: AppTheme,
@@ -114,7 +114,7 @@ pub(crate) fn highlight_code<'a>(
     result
 }
 
-pub(crate) fn find_syntax<'a>(
+pub fn find_syntax<'a>(
     ss: &'a SyntaxSet,
     lang: Option<&str>,
     code: &str,
@@ -172,7 +172,7 @@ pub(crate) fn find_syntax<'a>(
     ss.find_syntax_plain_text()
 }
 
-pub(crate) use kglance_feature_common::code_lang::detect_code_language;
+pub use kglance_feature_common::code_lang::detect_code_language;
 
 #[cfg(test)]
 mod tests {

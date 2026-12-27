@@ -1,11 +1,11 @@
-use crate::ui::theme::color::primitive;
-use crate::ui::theme::scale_size;
-use crate::ui::theme::tokens::{border, radius, spacing, tables};
 use iced::widget::{button, container, text, tooltip};
 use iced::{Border, Color, Element, Shadow};
 use kglance_messages::Message;
+use kglance_theme::color::primitive;
+use kglance_theme::scale_size;
+use kglance_theme::tokens::{border, radius, spacing, tables};
 
-pub(crate) const STYLE: MarkdownStyle = MarkdownStyle {
+pub const STYLE: MarkdownStyle = MarkdownStyle {
     general: GeneralStyle {
         content_padding: spacing::XL,
         section_spacing: 6.0,
@@ -68,7 +68,7 @@ pub(crate) const STYLE: MarkdownStyle = MarkdownStyle {
 };
 
 #[derive(Clone, Copy)]
-pub(crate) struct MarkdownStyle {
+pub struct MarkdownStyle {
     pub general: GeneralStyle,
     pub paragraph: ParagraphStyle,
     pub inline: InlineStyle,
@@ -84,7 +84,7 @@ pub(crate) struct MarkdownStyle {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct GeneralStyle {
+pub struct GeneralStyle {
     pub content_padding: f32,
     pub section_spacing: f32,
     pub item_spacing_small: f32,
@@ -93,17 +93,17 @@ pub(crate) struct GeneralStyle {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct ParagraphStyle {
+pub struct ParagraphStyle {
     pub padding: [u16; 2],
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct InlineStyle {
+pub struct InlineStyle {
     pub image_alt_color: Color,
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct CodeStyle {
+pub struct CodeStyle {
     pub padding: u16,
     pub line_font_size: f32,
     pub label_button_font_size: f32,
@@ -112,7 +112,7 @@ pub(crate) struct CodeStyle {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct TableStyle {
+pub struct TableStyle {
     pub border_radius: f32,
     pub header_padding: [u16; 2],
     pub cell_padding: [u16; 2],
@@ -121,44 +121,44 @@ pub(crate) struct TableStyle {
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct ListStyle {
+pub struct ListStyle {
     pub item_spacing: f32,
     pub item_padding: f32,
     pub sub_block_left_padding: f32,
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct QuoteStyle {
+pub struct QuoteStyle {
     pub bar_width: f32,
     pub content_padding: [u16; 2],
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct ImageStyle {
+pub struct ImageStyle {
     pub max_width: f32,
     pub padding: [u16; 2],
     pub border_radius: f32,
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct MermaidStyle {
+pub struct MermaidStyle {
     pub image_padding: u16,
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct HrStyle {
+pub struct HrStyle {
     pub padding: [u16; 2],
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct MathStyle {
+pub struct MathStyle {
     pub font_scale: f32,
     pub stroke_width: f32,
     pub padding: u16,
 }
 
 #[derive(Clone, Copy)]
-pub(crate) struct TocStyle {
+pub struct TocStyle {
     pub indent_per_level: f32,
     pub entry_font_size: f32,
     pub entry_padding: [u16; 2],
@@ -167,12 +167,9 @@ pub(crate) struct TocStyle {
     pub chevron_placeholder_width: f32,
 }
 
-pub(crate) use crate::parsers::markdown::layout_constants::heading_layout;
+pub use crate::parser::layout_constants::heading_layout;
 
-pub(super) fn copy_button_style(
-    palette: &'static ColorPalette,
-    status: button::Status,
-) -> button::Style {
+pub fn copy_button_style(palette: &'static ColorPalette, status: button::Status) -> button::Style {
     let p = palette.base;
     button::Style {
         background: match status {
@@ -195,7 +192,7 @@ pub(super) fn copy_button_style(
     }
 }
 
-pub(super) fn copy_button<'a>(
+pub fn copy_button<'a>(
     code_font: iced::Font,
     copy_content: String,
     font_size: f32,
@@ -214,7 +211,7 @@ pub(super) fn copy_button<'a>(
     tooltip(btn, tooltip_label, tooltip::Position::Left).into()
 }
 
-pub(super) fn lightbox_button_style(
+pub fn lightbox_button_style(
     palette: &'static ColorPalette,
     status: button::Status,
     corner_radius: f32,
@@ -238,9 +235,9 @@ pub(super) fn lightbox_button_style(
     }
 }
 
-use crate::ui::theme::ColorPalette;
+use kglance_theme::ColorPalette;
 
-pub(super) fn divider_line_style(palette: &'static ColorPalette) -> container::Style {
+pub fn divider_line_style(palette: &'static ColorPalette) -> container::Style {
     let p = palette.base;
     container::Style {
         background: Some(p.border.into()),
@@ -248,10 +245,7 @@ pub(super) fn divider_line_style(palette: &'static ColorPalette) -> container::S
     }
 }
 
-pub(super) fn table_header_style(
-    palette: &'static ColorPalette,
-    has_rows: bool,
-) -> container::Style {
+pub fn table_header_style(palette: &'static ColorPalette, has_rows: bool) -> container::Style {
     let mp = palette.markdown;
     let r = (STYLE.table.border_radius - 1.0).max(0.0);
     let radius = if has_rows {
@@ -275,7 +269,7 @@ pub(super) fn table_header_style(
     }
 }
 
-pub(super) fn table_separator_style(palette: &'static ColorPalette) -> container::Style {
+pub fn table_separator_style(palette: &'static ColorPalette) -> container::Style {
     let mp = palette.markdown;
     container::Style {
         background: Some(mp.table_separator.into()),
@@ -283,7 +277,7 @@ pub(super) fn table_separator_style(palette: &'static ColorPalette) -> container
     }
 }
 
-pub(super) fn table_footer_style(palette: &'static ColorPalette) -> container::Style {
+pub fn table_footer_style(palette: &'static ColorPalette) -> container::Style {
     let r = (STYLE.table.border_radius - 1.0).max(0.0);
     container::Style {
         background: Some(palette.base.surface_raised.into()),
@@ -300,7 +294,7 @@ pub(super) fn table_footer_style(palette: &'static ColorPalette) -> container::S
     }
 }
 
-pub(super) fn table_toolbar_badge_style(palette: &'static ColorPalette) -> container::Style {
+pub fn table_toolbar_badge_style(palette: &'static ColorPalette) -> container::Style {
     let p = palette.base;
     container::Style {
         background: Some(p.bg.into()),
@@ -313,7 +307,7 @@ pub(super) fn table_toolbar_badge_style(palette: &'static ColorPalette) -> conta
     }
 }
 
-pub(super) fn table_border_style(palette: &'static ColorPalette) -> container::Style {
+pub fn table_border_style(palette: &'static ColorPalette) -> container::Style {
     let p = palette.base;
     let mp = palette.markdown;
     container::Style {
@@ -330,7 +324,7 @@ pub(super) fn table_border_style(palette: &'static ColorPalette) -> container::S
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::parsers::markdown::layout_constants as lc;
+    use crate::parser::layout_constants as lc;
 
     #[test]
     fn test_layout_constants_match_visual_style() {

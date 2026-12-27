@@ -1,11 +1,11 @@
 use super::style::STYLE;
-use crate::ui::theme::ColorPalette;
 use iced::alignment;
 use iced::widget::{container, text};
 use iced::{Element, Length};
 use kglance_messages::Message;
+use kglance_theme::ColorPalette;
 
-pub(crate) fn render_horizontal_rule(
+pub fn render_horizontal_rule(
     palette: &'static ColorPalette,
     is_scene_break: bool,
 ) -> Element<'static, Message> {

@@ -1,20 +1,20 @@
 use std::cell::Cell;
 use std::sync::{Mutex, OnceLock};
 
-use crate::features::markdown::view::components::style::STYLE;
-use crate::parsers::markdown::Inline;
-use crate::ui::theme::font::{get_code_font, get_main_font};
-use crate::ui::theme::tokens::radius;
+use crate::parser::Inline;
+use crate::view::components::style::STYLE;
 use iced::font::Weight;
 use iced::widget::text::Span;
 use iced::{Border, Color, Font};
+use kglance_theme::font::{get_code_font, get_main_font};
+use kglance_theme::tokens::radius;
 use lru::LruCache;
 use rustc_hash::FxHasher;
 use std::hash::Hasher;
 
-use crate::ui::theme::ColorPalette;
+use kglance_theme::ColorPalette;
 
-pub(crate) use kglance_markdown::parser::render_latex_to_text;
+pub use crate::parser::render_latex_to_text;
 
 pub struct SpanCtx<'a> {
     pub font_family: Option<&'a str>,
@@ -29,13 +29,13 @@ pub struct SpanCtx<'a> {
     pub base_underline: bool,
     pub base_strikethrough: bool,
     pub font_size: f32,
-    pub ruby_display_mode: crate::core::config::RubyDisplayMode,
-    pub line_break_mode: crate::core::config::MarkdownLineBreakMode,
+    pub ruby_display_mode: kglance_core::config::RubyDisplayMode,
+    pub line_break_mode: kglance_core::config::MarkdownLineBreakMode,
     pub footnotes: Option<&'a std::collections::HashMap<String, String>>,
 }
 
 #[derive(Clone, Debug)]
-pub(crate) struct CachedSpan {
+pub struct CachedSpan {
     pub text: String,
     pub font: Font,
     pub color: Option<Color>,
@@ -336,7 +336,7 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
     for inline in children {
         match inline {
             Inline::Text(t) => {
-                let stripped = crate::parsers::markdown::strip_anchor_tags_cow(t);
+                let stripped = crate::parser::strip_anchor_tags_cow(t);
                 let s = stripped.as_ref();
                 if !s.is_empty() {
                     spans.push(CachedSpan {
@@ -419,8 +419,8 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
             }
             Inline::SoftBreak => {
                 let text = match span_ctx.line_break_mode {
-                    crate::core::config::MarkdownLineBreakMode::Newline => "\n",
-                    crate::core::config::MarkdownLineBreakMode::Space => " ",
+                    kglance_core::config::MarkdownLineBreakMode::Newline => "\n",
+                    kglance_core::config::MarkdownLineBreakMode::Space => " ",
                 };
                 spans.push(CachedSpan {
                     text: text.to_string(),
@@ -511,17 +511,17 @@ fn inlines_to_spans_core(children: &[Inline], span_ctx: &SpanCtx) -> Vec<CachedS
             Inline::Ruby { text, ruby } => {
                 let (display_str, ruby_annotation, is_underline) = match span_ctx.ruby_display_mode
                 {
-                    crate::core::config::RubyDisplayMode::Parentheses => {
+                    kglance_core::config::RubyDisplayMode::Parentheses => {
                         (format!("{text}({ruby})"), None, false)
                     }
-                    crate::core::config::RubyDisplayMode::Hidden => (text.clone(), None, false),
-                    crate::core::config::RubyDisplayMode::Tooltip => (text.clone(), None, true),
-                    crate::core::config::RubyDisplayMode::Stacked => {
+                    kglance_core::config::RubyDisplayMode::Hidden => (text.clone(), None, false),
+                    kglance_core::config::RubyDisplayMode::Tooltip => (text.clone(), None, true),
+                    kglance_core::config::RubyDisplayMode::Stacked => {
                         (text.clone(), Some(ruby.clone()), false)
                     }
                 };
                 let ruby_tooltip = match span_ctx.ruby_display_mode {
-                    crate::core::config::RubyDisplayMode::Tooltip => Some(ruby.clone()),
+                    kglance_core::config::RubyDisplayMode::Tooltip => Some(ruby.clone()),
                     _ => None,
                 };
                 spans.push(CachedSpan {
@@ -654,9 +654,7 @@ fn apply_italic_to_children(
     result
 }
 
-pub(crate) fn extract_links(
-    cached_spans: &[CachedSpan],
-) -> Vec<kglance_ui::selectable_text::TextLink> {
+pub fn extract_links(cached_spans: &[CachedSpan]) -> Vec<kglance_ui::selectable_text::TextLink> {
     let mut links: Vec<kglance_ui::selectable_text::TextLink> = Vec::new();
     let mut current_offset = 0;
     for span in cached_spans {
@@ -682,9 +680,7 @@ pub(crate) fn extract_links(
     links
 }
 
-pub(crate) fn extract_rubies(
-    cached_spans: &[CachedSpan],
-) -> Vec<kglance_ui::selectable_text::TextRuby> {
+pub fn extract_rubies(cached_spans: &[CachedSpan]) -> Vec<kglance_ui::selectable_text::TextRuby> {
     let mut rubies: Vec<kglance_ui::selectable_text::TextRuby> = Vec::new();
     let mut current_offset = 0;
     for span in cached_spans {
@@ -710,7 +706,7 @@ pub(crate) fn extract_rubies(
     rubies
 }
 
-pub(crate) fn extract_tooltips(
+pub fn extract_tooltips(
     cached_spans: &[CachedSpan],
 ) -> Vec<kglance_ui::selectable_text::TextTooltip> {
     let mut tooltips: Vec<kglance_ui::selectable_text::TextTooltip> = Vec::new();

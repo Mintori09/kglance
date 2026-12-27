@@ -1,21 +1,16 @@
 pub(crate) mod alert;
 pub(crate) mod code;
 pub(crate) mod footnote;
-pub(crate) mod frontmatter;
-pub(crate) mod heading;
-pub(crate) mod hr;
-pub(crate) mod html;
+pub use kglance_markdown::view::components::{
+    frontmatter, heading, hr, html, inline, inline_spans, modern, style,
+};
 pub(crate) mod image;
-pub(crate) mod inline;
-pub mod inline_spans;
 pub(crate) mod list;
 pub(crate) mod math;
 pub(crate) mod media;
 pub(crate) mod mermaid;
-mod modern;
 pub(crate) mod paragraph;
 pub(crate) mod quote;
-pub(crate) mod style;
 pub(crate) mod svg;
 pub(crate) mod table;
 
