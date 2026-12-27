@@ -3367,6 +3367,7 @@ dependencies = [
  "kglance-core",
  "kglance-data-view",
  "kglance-dbus",
+ "kglance-doc-extra",
  "kglance-epub",
  "kglance-feature-common",
  "kglance-markdown",
@@ -3460,6 +3461,16 @@ dependencies = [
  "kglance-core",
  "tokio",
  "zbus",
+]
+
+[[package]]
+name = "kglance-doc-extra"
+version = "0.5.6"
+dependencies = [
+ "bytemuck",
+ "iced",
+ "iced_wgpu",
+ "wgpu",
 ]
 
 [[package]]

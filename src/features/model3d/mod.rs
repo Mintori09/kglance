@@ -1,7 +1,5 @@
-pub mod math;
+pub use kglance_doc_extra::model3d::{math, pipeline, types};
 pub mod parser;
-pub mod pipeline;
-pub mod types;
 pub mod update;
 pub mod view;
 

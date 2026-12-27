@@ -1,0 +1,11 @@
+[package]
+name = "kglance-doc-extra"
+version.workspace = true
+edition = "2024"
+license = "AGPL-3.0-only"
+
+[dependencies]
+bytemuck = { workspace = true }
+iced = { workspace = true }
+iced_wgpu = { workspace = true }
+wgpu = { workspace = true }

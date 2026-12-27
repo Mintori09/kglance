@@ -1,5 +1,5 @@
-use crate::features::model3d::math::{Mat4, look_at, multiply, perspective};
-use crate::features::model3d::types::{BoundingBox, Model3dState, ShadingMode};
+use crate::model3d::math::{Mat4, look_at, multiply, perspective};
+use crate::model3d::types::{BoundingBox, Model3dState, ShadingMode};
 use iced::advanced::graphics::Viewport;
 use iced::mouse;
 use iced::widget::shader::{self, Action};
