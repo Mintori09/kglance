@@ -3491,6 +3491,7 @@ name = "kglance-epub"
 version = "0.5.6"
 dependencies = [
  "kglance-feature-common",
+ "kglance-markdown",
  "kglance-theme",
  "quick-xml 0.42.0",
  "zip 9.7.3",

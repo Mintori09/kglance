@@ -3,7 +3,7 @@ use std::io::{Read, Seek};
 
 use super::ncx::decode_url_component;
 use super::opf::resolve_relative_path;
-use crate::features::markdown::parser::{Block, Inline};
+use kglance_markdown::parser::{Block, Inline};
 
 pub fn extract_images_from_blocks(blocks: &[Block]) -> Vec<String> {
     let mut image_paths = Vec::new();
