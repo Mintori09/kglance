@@ -272,26 +272,47 @@ fn display_title(file_name: &str) -> String {
         .unwrap_or_else(|| file_name.to_string())
 }
 
+fn file_has_any_extension(state: &KglanceState, extensions: &[&str]) -> bool {
+    Path::new(&state.file_name).extension().is_some_and(|ext| {
+        extensions
+            .iter()
+            .any(|candidate| ext.eq_ignore_ascii_case(candidate))
+    })
+}
+
 fn format_title_meta(state: &KglanceState) -> String {
     let mut parts: Vec<String> = Vec::with_capacity(2);
 
-    if state.pdf.page_count > 0 {
+    let is_paged = file_has_any_extension(state, crate::features::pdf::parser::EXTENSIONS)
+        || state.file_type_text.contains("PDF")
+        || file_has_any_extension(state, crate::features::typst::parser::EXTENSIONS)
+        || state.file_type_text.contains("Typst");
+    let is_epub = file_has_any_extension(state, crate::features::epub::parser::EXTENSIONS)
+        || state.file_type_text.contains("EPUB");
+    let is_markdown = file_has_any_extension(state, crate::features::markdown::parser::EXTENSIONS)
+        || state.file_type_text.contains("Markdown");
+    let is_spreadsheet = file_has_any_extension(state, &["xlsx", "xls", "ods", "csv", "tsv"])
+        || state.file_type_text.contains("Spreadsheet");
+
+    if is_paged && state.pdf.page_count > 0 {
         let current = (state.pdf.current_page + 1).min(state.pdf.page_count);
         parts.push(format!("{current} / {}", state.pdf.page_count));
-    } else if !state.epub.chapters.is_empty() {
+    } else if is_epub && !state.epub.chapters.is_empty() {
         let total = state.epub.chapters.len();
         let current = (state.epub.active_chapter + 1).min(total);
         parts.push(format!("{current} / {total}"));
-    } else if state.markdown.word_count > 0 {
+    } else if is_markdown && state.markdown.word_count > 0 {
         parts.push(format!("{} words", state.markdown.word_count));
-    } else if !state.text.document.as_str().is_empty() {
-        parts.push(format!("{} lines", state.text.document.total_lines()));
-    } else if let Some(sheet) = state.spreadsheet.sheets.get(state.spreadsheet.active_sheet) {
+    } else if is_spreadsheet
+        && let Some(sheet) = state.spreadsheet.sheets.get(state.spreadsheet.active_sheet)
+    {
         let rows = sheet.rows.len();
         let cols = sheet.columns.len();
         if rows > 0 || cols > 0 {
             parts.push(format!("{rows} × {cols}"));
         }
+    } else if !state.text.document.as_str().is_empty() {
+        parts.push(format!("{} lines", state.text.document.total_lines()));
     }
 
     if !state.file_size_text.is_empty() {
