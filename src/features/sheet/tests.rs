@@ -4,7 +4,8 @@ use crate::features::common::parser::traits::PreviewParser;
 use crate::features::common::parser::types::ParsedContent;
 use crate::features::sheet::formatting::format_number_with_commas;
 use crate::features::sheet::parser::{
-    CsvParser, column_index_to_letter, infer_column_types_and_widths, sniff_delimiter,
+    CsvParser, MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH, column_index_to_letter,
+    infer_column_types_and_widths, infer_column_types_and_widths_with_merges, sniff_delimiter,
 };
 use crate::features::sheet::types::{
     CellCoord, CellRange, ColumnMeta, ColumnType, SheetInfo, SpreadsheetState,
@@ -152,8 +153,7 @@ fn test_estimate_row_height() {
     let long_text = "This is a very long paragraph inside this cell.".to_string();
     let long_row = vec!["Title".to_string(), long_text];
     let long_h = estimate_row_height(&long_row, &columns, CELL_TEXT_SIZE);
-    assert!(long_h > ROW_HEIGHT);
-    assert_eq!(long_h, 41.0);
+    assert_eq!(long_h, ROW_HEIGHT);
 }
 
 #[test]
@@ -245,6 +245,7 @@ fn test_date_column_inference_and_sorting() {
         headers,
         rows,
         columns: cols,
+        merged_cells: Vec::new(),
     };
 
     let sorted_asc = recompute_display_indices(&sheet, "", Some(0), Some(true));
@@ -281,6 +282,7 @@ fn test_numeric_sorting_and_filtering() {
         headers,
         rows,
         columns,
+        merged_cells: Vec::new(),
     };
 
     let sorted_asc = recompute_display_indices(&sheet, "", Some(1), Some(true));
@@ -356,6 +358,7 @@ fn test_csv_parser_without_headers() {
 fn test_bottom_sheet_tab_switching() {
     let sheet1 = SheetInfo {
         name: "So Sánh Giá Các Shop".to_string(),
+        merged_cells: Vec::new(),
         headers: vec!["A".to_string(), "B".to_string()],
         rows: vec![vec!["Row1".to_string(), "100".to_string()]],
         columns: vec![
@@ -373,6 +376,7 @@ fn test_bottom_sheet_tab_switching() {
     };
     let sheet2 = SheetInfo {
         name: "Danh Sách Toàn Bộ Dịch Vụ".to_string(),
+        merged_cells: Vec::new(),
         headers: vec!["A".to_string(), "B".to_string(), "C".to_string()],
         rows: vec![vec![
             "Service1".to_string(),
@@ -453,6 +457,7 @@ fn test_spreadsheet_smooth_scroll_and_touchpad_inertia() {
         headers,
         rows,
         columns,
+        merged_cells: Vec::new(),
     };
 
     let mut app = KglanceApp::default();
@@ -640,6 +645,7 @@ fn test_spreadsheet_wheel_scrolled_when_smooth_scroll_disabled() {
         headers,
         rows,
         columns,
+        merged_cells: Vec::new(),
     };
 
     let mut app = KglanceApp::default();
@@ -760,6 +766,7 @@ fn test_cell_drag_selection_and_clipboard_text() {
         headers,
         rows,
         columns,
+        merged_cells: Vec::new(),
     };
     populate_state(&mut app.state, &[sheet], 0);
 
@@ -815,6 +822,7 @@ fn test_row_header_drag_selection() {
         headers,
         rows,
         columns,
+        merged_cells: Vec::new(),
     };
     populate_state(&mut app.state, &[sheet], 0);
 
@@ -860,6 +868,7 @@ fn test_spreadsheet_drag_auto_scroll() {
         headers,
         rows,
         columns,
+        merged_cells: Vec::new(),
     };
     populate_state(&mut app.state, &[sheet], 0);
 
@@ -926,6 +935,7 @@ fn test_spreadsheet_font_scaling_and_geometry_rescale() {
         headers,
         rows,
         columns,
+        merged_cells: Vec::new(),
     };
 
     let mut app = KglanceApp::default();
@@ -995,6 +1005,7 @@ fn test_rfc4180_and_html_clipboard() {
                 width: 150.0,
             },
         ],
+        merged_cells: Vec::new(),
     };
 
     let indices = vec![0, 1];
@@ -1051,6 +1062,7 @@ fn test_selection_stats() {
                 width: 100.0,
             },
         ],
+        merged_cells: Vec::new(),
     };
 
     let indices = vec![0, 1, 2];
@@ -1099,6 +1111,7 @@ fn test_column_resize_and_autofit() {
                 width: 120.0,
             },
         ],
+        merged_cells: Vec::new(),
     };
 
     let mut state = SpreadsheetState {
@@ -1157,6 +1170,7 @@ fn test_keyboard_grid_navigation() {
                 width: 100.0,
             },
         ],
+        merged_cells: Vec::new(),
     };
 
     let mut state = SpreadsheetState {
@@ -1220,4 +1234,72 @@ fn test_keyboard_grid_navigation() {
     );
     assert_eq!(state.selection.unwrap().start, CellCoord { row: 0, col: 1 });
     assert_eq!(state.selection.unwrap().end, CellCoord { row: 2, col: 1 });
+}
+
+#[test]
+fn test_office_headers_not_promoted() {
+    let rows = vec![
+        vec!["PIGEOX OVERVIEW".to_string()],
+        vec!["M1".to_string(), "M2".to_string()],
+    ];
+    let headers = crate::features::office::parser::excel_column_headers(&rows);
+    assert_eq!(headers, vec!["A", "B"]);
+    assert_eq!(rows[0][0], "PIGEOX OVERVIEW");
+}
+
+#[test]
+fn test_column_width_ignores_merged_banner() {
+    let headers = vec!["A".to_string(), "B".to_string(), "C".to_string()];
+    let rows = vec![
+        vec![
+            "PIGEOX SYSTEM OVERVIEW DASHBOARD BANNER TITLE".to_string(),
+            String::new(),
+            String::new(),
+        ],
+        vec!["M1".to_string(), "OK".to_string(), "1".to_string()],
+        vec!["M2".to_string(), "OK".to_string(), "2".to_string()],
+    ];
+    let merges = vec![crate::features::sheet::types::MergedRange {
+        start_row: 0,
+        end_row: 0,
+        start_col: 0,
+        end_col: 2,
+    }];
+    let cols = infer_column_types_and_widths_with_merges(&headers, &rows, &merges);
+    assert_eq!(cols[0].width, MIN_COLUMN_WIDTH);
+}
+
+#[test]
+fn test_column_width_ignores_right_empty_overflow() {
+    let headers = vec!["A".to_string(), "B".to_string(), "C".to_string()];
+    let rows = vec![
+        vec![
+            "This is a very long overflow title text that spans across empty right cells"
+                .to_string(),
+            String::new(),
+            String::new(),
+        ],
+        vec!["M1".to_string(), "10".to_string(), "20".to_string()],
+    ];
+    let cols = infer_column_types_and_widths(&headers, &rows);
+    assert_eq!(cols[0].width, MIN_COLUMN_WIDTH);
+}
+
+#[test]
+fn test_column_width_uses_p85_not_max() {
+    let headers = vec!["A".to_string()];
+    let mut rows: Vec<Vec<String>> = (0..19).map(|_| vec!["M1".to_string()]).collect();
+    rows.push(vec!["x".repeat(80)]);
+    let cols = infer_column_types_and_widths(&headers, &rows);
+    assert_eq!(cols[0].width, MIN_COLUMN_WIDTH);
+}
+
+#[test]
+fn test_column_width_clamped_to_max() {
+    let headers = vec!["A".to_string(), "B".to_string()];
+    let rows: Vec<Vec<String>> = (0..10)
+        .map(|_| vec!["x".repeat(120), "y".to_string()])
+        .collect();
+    let cols = infer_column_types_and_widths(&headers, &rows);
+    assert_eq!(cols[0].width, MAX_COLUMN_WIDTH);
 }

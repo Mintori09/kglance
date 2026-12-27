@@ -365,14 +365,18 @@ impl crate::core::preview::FilePreviewer for ParserRegistry {
                     sheets: sheets
                         .into_iter()
                         .map(|s| {
-                            let columns = crate::features::sheet::infer_column_types_and_widths(
-                                &s.headers, &s.rows,
-                            );
+                            let columns =
+                                crate::features::sheet::infer_column_types_and_widths_with_merges(
+                                    &s.headers,
+                                    &s.rows,
+                                    &s.merged_cells,
+                                );
                             crate::core::types::SheetInfo {
                                 name: s.name,
                                 headers: s.headers,
                                 rows: s.rows,
                                 columns,
+                                merged_cells: s.merged_cells,
                             }
                         })
                         .collect(),

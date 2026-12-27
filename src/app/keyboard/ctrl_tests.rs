@@ -399,6 +399,7 @@ fn test_spreadsheet_search_requires_ctrl_f_not_arbitrary_typing() {
         name: "Sheet1".to_string(),
         headers: vec![],
         columns: vec![],
+        merged_cells: Vec::new(),
         rows: vec![],
     };
     let mut app = test_app(None);
@@ -698,6 +699,7 @@ fn ctrl_plus_minus_resizes_spreadsheet_font_size() {
             width: 100.0,
         }],
         rows: vec![vec!["Cell".to_string()]],
+        merged_cells: Vec::new(),
     };
     let mut app = test_app(Some(crate::core::PreviewData::Spreadsheet {
         sheets: vec![sheet],

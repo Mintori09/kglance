@@ -247,12 +247,28 @@ fn try_spreadsheet_direct(path: &str) -> Result<ParsedContent, ParseError> {
                 .map(|row| row.iter().map(cell_to_string).collect())
                 .collect();
 
-            let (headers, rows) = crate::features::sheet::extract_headers_and_data(rows);
+            let headers = excel_column_headers(&rows);
+
+            let merged_cells = match &mut workbook {
+                calamine::Sheets::Xlsx(xlsx) => xlsx
+                    .merge_cells_by_sheet_name(name)
+                    .unwrap_or_default()
+                    .into_iter()
+                    .map(|d| crate::features::sheet::types::MergedRange {
+                        start_row: d.start.0 as usize,
+                        end_row: d.end.0 as usize,
+                        start_col: d.start.1 as usize,
+                        end_col: d.end.1 as usize,
+                    })
+                    .collect(),
+                _ => Vec::new(),
+            };
 
             sheets.push(SheetData {
                 name: name.clone(),
                 headers,
                 rows,
+                merged_cells,
             });
         }
     }
@@ -262,6 +278,13 @@ fn try_spreadsheet_direct(path: &str) -> Result<ParsedContent, ParseError> {
     } else {
         Ok(ParsedContent::Spreadsheet { sheets })
     }
+}
+
+pub(crate) fn excel_column_headers(rows: &[Vec<String>]) -> Vec<String> {
+    let max_cols = rows.iter().map(Vec::len).max().unwrap_or(0);
+    (0..max_cols)
+        .map(crate::features::sheet::column_index_to_letter)
+        .collect()
 }
 
 #[cfg(test)]

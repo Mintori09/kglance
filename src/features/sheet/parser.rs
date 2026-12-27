@@ -2,12 +2,12 @@ use std::path::Path;
 
 use crate::features::common::parser::traits::{ParseError, PreviewParser};
 use crate::features::common::parser::types::ParsedContent;
-use crate::features::sheet::types::{ColumnMeta, ColumnType, SheetData};
+use crate::features::sheet::types::{ColumnMeta, ColumnType, MergedRange, SheetData};
 
 const SAMPLE_SIZE_BYTES: usize = 8192;
 const MAX_PREVIEW_ROWS: usize = 100_000;
-pub const MIN_COLUMN_WIDTH: f32 = 80.0;
-pub const MAX_COLUMN_WIDTH: f32 = 500.0;
+pub const MIN_COLUMN_WIDTH: f32 = 60.0;
+pub const MAX_COLUMN_WIDTH: f32 = 260.0;
 
 /// Converts a 0-indexed column number to standard spreadsheet column letter(s) (0 -> "A", 25 -> "Z", 26 -> "AA", etc.).
 pub use kglance_sheet::formatting::column_index_to_letter;
@@ -75,6 +75,7 @@ impl PreviewParser for CsvParser {
                 name: sheet_name,
                 headers,
                 rows,
+                merged_cells: Vec::new(),
             }],
         })
     }
@@ -260,8 +261,17 @@ pub fn sniff_delimiter(sample: &[u8], extension_hint: Option<&str>) -> u8 {
 
 /// Infers column types and computes proportional pixel widths from headers and sample rows.
 pub fn infer_column_types_and_widths(headers: &[String], rows: &[Vec<String>]) -> Vec<ColumnMeta> {
-    let col_count = headers.len().max(rows.first().map_or(0, |r| r.len()));
-    let sample_rows = &rows[..rows.len().min(300)];
+    infer_column_types_and_widths_with_merges(headers, rows, &[])
+}
+
+/// Infers column types and computes Smart Column Sizing widths (P85, skipping merged origins and right-empty overflow cells).
+pub fn infer_column_types_and_widths_with_merges(
+    headers: &[String],
+    rows: &[Vec<String>],
+    merged_cells: &[MergedRange],
+) -> Vec<ColumnMeta> {
+    let col_count = headers.len().max(rows.first().map_or(0, Vec::len));
+    let sample_rows = &rows[..rows.len().min(200)];
 
     let mut columns = Vec::with_capacity(col_count);
 
@@ -277,9 +287,9 @@ pub fn infer_column_types_and_widths(headers: &[String], rows: &[Vec<String>]) -
         let mut is_date = true;
         let mut has_non_empty = false;
         let header_char_len = name.chars().count();
-        let mut max_data_char_len = 0;
+        let mut valid_char_lens: Vec<usize> = Vec::with_capacity(sample_rows.len());
 
-        for row in sample_rows {
+        for (row_idx, row) in sample_rows.iter().enumerate() {
             if let Some(cell) = row.get(col_idx) {
                 let trimmed = cell.trim();
                 let char_len = if trimmed.is_ascii() {
@@ -287,9 +297,6 @@ pub fn infer_column_types_and_widths(headers: &[String], rows: &[Vec<String>]) -
                 } else {
                     trimmed.chars().count()
                 };
-                if char_len > max_data_char_len {
-                    max_data_char_len = char_len;
-                }
 
                 if !trimmed.is_empty() {
                     has_non_empty = true;
@@ -301,6 +308,18 @@ pub fn infer_column_types_and_widths(headers: &[String], rows: &[Vec<String>]) -
                     }
                     if is_date && try_parse_date_or_datetime(trimmed).is_none() {
                         is_date = false;
+                    }
+
+                    let is_merged_origin = merged_cells.iter().any(|m| {
+                        m.start_row == row_idx && m.start_col == col_idx && m.end_col > m.start_col
+                    });
+                    let is_right_empty_overflow = char_len > 20
+                        && row
+                            .get(col_idx + 1..)
+                            .is_some_and(|right| right.iter().all(|c| c.trim().is_empty()));
+
+                    if !is_merged_origin && !is_right_empty_overflow {
+                        valid_char_lens.push(char_len);
                     }
                 }
             }
@@ -318,10 +337,18 @@ pub fn infer_column_types_and_widths(headers: &[String], rows: &[Vec<String>]) -
             ColumnType::Text
         };
 
-        // Header contributes up to 30 chars, data contributes up to 50 chars
-        let effective_char_len = header_char_len.min(30).max(max_data_char_len.min(50));
+        let p85_data_char_len = if valid_char_lens.is_empty() {
+            0
+        } else {
+            valid_char_lens.sort_unstable();
+            let idx = ((valid_char_lens.len() - 1) as f32 * 0.85).round() as usize;
+            valid_char_lens[idx]
+        };
+
+        // Header contributes up to 30 chars, data uses P85 of valid cells
+        let effective_char_len = header_char_len.min(30).max(p85_data_char_len);
         let estimated_width =
-            ((effective_char_len as f32 * 8.0) + 32.0).clamp(MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH);
+            ((effective_char_len as f32 * 8.0) + 24.0).clamp(MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH);
 
         columns.push(ColumnMeta {
             name,

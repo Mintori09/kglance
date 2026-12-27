@@ -1,5 +1,5 @@
 use super::font::{scale_col_width, scale_ratio};
-use super::parser::{MAX_COLUMN_WIDTH, MIN_COLUMN_WIDTH};
+use super::parser::MIN_COLUMN_WIDTH;
 use super::types::{ColumnResizeState, SpreadsheetState};
 use super::update::{compute_prefix_widths, compute_total_content_width};
 
@@ -36,7 +36,7 @@ pub fn update_column_resize(state: &mut SpreadsheetState, cursor_x: f32, font_si
     let delta_x = cursor_x - resize_state.start_x;
     let ratio = scale_ratio(font_size);
     let min_scaled = MIN_COLUMN_WIDTH * ratio;
-    let max_scaled = (MAX_COLUMN_WIDTH * 3.0) * ratio; // Allow dragging up to 1500px
+    let max_scaled = 1500.0 * ratio; // Allow dragging up to 1500px
 
     let new_scaled_width = (resize_state.initial_width + delta_x).clamp(min_scaled, max_scaled);
     let new_base_width = (new_scaled_width / ratio).round();
@@ -97,8 +97,7 @@ pub fn auto_fit_column(state: &mut SpreadsheetState, col_idx: usize, font_size: 
     }
 
     // Heuristic: char count * 8.5px + 28px padding
-    let ideal_width =
-        ((max_char_len as f32 * 8.5) + 28.0).clamp(MIN_COLUMN_WIDTH, MAX_COLUMN_WIDTH * 2.0);
+    let ideal_width = ((max_char_len as f32 * 8.5) + 28.0).clamp(MIN_COLUMN_WIDTH, 1000.0);
 
     if let Some(col_meta) = sheet.columns.get_mut(col_idx) {
         col_meta.width = ideal_width;

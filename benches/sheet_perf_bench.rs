@@ -72,6 +72,7 @@ fn load_sheet_info(path: &Path) -> SheetInfo {
         headers: sheet.headers,
         rows: sheet.rows,
         columns,
+        merged_cells: Vec::new(),
     }
 }
 
@@ -114,6 +115,7 @@ fn bench_sheet(c: &mut Criterion) {
                 headers: raw.headers,
                 rows: raw.rows,
                 columns,
+                merged_cells: Vec::new(),
             };
             let indices = recompute_display_indices(&info, "", None, None);
             let heights = compute_height_structures(&info, &indices, 14.0);

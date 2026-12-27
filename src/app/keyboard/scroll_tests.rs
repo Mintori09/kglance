@@ -847,6 +847,7 @@ fn test_spreadsheet_page_up_down_navigates_grid_instead_of_smooth_scroll() {
                 width: 100.0,
             },
         ],
+        merged_cells: Vec::new(),
         rows: (0..50)
             .map(|i| vec![format!("A{i}"), format!("B{i}")])
             .collect(),

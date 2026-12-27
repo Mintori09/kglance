@@ -226,6 +226,7 @@ fn test_spreadsheet_navigation_shortcuts() {
                 width: 100.0,
             },
         ],
+        merged_cells: Vec::new(),
         rows: vec![
             vec!["1".to_string(), "2".to_string()],
             vec!["3".to_string(), "4".to_string()],

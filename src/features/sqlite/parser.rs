@@ -41,6 +41,7 @@ impl PreviewParser for SqliteParser {
                     name: "Database Info".to_string(),
                     headers: vec!["Status".to_string()],
                     rows: vec![vec!["Database file is empty (0 bytes)".to_string()]],
+                    merged_cells: Vec::new(),
                 }],
             });
         }
@@ -74,6 +75,7 @@ impl PreviewParser for SqliteParser {
                 name: "Database Info".to_string(),
                 headers: vec!["Status".to_string()],
                 rows: vec![vec!["Database contains no tables or views".to_string()]],
+                merged_cells: Vec::new(),
             });
         }
 
@@ -146,6 +148,7 @@ fn extract_table_sheet(conn: &Connection, table_name: &str) -> SheetData {
                 name: table_name.to_string(),
                 headers: vec!["Error".to_string()],
                 rows: vec![vec![format!("Failed to prepare query: {e}")]],
+                merged_cells: Vec::new(),
             };
         }
     };
@@ -185,6 +188,7 @@ fn extract_table_sheet(conn: &Connection, table_name: &str) -> SheetData {
         name: table_name.to_string(),
         headers,
         rows,
+        merged_cells: Vec::new(),
     }
 }
 

@@ -756,18 +756,21 @@ fn test_global_menu_spreadsheet_sheet_switch_updates_prev_next_enabled() {
             name: "Sheet1".to_string(),
             headers: vec![],
             columns: vec![],
+            merged_cells: Vec::new(),
             rows: vec![],
         },
         crate::features::sheet::types::SheetInfo {
             name: "Sheet2".to_string(),
             headers: vec![],
             columns: vec![],
+            merged_cells: Vec::new(),
             rows: vec![],
         },
         crate::features::sheet::types::SheetInfo {
             name: "Sheet3".to_string(),
             headers: vec![],
             columns: vec![],
+            merged_cells: Vec::new(),
             rows: vec![],
         },
     ];

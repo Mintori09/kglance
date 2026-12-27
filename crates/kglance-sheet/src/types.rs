@@ -18,11 +18,20 @@ pub struct ColumnMeta {
     pub width: f32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MergedRange {
+    pub start_row: usize,
+    pub end_row: usize,
+    pub start_col: usize,
+    pub end_col: usize,
+}
+
 #[derive(Debug, Clone)]
 pub struct SheetData {
     pub name: String,
     pub headers: Vec<String>,
     pub rows: Vec<Vec<String>>,
+    pub merged_cells: Vec<MergedRange>,
 }
 
 #[derive(Debug, Clone)]
@@ -31,6 +40,7 @@ pub struct SheetInfo {
     pub headers: Vec<String>,
     pub rows: Vec<Vec<String>>,
     pub columns: Vec<ColumnMeta>,
+    pub merged_cells: Vec<MergedRange>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
