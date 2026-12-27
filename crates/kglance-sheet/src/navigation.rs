@@ -73,8 +73,8 @@ pub fn navigate_grid(
             col: 0,
         },
         NavDirection::End => CellCoord {
-            row: current.row,
-            col: max_col,
+            row: max_row,
+            col: current.col,
         },
     };
 

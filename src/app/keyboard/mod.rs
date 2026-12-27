@@ -292,13 +292,6 @@ impl super::KglanceApp {
             KeyPattern::Named(Named::End) => NavDirection::End,
             KeyPattern::Named(Named::PageUp) => NavDirection::PageUp,
             KeyPattern::Named(Named::PageDown) => NavDirection::PageDown,
-            KeyPattern::Named(Named::Tab) => {
-                if self.shift_held || chord.modifiers.shift {
-                    NavDirection::Left
-                } else {
-                    NavDirection::Right
-                }
-            }
             KeyPattern::Named(Named::Enter) => {
                 if self.shift_held || chord.modifiers.shift {
                     NavDirection::Up
@@ -309,10 +302,13 @@ impl super::KglanceApp {
             _ => return None,
         };
 
+        let extend = !matches!(chord.key, KeyPattern::Named(Named::Enter))
+            && (self.shift_held || chord.modifiers.shift);
+
         if crate::features::sheet::navigation::navigate_grid(
             &mut self.state.spreadsheet,
             nav_dir,
-            self.shift_held || chord.modifiers.shift,
+            extend,
         )
         .is_some()
         {

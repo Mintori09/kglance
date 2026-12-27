@@ -153,7 +153,7 @@ fn test_estimate_row_height() {
     let long_text = "This is a very long paragraph inside this cell.".to_string();
     let long_row = vec!["Title".to_string(), long_text];
     let long_h = estimate_row_height(&long_row, &columns, CELL_TEXT_SIZE);
-    assert_eq!(long_h, ROW_HEIGHT);
+    assert!(long_h > ROW_HEIGHT);
 }
 
 #[test]
@@ -246,6 +246,7 @@ fn test_date_column_inference_and_sorting() {
         rows,
         columns: cols,
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     };
 
     let sorted_asc = recompute_display_indices(&sheet, "", Some(0), Some(true));
@@ -283,6 +284,7 @@ fn test_numeric_sorting_and_filtering() {
         rows,
         columns,
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     };
 
     let sorted_asc = recompute_display_indices(&sheet, "", Some(1), Some(true));
@@ -359,6 +361,7 @@ fn test_bottom_sheet_tab_switching() {
     let sheet1 = SheetInfo {
         name: "So Sánh Giá Các Shop".to_string(),
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
         headers: vec!["A".to_string(), "B".to_string()],
         rows: vec![vec!["Row1".to_string(), "100".to_string()]],
         columns: vec![
@@ -377,6 +380,7 @@ fn test_bottom_sheet_tab_switching() {
     let sheet2 = SheetInfo {
         name: "Danh Sách Toàn Bộ Dịch Vụ".to_string(),
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
         headers: vec!["A".to_string(), "B".to_string(), "C".to_string()],
         rows: vec![vec![
             "Service1".to_string(),
@@ -458,6 +462,7 @@ fn test_spreadsheet_smooth_scroll_and_touchpad_inertia() {
         rows,
         columns,
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     };
 
     let mut app = KglanceApp::default();
@@ -646,6 +651,7 @@ fn test_spreadsheet_wheel_scrolled_when_smooth_scroll_disabled() {
         rows,
         columns,
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     };
 
     let mut app = KglanceApp::default();
@@ -767,6 +773,7 @@ fn test_cell_drag_selection_and_clipboard_text() {
         rows,
         columns,
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     };
     populate_state(&mut app.state, &[sheet], 0);
 
@@ -823,6 +830,7 @@ fn test_row_header_drag_selection() {
         rows,
         columns,
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     };
     populate_state(&mut app.state, &[sheet], 0);
 
@@ -869,6 +877,7 @@ fn test_spreadsheet_drag_auto_scroll() {
         rows,
         columns,
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     };
     populate_state(&mut app.state, &[sheet], 0);
 
@@ -936,6 +945,7 @@ fn test_spreadsheet_font_scaling_and_geometry_rescale() {
         rows,
         columns,
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     };
 
     let mut app = KglanceApp::default();
@@ -1006,6 +1016,7 @@ fn test_rfc4180_and_html_clipboard() {
             },
         ],
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     };
 
     let indices = vec![0, 1];
@@ -1063,6 +1074,7 @@ fn test_selection_stats() {
             },
         ],
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     };
 
     let indices = vec![0, 1, 2];
@@ -1112,6 +1124,7 @@ fn test_column_resize_and_autofit() {
             },
         ],
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     };
 
     let mut state = SpreadsheetState {
@@ -1171,6 +1184,7 @@ fn test_keyboard_grid_navigation() {
             },
         ],
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     };
 
     let mut state = SpreadsheetState {
@@ -1302,4 +1316,108 @@ fn test_column_width_clamped_to_max() {
         .collect();
     let cols = infer_column_types_and_widths(&headers, &rows);
     assert_eq!(cols[0].width, MAX_COLUMN_WIDTH);
+}
+
+#[test]
+fn test_estimate_row_height_wraps_long_unbroken_token() {
+    let columns = vec![ColumnMeta {
+        name: "H".to_string(),
+        col_type: ColumnType::Text,
+        width: 260.0,
+    }];
+    let base64_like = vec![format!(
+        "data:image/png;base64,{}",
+        "iVBORw0KGgoAAAANSUhEUgAA".repeat(8)
+    )];
+    let h = estimate_row_height(&base64_like, &columns, CELL_TEXT_SIZE);
+    assert!(h > ROW_HEIGHT);
+    assert!(h <= 160.0);
+}
+
+#[test]
+fn test_repro_base64_slash_breaks_exceed_max_visible_lines() {
+    use crate::features::sheet::view::{count_wrapped_lines, truncate_to_lines};
+
+    // Base64 data URI with slashes that cause short wrapped lines like "data:image/" and "K/"
+    let h2 = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAQ\
+              CAYAAAAf8/9hAAAABGdBTUEAAK/INwWK6QAAABl0RVh0U29mdHdhcmUA\
+              QWRvYmUgSW1hZ2VSZWFkeXHJZTwAAAKrSURBVDjLpdPbT9IBAMXx/\
+              qR6qNbWUy89WS5rmVtutbZalwcNgyRLLMyuoomaZnROC\
+              t5vnRELL0tKBSXUTBT5bZSXQ0123456789abcdefghijklmnopqrstuvwxyz\
+              ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/extra/segment";
+
+    let chars_per_line = 35;
+    let max_visible_lines = 9;
+    let truncated = truncate_to_lines(h2, chars_per_line, max_visible_lines);
+
+    // Simulate cosmic-text / Iced WordOrGlyph wrapping: when a segment after '/' doesn't fit
+    // on the current line, it wraps to a new line (leaving wasted whitespace on the previous line).
+    let iced_like_lines: usize = truncated
+        .split('\n')
+        .map(|line| {
+            let mut cur = 0usize;
+            let mut lines = 1usize;
+            for seg in line.split_inclusive('/') {
+                let len = seg.chars().count();
+                if cur > 0 && cur + len > chars_per_line {
+                    lines += 1;
+                    cur = 0;
+                }
+                if len > chars_per_line {
+                    let wrapped = len.div_ceil(chars_per_line);
+                    lines += wrapped - 1;
+                    let rem = len % chars_per_line;
+                    cur = if rem == 0 { chars_per_line } else { rem };
+                } else {
+                    cur += len;
+                }
+            }
+            lines
+        })
+        .sum();
+
+    let estimated = count_wrapped_lines(&truncated, chars_per_line);
+    assert!(
+        iced_like_lines <= max_visible_lines,
+        "BUG REPRODUCED: truncated H2 wraps to {iced_like_lines} lines in Iced (> max_visible_lines={max_visible_lines}), \
+         while count_wrapped_lines estimated only {estimated}"
+    );
+}
+
+#[test]
+fn test_row_height_uses_merged_span_width() {
+    use crate::features::sheet::types::MergedRange;
+    use crate::features::sheet::view::RowHeightMetrics;
+
+    let columns = vec![
+        ColumnMeta {
+            name: "A".to_string(),
+            col_type: ColumnType::Text,
+            width: 80.0,
+        },
+        ColumnMeta {
+            name: "B".to_string(),
+            col_type: ColumnType::Text,
+            width: 180.0,
+        },
+        ColumnMeta {
+            name: "C".to_string(),
+            col_type: ColumnType::Text,
+            width: 180.0,
+        },
+    ];
+    let metrics = RowHeightMetrics::new(&columns, CELL_TEXT_SIZE);
+    let banner_row = vec![
+        "TỔNG QUAN TIẾN ĐỘ DỰ ÁN PIGEOX".to_string(),
+        String::new(),
+        String::new(),
+    ];
+    let merges = vec![MergedRange {
+        start_row: 0,
+        end_row: 0,
+        start_col: 0,
+        end_col: 2,
+    }];
+    let h = metrics.estimate_row_with_merges(0, &banner_row, &merges);
+    assert_eq!(h, metrics.min_row_h);
 }

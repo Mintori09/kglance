@@ -241,11 +241,42 @@ fn try_spreadsheet_direct(path: &str) -> Result<ParsedContent, ParseError> {
 
     for name in &sheet_names {
         if let Ok(range) = workbook.worksheet_range(name) {
-            let rows: Vec<Vec<String>> = range
+            let mut rows: Vec<Vec<String>> = range
                 .rows()
                 .take(100_000)
                 .map(|row| row.iter().map(cell_to_string).collect())
                 .collect();
+
+            let (r0, c0) = range.start().unwrap_or((0, 0));
+            let mut formulas = std::collections::HashMap::new();
+            if let Ok(formula_range) = workbook.worksheet_formula(name) {
+                for (r_idx, row) in rows.iter_mut().enumerate() {
+                    let abs_r = r0 + r_idx as u32;
+                    for (c_idx, cell) in row.iter_mut().enumerate() {
+                        let abs_c = c0 + c_idx as u32;
+                        if let Some(formula) = formula_range.get_value((abs_r, abs_c))
+                            && !formula.is_empty()
+                        {
+                            let f_str = format!("={formula}");
+                            formulas.insert((abs_r as usize, abs_c as usize), f_str.clone());
+                            if cell.is_empty() {
+                                *cell = f_str;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if c0 > 0 && c0 <= 100 {
+                let pad_c = c0 as usize;
+                for row in &mut rows {
+                    row.splice(0..0, std::iter::repeat_n(String::new(), pad_c));
+                }
+            }
+            if r0 > 0 && r0 <= 1_000 {
+                let pad_r = r0 as usize;
+                rows.splice(0..0, std::iter::repeat_n(Vec::new(), pad_r));
+            }
 
             let headers = excel_column_headers(&rows);
 
@@ -269,6 +300,7 @@ fn try_spreadsheet_direct(path: &str) -> Result<ParsedContent, ParseError> {
                 headers,
                 rows,
                 merged_cells,
+                formulas,
             });
         }
     }
@@ -276,6 +308,7 @@ fn try_spreadsheet_direct(path: &str) -> Result<ParsedContent, ParseError> {
     if sheets.is_empty() {
         Err(ParseError::ParseFailed("empty spreadsheet".into()))
     } else {
+        crate::features::sheet::formula::evaluate_workbook(&mut sheets);
         Ok(ParsedContent::Spreadsheet { sheets })
     }
 }

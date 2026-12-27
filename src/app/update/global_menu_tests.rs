@@ -757,6 +757,7 @@ fn test_global_menu_spreadsheet_sheet_switch_updates_prev_next_enabled() {
             headers: vec![],
             columns: vec![],
             merged_cells: Vec::new(),
+            formulas: std::collections::HashMap::new(),
             rows: vec![],
         },
         crate::features::sheet::types::SheetInfo {
@@ -764,6 +765,7 @@ fn test_global_menu_spreadsheet_sheet_switch_updates_prev_next_enabled() {
             headers: vec![],
             columns: vec![],
             merged_cells: Vec::new(),
+            formulas: std::collections::HashMap::new(),
             rows: vec![],
         },
         crate::features::sheet::types::SheetInfo {
@@ -771,6 +773,7 @@ fn test_global_menu_spreadsheet_sheet_switch_updates_prev_next_enabled() {
             headers: vec![],
             columns: vec![],
             merged_cells: Vec::new(),
+            formulas: std::collections::HashMap::new(),
             rows: vec![],
         },
     ];

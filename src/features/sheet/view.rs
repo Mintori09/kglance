@@ -12,8 +12,8 @@ use kglance_ui::scroll_pane::scroll_pane;
 
 use crate::features::sheet::font::{
     bottom_bar_height, cell_padding_x, cell_padding_y, cell_text_size, empty_state_text_size,
-    header_height, header_text_size, min_row_height, row_num_text_size, row_number_col_width,
-    scale_col_width, tab_text_size,
+    header_height, header_text_size, line_height, min_row_height, row_num_text_size,
+    row_number_col_width, scale_col_width, scale_ratio, tab_text_size,
 };
 
 const SORT_ASCENDING_INDICATOR: &str = " ▲";
@@ -33,33 +33,181 @@ pub const ROW_NUMBER_COL_WIDTH: f32 = 48.0;
 pub const MIN_ROW_HEIGHT: f32 = 26.0;
 pub const ROW_HEIGHT: f32 = MIN_ROW_HEIGHT;
 pub const HEADER_HEIGHT: f32 = 26.0;
-pub const BOTTOM_BAR_HEIGHT: f32 = 26.0;
+pub const BOTTOM_BAR_HEIGHT: f32 = 28.0;
 pub const ROW_STEP: f32 = MIN_ROW_HEIGHT + ROWS_LIST_SPACING;
 pub const LINE_HEIGHT: f32 = 17.5;
 pub const CELL_PADDING_Y: f32 = 4.0;
 pub const CELL_PADDING_X: f32 = 6.0;
+pub const APPROX_CHAR_WIDTH: f32 = 8.0;
+const MAX_ROW_HEIGHT: f32 = 160.0;
 
-/// Precomputed row height parameters for compact single-line rendering.
+/// Precomputed per-column wrapping parameters for fast row height estimation.
 pub struct RowHeightMetrics {
     pub min_row_h: f32,
+    pub line_h: f32,
+    pub pad_y: f32,
+    pub pad_x: f32,
+    pub approx_char_w: f32,
+    pub col_widths: Vec<f32>,
+    pub col_chars_per_line: Vec<usize>,
 }
 
 impl RowHeightMetrics {
-    pub fn new(_columns: &[ColumnMeta], font_size: f32) -> Self {
+    pub fn new(columns: &[ColumnMeta], font_size: f32) -> Self {
+        let pad_x = cell_padding_x(font_size);
+        let approx_char_w = APPROX_CHAR_WIDTH * scale_ratio(font_size);
+        let col_widths: Vec<f32> = columns
+            .iter()
+            .map(|col_meta| scale_col_width(col_meta.width, font_size))
+            .collect();
+        let col_chars_per_line = col_widths
+            .iter()
+            .map(|&col_w| {
+                let inner_width = (col_w - (pad_x * 2.0)).max(30.0);
+                ((inner_width / approx_char_w).floor() as usize).max(1)
+            })
+            .collect();
         Self {
             min_row_h: min_row_height(font_size),
+            line_h: line_height(font_size),
+            pad_y: cell_padding_y(font_size),
+            pad_x,
+            approx_char_w,
+            col_widths,
+            col_chars_per_line,
         }
     }
 
     #[inline]
-    pub fn estimate_row(&self, _row_data: &[String]) -> f32 {
-        self.min_row_h
+    pub fn estimate_row(&self, row_data: &[String]) -> f32 {
+        self.estimate_row_with_merges(0, row_data, &[])
+    }
+
+    #[inline]
+    pub fn estimate_row_with_merges(
+        &self,
+        original_row_idx: usize,
+        row_data: &[String],
+        merged_cells: &[crate::features::sheet::types::MergedRange],
+    ) -> f32 {
+        let mut max_lines = 1;
+        for (col_idx, &base_cpl) in self.col_chars_per_line.iter().enumerate() {
+            let active_merge = if merged_cells.is_empty() {
+                None
+            } else {
+                merged_cells.iter().find(|m| {
+                    m.end_col > m.start_col
+                        && original_row_idx >= m.start_row
+                        && original_row_idx <= m.end_row
+                        && col_idx >= m.start_col
+                        && col_idx <= m.end_col
+                })
+            };
+
+            if let Some(m) = active_merge
+                && col_idx > m.start_col
+            {
+                continue;
+            }
+
+            if let Some(cell) = row_data.get(col_idx) {
+                let trimmed = cell.trim();
+                if trimmed.is_empty() {
+                    continue;
+                }
+
+                let chars_per_line = if let Some(m) = active_merge {
+                    let end = m.end_col.min(self.col_widths.len().saturating_sub(1));
+                    let merged_w: f32 = self.col_widths[m.start_col..=end].iter().sum();
+                    let inner_w = (merged_w - (self.pad_x * 2.0)).max(30.0);
+                    ((inner_w / self.approx_char_w).floor() as usize).max(1)
+                } else {
+                    base_cpl
+                };
+
+                if !trimmed.contains('\n') && trimmed.len() <= chars_per_line {
+                    continue;
+                }
+                let cell_lines = count_wrapped_lines(trimmed, chars_per_line);
+                if cell_lines > max_lines {
+                    max_lines = cell_lines;
+                }
+            }
+        }
+        (max_lines as f32 * self.line_h + self.pad_y).clamp(self.min_row_h, MAX_ROW_HEIGHT)
     }
 }
 
-/// Estimates row height for compact single-line spreadsheet rendering.
-pub fn estimate_row_height(_row_data: &[String], _columns: &[ColumnMeta], font_size: f32) -> f32 {
-    min_row_height(font_size)
+#[inline]
+pub fn count_wrapped_lines(trimmed: &str, chars_per_line: usize) -> usize {
+    let mut cell_lines = 0;
+    for raw_line in trimmed.split('\n') {
+        let mut cur_line_len = 0;
+        let mut seg_lines = 1;
+        for word in raw_line.split_whitespace() {
+            let mut need_space = cur_line_len > 0;
+            for seg in word.split_inclusive('/') {
+                let s_len = if seg.is_ascii() {
+                    seg.len()
+                } else {
+                    seg.chars().count()
+                };
+                let prefix_space = usize::from(need_space);
+                need_space = false;
+
+                if cur_line_len > 0 && cur_line_len + prefix_space + s_len > chars_per_line {
+                    seg_lines += 1;
+                    cur_line_len = 0;
+                }
+                if s_len > chars_per_line {
+                    let wrapped = s_len.div_ceil(chars_per_line);
+                    seg_lines += wrapped - 1;
+                    let rem = s_len % chars_per_line;
+                    cur_line_len = if rem == 0 { chars_per_line } else { rem };
+                } else {
+                    cur_line_len += if cur_line_len > 0 {
+                        prefix_space + s_len
+                    } else {
+                        s_len
+                    };
+                }
+            }
+        }
+        cell_lines += seg_lines;
+    }
+    cell_lines
+}
+
+/// Estimates row height based on word-wrapping and line bounds.
+pub fn estimate_row_height(row_data: &[String], columns: &[ColumnMeta], font_size: f32) -> f32 {
+    let min_row_h = min_row_height(font_size);
+    let line_h = line_height(font_size);
+    let pad_y = cell_padding_y(font_size);
+    let pad_x = cell_padding_x(font_size);
+    let approx_char_w = APPROX_CHAR_WIDTH * scale_ratio(font_size);
+
+    let mut max_lines = 1;
+    for (col_idx, col_meta) in columns.iter().enumerate() {
+        if let Some(cell) = row_data.get(col_idx) {
+            let trimmed = cell.trim();
+            if trimmed.is_empty() {
+                continue;
+            }
+            let col_w = scale_col_width(col_meta.width, font_size);
+            let inner_width = (col_w - (pad_x * 2.0)).max(30.0);
+            let chars_per_line = ((inner_width / approx_char_w).floor() as usize).max(1);
+
+            if !trimmed.contains('\n') && trimmed.len() <= chars_per_line {
+                continue;
+            }
+
+            let cell_lines = count_wrapped_lines(trimmed, chars_per_line);
+            if cell_lines > max_lines {
+                max_lines = cell_lines;
+            }
+        }
+    }
+    (max_lines as f32 * line_h + pad_y).clamp(min_row_h, MAX_ROW_HEIGHT)
 }
 
 pub fn view_spreadsheet<'a>(
@@ -77,6 +225,12 @@ pub fn view_spreadsheet<'a>(
     };
 
     if state.sheets.len() > 1 {
+        let separator = container(iced::widget::Space::new().height(Length::Fixed(1.0)))
+            .width(Length::Fill)
+            .style(move |_: &Theme| container::Style {
+                background: Some(theme.palette().base.border.into()),
+                ..container::Style::default()
+            });
         let bottom_bar = render_bottom_sheet_bar(
             &state.sheets,
             state.active_sheet,
@@ -84,7 +238,7 @@ pub fn view_spreadsheet<'a>(
             main_font,
             font_size,
         );
-        column![content_body, bottom_bar].into()
+        column![content_body, separator, bottom_bar].into()
     } else {
         content_body
     }
@@ -138,12 +292,12 @@ fn render_bottom_sheet_bar<'a>(
     .width(Length::Fill)
     .height(Length::Fixed(bottom_bar_height(font_size)))
     .padding(iced::Padding {
-        top: spacing::XXS,
+        top: spacing::NONE,
         right: spacing::XS,
         bottom: spacing::NONE,
         left: spacing::XS,
     })
-    .align_y(alignment::Vertical::Bottom)
+    .align_y(alignment::Vertical::Center)
     .style(move |_: &Theme| bottom_bar_style(theme))
     .into()
 }
@@ -237,7 +391,7 @@ fn render_spreadsheet_body<'a>(
             horizontal: iced::widget::scrollable::Scrollbar::new()
                 .width(4)
                 .scroller_width(4)
-                .margin(2),
+                .margin(0),
         })
         .filter_wheel(true)
         .on_scroll(|vp| kglance_messages::SpreadsheetMsg::Scrolled(vp).into())
@@ -590,13 +744,45 @@ fn render_table_rows<'a>(
             .enumerate()
         {
             let col_idx = col_win.visible_start + col_offset;
-            let cell_text = row_data.get(col_idx).map(String::as_str).unwrap_or("");
-            let is_selected = state
-                .selection
-                .is_some_and(|s| s.contains(row_idx, col_idx));
-            let is_primary = state
-                .selection
-                .is_some_and(|s| s.start.row == row_idx && s.start.col == col_idx);
+            let active_merge = sheet.merged_cells.iter().find(|m| {
+                m.end_col > m.start_col
+                    && original_row_idx >= m.start_row
+                    && original_row_idx <= m.end_row
+                    && col_idx >= m.start_col
+                    && col_idx <= m.end_col
+            });
+
+            if let Some(m) = active_merge
+                && col_idx > m.start_col
+                && col_idx > col_win.visible_start
+            {
+                continue;
+            }
+
+            let cell_text = if let Some(m) = active_merge {
+                if original_row_idx == m.start_row && col_idx == m.start_col {
+                    row_data.get(col_idx).map(String::as_str).unwrap_or("")
+                } else {
+                    ""
+                }
+            } else {
+                row_data.get(col_idx).map(String::as_str).unwrap_or("")
+            };
+
+            let is_selected = state.selection.is_some_and(|s| {
+                if let Some(m) = active_merge {
+                    (m.start_col..=m.end_col).any(|c| s.contains(row_idx, c))
+                } else {
+                    s.contains(row_idx, col_idx)
+                }
+            });
+            let is_primary = state.selection.is_some_and(|s| {
+                if let Some(m) = active_merge {
+                    s.start.row == row_idx && s.start.col >= m.start_col && s.start.col <= m.end_col
+                } else {
+                    s.start.row == row_idx && s.start.col == col_idx
+                }
+            });
             let selection_state = match (is_selected, is_primary) {
                 (true, true) => CellSelectionState::Primary,
                 (true, false) => CellSelectionState::Selected,
@@ -609,13 +795,38 @@ fn render_table_rows<'a>(
                 ColumnType::Text | ColumnType::Empty => alignment::Horizontal::Left,
             };
 
-            let col_w = scale_col_width(col_meta.width, font_size);
+            let col_w = if let Some(m) = active_merge {
+                let span_end = m.end_col.min(col_win.visible_end.saturating_sub(1));
+                sheet.columns[col_idx..=span_end]
+                    .iter()
+                    .map(|c| scale_col_width(c.width, font_size))
+                    .sum()
+            } else {
+                scale_col_width(col_meta.width, font_size)
+            };
+            let inner_w = (col_w - (cell_padding_x(font_size) * 2.0)).max(30.0);
+            let chars_per_line = ((inner_w
+                / (APPROX_CHAR_WIDTH * crate::features::sheet::font::scale_ratio(font_size)))
+            .floor() as usize)
+                .max(1);
+            let max_visible_lines = ((row_h - cell_padding_y(font_size) - 3.0)
+                / line_height(font_size))
+            .floor()
+            .max(1.0) as usize;
+            let display_text = if row_h >= MAX_ROW_HEIGHT - 1.0 {
+                truncate_to_lines(cell_text, chars_per_line, max_visible_lines)
+            } else {
+                std::borrow::Cow::Borrowed(cell_text)
+            };
             let cell_content = container(
-                text(cell_text)
+                text(display_text)
                     .size(cell_text_size(font_size))
+                    .line_height(iced::widget::text::LineHeight::Absolute(iced::Pixels(
+                        line_height(font_size),
+                    )))
                     .font(main_font)
                     .align_x(text_align)
-                    .wrapping(text::Wrapping::None)
+                    .wrapping(text::Wrapping::WordOrGlyph)
                     .width(Length::Fill),
             )
             .align_y(if is_multiline {
@@ -782,8 +993,8 @@ fn grid_data_cell_style(
         }
         CellSelectionState::Selected => {
             let mut active_bg = role.accent;
-            active_bg.a = 0.18;
-            (Some(active_bg.into()), role.accent, 1.5)
+            active_bg.a = 0.16;
+            (Some(active_bg.into()), p.border, 1.0)
         }
         CellSelectionState::Primary => {
             let mut active_bg = role.accent;
@@ -825,18 +1036,18 @@ fn sheet_tab_button_style(
         let p = theme.palette().base;
         let role = theme.palette().roles;
         let tab_radius = iced::border::Radius {
-            top_left: radius::SM,
-            top_right: radius::SM,
-            bottom_right: 0.0,
-            bottom_left: 0.0,
+            top_left: 0.0,
+            top_right: 0.0,
+            bottom_right: radius::SM,
+            bottom_left: radius::SM,
         };
 
         if is_active {
             button::Style {
                 background: Some(p.bg.into()),
-                text_color: p.text,
+                text_color: role.accent,
                 border: Border {
-                    color: role.accent,
+                    color: p.border,
                     width: 1.0,
                     radius: tab_radius,
                 },
@@ -868,6 +1079,44 @@ fn sheet_tab_button_style(
             }
         }
     }
+}
+
+pub fn truncate_to_lines<'a>(
+    s: &'a str,
+    chars_per_line: usize,
+    max_lines: usize,
+) -> std::borrow::Cow<'a, str> {
+    if chars_per_line == 0 || max_lines == 0 {
+        return std::borrow::Cow::Borrowed(s);
+    }
+    if count_wrapped_lines(s, chars_per_line) <= max_lines {
+        return std::borrow::Cow::Borrowed(s);
+    }
+
+    let char_indices: Vec<usize> = s.char_indices().map(|(i, _)| i).collect();
+    let mut lo = 0usize;
+    let mut hi = char_indices.len();
+    let mut best = 0usize;
+
+    while lo <= hi {
+        let mid = (lo + hi) / 2;
+        let byte_idx = char_indices.get(mid).copied().unwrap_or(s.len());
+        let candidate = format!("{}…", s[..byte_idx].trim_end());
+        if count_wrapped_lines(&candidate, chars_per_line) <= max_lines {
+            best = byte_idx;
+            if mid == char_indices.len() {
+                break;
+            }
+            lo = mid + 1;
+        } else {
+            if mid == 0 {
+                break;
+            }
+            hi = mid - 1;
+        }
+    }
+
+    std::borrow::Cow::Owned(format!("{}…", s[..best].trim_end()))
 }
 
 fn render_empty_state<'a>(

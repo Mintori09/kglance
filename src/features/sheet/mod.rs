@@ -1,5 +1,6 @@
 pub use kglance_sheet::{clipboard, formatting, navigation, stats, types};
 pub mod font;
+pub mod formula;
 pub mod parser;
 pub mod resize;
 pub mod update;

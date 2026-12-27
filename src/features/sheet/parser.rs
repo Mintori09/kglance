@@ -76,6 +76,7 @@ impl PreviewParser for CsvParser {
                 headers,
                 rows,
                 merged_cells: Vec::new(),
+                formulas: std::collections::HashMap::new(),
             }],
         })
     }

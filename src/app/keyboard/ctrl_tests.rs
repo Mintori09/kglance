@@ -400,6 +400,7 @@ fn test_spreadsheet_search_requires_ctrl_f_not_arbitrary_typing() {
         headers: vec![],
         columns: vec![],
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
         rows: vec![],
     };
     let mut app = test_app(None);
@@ -700,6 +701,7 @@ fn ctrl_plus_minus_resizes_spreadsheet_font_size() {
         }],
         rows: vec![vec!["Cell".to_string()]],
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     };
     let mut app = test_app(Some(crate::core::PreviewData::Spreadsheet {
         sheets: vec![sheet],

@@ -42,6 +42,7 @@ impl PreviewParser for SqliteParser {
                     headers: vec!["Status".to_string()],
                     rows: vec![vec!["Database file is empty (0 bytes)".to_string()]],
                     merged_cells: Vec::new(),
+                    formulas: std::collections::HashMap::new(),
                 }],
             });
         }
@@ -76,6 +77,7 @@ impl PreviewParser for SqliteParser {
                 headers: vec!["Status".to_string()],
                 rows: vec![vec!["Database contains no tables or views".to_string()]],
                 merged_cells: Vec::new(),
+                formulas: std::collections::HashMap::new(),
             });
         }
 
@@ -149,6 +151,7 @@ fn extract_table_sheet(conn: &Connection, table_name: &str) -> SheetData {
                 headers: vec!["Error".to_string()],
                 rows: vec![vec![format!("Failed to prepare query: {e}")]],
                 merged_cells: Vec::new(),
+                formulas: std::collections::HashMap::new(),
             };
         }
     };
@@ -189,6 +192,7 @@ fn extract_table_sheet(conn: &Connection, table_name: &str) -> SheetData {
         headers,
         rows,
         merged_cells: Vec::new(),
+        formulas: std::collections::HashMap::new(),
     }
 }
 

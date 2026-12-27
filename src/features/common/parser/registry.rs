@@ -377,6 +377,7 @@ impl crate::core::preview::FilePreviewer for ParserRegistry {
                                 rows: s.rows,
                                 columns,
                                 merged_cells: s.merged_cells,
+                                formulas: s.formulas,
                             }
                         })
                         .collect(),

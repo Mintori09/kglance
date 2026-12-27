@@ -32,6 +32,7 @@ pub struct SheetData {
     pub headers: Vec<String>,
     pub rows: Vec<Vec<String>>,
     pub merged_cells: Vec<MergedRange>,
+    pub formulas: std::collections::HashMap<(usize, usize), String>,
 }
 
 #[derive(Debug, Clone)]
@@ -41,6 +42,7 @@ pub struct SheetInfo {
     pub rows: Vec<Vec<String>>,
     pub columns: Vec<ColumnMeta>,
     pub merged_cells: Vec<MergedRange>,
+    pub formulas: std::collections::HashMap<(usize, usize), String>,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -146,10 +148,24 @@ impl SpreadsheetState {
             .active_cell
             .or_else(|| self.selection.map(|s| s.start))?;
         let orig_idx = *self.display_indices.get(coord.row)?;
-        let row_data = sheet.rows.get(orig_idx)?;
-        let cell_text = row_data.get(coord.col).cloned().unwrap_or_default();
-        let col_letter = crate::formatting::column_index_to_letter(coord.col);
-        let addr = format!("{col_letter}{}", orig_idx + 1);
+        let (resolved_row, resolved_col) = sheet
+            .merged_cells
+            .iter()
+            .find(|m| {
+                orig_idx >= m.start_row
+                    && orig_idx <= m.end_row
+                    && coord.col >= m.start_col
+                    && coord.col <= m.end_col
+            })
+            .map_or((orig_idx, coord.col), |m| (m.start_row, m.start_col));
+        let row_data = sheet.rows.get(resolved_row)?;
+        let cell_text = sheet
+            .formulas
+            .get(&(resolved_row, resolved_col))
+            .cloned()
+            .unwrap_or_else(|| row_data.get(resolved_col).cloned().unwrap_or_default());
+        let col_letter = crate::formatting::column_index_to_letter(resolved_col);
+        let addr = format!("{col_letter}{}", resolved_row + 1);
         Some((addr, cell_text))
     }
 

@@ -138,7 +138,7 @@ pub fn compute_height_structures(
     let mut acc = 0.0;
     for &orig_idx in display_indices {
         let h = if let Some(row_data) = sheet.rows.get(orig_idx) {
-            metrics.estimate_row(row_data)
+            metrics.estimate_row_with_merges(orig_idx, row_data, &sheet.merged_cells)
         } else {
             min_h
         };
