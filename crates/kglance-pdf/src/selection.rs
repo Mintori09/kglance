@@ -259,7 +259,7 @@ pub fn extract_selected_content(
     page_texts: &[Option<PdfPageText>],
     selection: &PdfSelection,
 ) -> (Option<String>, Option<String>) {
-    crate::features::pdf::rich_text::extract_selected_content(page_texts, selection)
+    crate::rich_text::extract_selected_content(page_texts, selection)
 }
 
 pub fn extract_selected_text(
@@ -343,7 +343,7 @@ pub fn compute_selection_rects(
     rects
 }
 
-pub fn handle_selection_drag_start(pdf_state: &mut crate::core::PdfState, pos: PdfPosition) {
+pub fn handle_selection_drag_start(pdf_state: &mut crate::types::PdfState, pos: PdfPosition) {
     pdf_state.is_selecting = true;
     pdf_state.selection_drag_start = Some(pos);
     pdf_state.selection = Some(PdfSelection::new(pos, pos));
@@ -351,7 +351,7 @@ pub fn handle_selection_drag_start(pdf_state: &mut crate::core::PdfState, pos: P
     pdf_state.selected_html = None;
 }
 
-pub fn handle_selection_drag_update(pdf_state: &mut crate::core::PdfState, pos: PdfPosition) {
+pub fn handle_selection_drag_update(pdf_state: &mut crate::types::PdfState, pos: PdfPosition) {
     if let Some(start) = pdf_state.selection_drag_start {
         let sel = PdfSelection::new(start, pos);
         let (plain, html) = extract_selected_content(&pdf_state.page_texts, &sel);
@@ -361,7 +361,7 @@ pub fn handle_selection_drag_update(pdf_state: &mut crate::core::PdfState, pos: 
     }
 }
 
-pub fn handle_selection_drag_end(pdf_state: &mut crate::core::PdfState) {
+pub fn handle_selection_drag_end(pdf_state: &mut crate::types::PdfState) {
     if !pdf_state.is_selecting {
         return;
     }
@@ -380,13 +380,13 @@ pub fn handle_selection_drag_end(pdf_state: &mut crate::core::PdfState) {
     }
 }
 
-pub fn handle_selection_clear(pdf_state: &mut crate::core::PdfState) {
+pub fn handle_selection_clear(pdf_state: &mut crate::types::PdfState) {
     pdf_state.clear_selection();
     pdf_state.auto_scroll_delta = None;
 }
 
 pub fn hit_test_pdf_position(
-    pdf_state: &crate::core::PdfState,
+    pdf_state: &crate::types::PdfState,
     win_width: f32,
     cursor_x: f32,
     content_y: f32,
@@ -407,7 +407,7 @@ pub fn hit_test_pdf_position(
             .min(total_pages.saturating_sub(1))
     };
 
-    let default_dims = crate::features::pdf::types::PageDimensions {
+    let default_dims = crate::types::PageDimensions {
         width_pts: 595.0,
         height_pts: 842.0,
     };
@@ -488,7 +488,7 @@ pub fn hit_test_pdf_position(
     }
 }
 
-pub fn handle_select_all(pdf_state: &mut crate::core::PdfState) {
+pub fn handle_select_all(pdf_state: &mut crate::types::PdfState) {
     if pdf_state.page_count == 0 || pdf_state.page_texts.is_empty() {
         return;
     }

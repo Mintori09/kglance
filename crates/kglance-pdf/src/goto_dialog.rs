@@ -1,10 +1,10 @@
 use iced::widget::{button, container, row, text, text_input};
 use iced::{Alignment, Element, Length, Padding};
 
-use crate::ui::theme::tokens::{radius, spacing, typography};
-use crate::ui::theme::{default_button, default_text_input};
 use kglance_messages::Message;
 use kglance_messages::PdfMsg;
+use kglance_theme::tokens::{radius, spacing, typography};
+use kglance_theme::{default_button, default_text_input};
 
 pub const GOTO_PAGE_INPUT_ID: &str = "pdf_goto_page_input";
 
@@ -52,8 +52,8 @@ impl GotoPageState {
 
 /// Floating popover container style matching design tokens.
 pub fn goto_dialog_style(theme: &iced::Theme) -> container::Style {
-    let p = crate::ui::theme::color::BaseColors::palette(theme);
-    let overlay = crate::ui::theme::AppTheme::from(theme).palette().overlay;
+    let p = kglance_theme::color::BaseColors::palette(theme);
+    let overlay = kglance_theme::AppTheme::from(theme).palette().overlay;
 
     container::Style {
         background: Some(p.surface.into()),
@@ -63,7 +63,7 @@ pub fn goto_dialog_style(theme: &iced::Theme) -> container::Style {
             width: 1.0,
             radius: radius::LG.into(),
         },
-        shadow: crate::ui::theme::tokens::elevation::floating_pill(overlay.floating_shadow),
+        shadow: kglance_theme::tokens::elevation::floating_pill(overlay.floating_shadow),
         snap: false,
     }
 }
@@ -114,7 +114,7 @@ pub fn view_goto_dialog<'a>(
         text("Close").size(typography::CAPTION),
         iced::widget::tooltip::Position::Top,
     )
-    .style(crate::ui::theme::default_tooltip);
+    .style(kglance_theme::default_tooltip);
 
     let mut row_content = row![label, input_field, total_label, go_btn, close_btn]
         .spacing(spacing::S)
@@ -124,7 +124,7 @@ pub fn view_goto_dialog<'a>(
         let err_text = text("Invalid page")
             .size(typography::CAPTION)
             .style(|theme: &iced::Theme| {
-                let role = crate::ui::theme::color::roles::palette(theme);
+                let role = kglance_theme::color::roles::palette(theme);
                 text::Style {
                     color: Some(role.danger),
                 }

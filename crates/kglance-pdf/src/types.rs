@@ -1,8 +1,7 @@
-use crate::core::scroll::ScrollController;
-use crate::core::types::SmoothScrollState;
-use crate::features::pdf::PdfDiskCache;
-use crate::features::pdf::selection::{PdfPageText, PdfPosition, PdfSelection};
-use crate::parsers::pdf::PdfTocEntry;
+use crate::PdfDiskCache;
+use crate::selection::{PdfPageText, PdfPosition, PdfSelection};
+use kglance_core::scroll::ScrollController;
+use kglance_core::scroll::SmoothScrollState;
 use std::sync::Arc;
 use std::sync::atomic::AtomicUsize;
 
@@ -123,7 +122,7 @@ impl PageCache {
         }
         let entry_bytes = entry.decoded_bytes();
         if entry_bytes > Self::MAX_BYTES {
-            crate::log_debug!(
+            kglance_core::log_debug!(
                 "[PDF_CACHE] Page {page_index} exceeds total RAM cache budget ({entry_bytes} bytes), keeping disk-backed only"
             );
             return InsertResult::RejectedOversized;
@@ -311,7 +310,7 @@ pub struct PdfState {
     pub generation_id: Arc<AtomicUsize>,
     pub sidebar_drag_start_width: f32,
     pub outline: Vec<PdfTocEntry>,
-    pub outline_state: crate::features::pdf::outline::PdfOutlineState,
+    pub outline_state: crate::outline::PdfOutlineState,
     pub scroll_y: f32,
     pub viewport_height: f32,
     pub display_width: f32,
@@ -350,8 +349,8 @@ pub struct PdfState {
     pub auto_scroll_delta: Option<f32>,
     pub drag_last_x: f32,
     pub drag_last_y: f32,
-    pub goto_page: crate::features::pdf::goto_dialog::GotoPageState,
-    pub search: crate::features::pdf::search::PdfSearchState,
+    pub goto_page: crate::goto_dialog::GotoPageState,
+    pub search: crate::search::PdfSearchState,
 }
 
 impl PdfState {
@@ -401,7 +400,7 @@ impl Default for PdfState {
             sidebar_drag_start_x: None,
             sidebar_drag_start_width: 220.0,
             outline: Vec::new(),
-            outline_state: crate::features::pdf::outline::PdfOutlineState::default(),
+            outline_state: crate::outline::PdfOutlineState::default(),
             scroll_y: 0.0,
             viewport_height: 800.0,
             display_width: 800.0,
@@ -428,8 +427,15 @@ impl Default for PdfState {
             auto_scroll_delta: None,
             drag_last_x: 0.0,
             drag_last_y: 0.0,
-            goto_page: crate::features::pdf::goto_dialog::GotoPageState::default(),
-            search: crate::features::pdf::search::PdfSearchState::default(),
+            goto_page: crate::goto_dialog::GotoPageState::default(),
+            search: crate::search::PdfSearchState::default(),
         }
     }
+}
+
+#[derive(Debug, Clone)]
+pub struct PdfTocEntry {
+    pub title: String,
+    pub page: usize,
+    pub level: u8,
 }

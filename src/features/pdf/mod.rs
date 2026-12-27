@@ -1,22 +1,14 @@
-pub mod cache;
-pub mod compress;
-pub mod dimensions;
-pub mod geometry;
-pub mod goto_dialog;
+pub use kglance_pdf::{
+    cache, compress, dimensions, geometry, goto_dialog, layout, outline, page_view, rich_text,
+    selection, types, viewport,
+};
 pub mod handler;
-pub mod layout;
 pub mod lazy_handler;
-pub mod outline;
-pub mod page_view;
 pub mod parser;
-pub mod rich_text;
 pub mod search;
-pub mod selection;
 pub mod state;
-pub mod types;
 pub mod update;
 pub mod view;
-pub mod viewport;
 
 pub use cache::{PdfDiskCache, clean_stale_pdf_caches};
 pub use goto_dialog::{GotoPageState, view_goto_dialog};

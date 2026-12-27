@@ -1,0 +1,16 @@
+[package]
+name = "kglance-pdf"
+version.workspace = true
+edition = "2024"
+license = "AGPL-3.0-only"
+
+[dependencies]
+chrono = { workspace = true }
+iced = { workspace = true }
+image = { workspace = true }
+kglance-core = { workspace = true }
+kglance-messages = { workspace = true }
+kglance-theme = { workspace = true }
+kglance-ui = { workspace = true }
+libc = { workspace = true }
+mupdf = { workspace = true }

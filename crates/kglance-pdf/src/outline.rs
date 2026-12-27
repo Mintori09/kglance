@@ -1,10 +1,10 @@
 use iced::widget::{Space, button, column, container, row, text};
 use iced::{Alignment, Element, Length};
 
-use crate::ui::theme::AppTheme;
-use crate::ui::theme::tokens::{spacing, typography};
 use kglance_messages::Message;
 use kglance_messages::PdfMsg;
+use kglance_theme::AppTheme;
+use kglance_theme::tokens::{spacing, typography};
 use kglance_ui::scroll_pane::scroll_pane;
 use kglance_ui::sidebar::sidebar_entry_style;
 
@@ -37,7 +37,7 @@ impl PdfOutlineState {
     }
 
     /// Construct outline state from flat `PdfTocEntry` items, reconstructing tree hierarchy.
-    pub fn from_toc_entries(entries: &[crate::features::pdf::parser::PdfTocEntry]) -> Self {
+    pub fn from_toc_entries(entries: &[crate::types::PdfTocEntry]) -> Self {
         if entries.is_empty() {
             return Self::default();
         }
@@ -73,11 +73,9 @@ impl PdfOutlineState {
 }
 
 /// Converts a slice of `PdfTocEntry` (which have level: 1, 2, 3...) into nested `PdfOutlineNode`.
-pub fn build_tree_from_toc_entries(
-    entries: &[crate::features::pdf::parser::PdfTocEntry],
-) -> Vec<PdfOutlineNode> {
+pub fn build_tree_from_toc_entries(entries: &[crate::types::PdfTocEntry]) -> Vec<PdfOutlineNode> {
     fn parse_level(
-        entries: &[crate::features::pdf::parser::PdfTocEntry],
+        entries: &[crate::types::PdfTocEntry],
         idx: &mut usize,
         current_depth: usize,
     ) -> Vec<PdfOutlineNode> {
@@ -334,7 +332,7 @@ fn render_outline_entry<'a>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::features::pdf::parser::PdfTocEntry;
+    use crate::types::PdfTocEntry;
 
     #[test]
     fn test_outline_node_expansion_toggle() {

@@ -1,4 +1,4 @@
-use crate::features::pdf::selection::PdfLine;
+use crate::selection::PdfLine;
 
 /// Sorts lines into natural reading order:
 /// Top-to-bottom for full-width sections (headers, titles, footers),

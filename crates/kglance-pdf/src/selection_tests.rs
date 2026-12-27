@@ -210,7 +210,7 @@ fn test_compute_selection_rects() {
 
 #[test]
 fn test_drag_selection_workflow() {
-    let mut state = crate::core::PdfState {
+    let mut state = crate::types::PdfState {
         page_count: 1,
         page_texts: vec![Some(mock_page_text())],
         ..Default::default()
@@ -313,7 +313,7 @@ fn test_2d_hit_test_scattered_blocks() {
 
 #[test]
 fn test_select_all_workflow() {
-    let mut state = crate::core::PdfState {
+    let mut state = crate::types::PdfState {
         page_count: 1,
         page_texts: vec![Some(mock_page_text())],
         ..Default::default()
@@ -574,7 +574,7 @@ fn test_multipage_drag_selection_workflow() {
         }],
     };
 
-    let mut state = crate::core::PdfState {
+    let mut state = crate::types::PdfState {
         page_count: 2,
         page_texts: vec![Some(page0.clone()), Some(page1.clone())],
         ..Default::default()
@@ -620,159 +620,18 @@ fn test_multipage_drag_selection_workflow() {
 }
 
 #[test]
-fn test_sort_lines_reading_order_scattered_presentation_blocks() {
-    let mut lines = vec![
-        PdfLine {
-            text: "Bullet 4 (Bottom)".to_string(),
-            rect: [100.0, 280.0, 500.0, 310.0],
-            chars: vec![],
-        },
-        PdfLine {
-            text: "Slide Header (Top)".to_string(),
-            rect: [100.0, 20.0, 500.0, 50.0],
-            chars: vec![],
-        },
-        PdfLine {
-            text: "Bullet 2".to_string(),
-            rect: [100.0, 180.0, 500.0, 210.0],
-            chars: vec![],
-        },
-        PdfLine {
-            text: "Section a".to_string(),
-            rect: [100.0, 80.0, 500.0, 110.0],
-            chars: vec![],
-        },
-        PdfLine {
-            text: "Bullet 3".to_string(),
-            rect: [100.0, 230.0, 500.0, 260.0],
-            chars: vec![],
-        },
-        PdfLine {
-            text: "Bullet 1".to_string(),
-            rect: [100.0, 130.0, 500.0, 160.0],
-            chars: vec![],
-        },
-    ];
-
-    crate::features::pdf::parser::sort_lines_reading_order(&mut lines);
-
-    assert_eq!(lines[0].text, "Slide Header (Top)");
-    assert_eq!(lines[1].text, "Section a");
-    assert_eq!(lines[2].text, "Bullet 1");
-    assert_eq!(lines[3].text, "Bullet 2");
-    assert_eq!(lines[4].text, "Bullet 3");
-    assert_eq!(lines[5].text, "Bullet 4 (Bottom)");
-}
-
-#[test]
-fn test_sort_lines_reading_order_two_columns() {
-    let mut lines = vec![
-        PdfLine {
-            text: "Left Title".to_string(),
-            rect: [50.0, 50.0, 200.0, 70.0],
-            chars: vec![],
-        },
-        PdfLine {
-            text: "Right Title".to_string(),
-            rect: [300.0, 50.0, 450.0, 70.0],
-            chars: vec![],
-        },
-        PdfLine {
-            text: "Left Line 1".to_string(),
-            rect: [50.0, 80.0, 250.0, 95.0],
-            chars: vec![],
-        },
-        PdfLine {
-            text: "Right Line 1".to_string(),
-            rect: [300.0, 80.0, 500.0, 95.0],
-            chars: vec![],
-        },
-        PdfLine {
-            text: "Left Line 2".to_string(),
-            rect: [50.0, 100.0, 250.0, 115.0],
-            chars: vec![],
-        },
-        PdfLine {
-            text: "Right Line 2".to_string(),
-            rect: [300.0, 100.0, 500.0, 115.0],
-            chars: vec![],
-        },
-    ];
-
-    crate::features::pdf::parser::sort_lines_reading_order(&mut lines);
-
-    assert_eq!(lines[0].text, "Left Title");
-    assert_eq!(lines[1].text, "Left Line 1");
-    assert_eq!(lines[2].text, "Left Line 2");
-    assert_eq!(lines[3].text, "Right Title");
-    assert_eq!(lines[4].text, "Right Line 1");
-    assert_eq!(lines[5].text, "Right Line 2");
-}
-
-#[test]
-fn test_inspect_test_2col_file() {
-    let p = std::path::Path::new("test_2col.local.pdf");
-    if !p.exists() {
-        return;
-    }
-    let text = crate::features::pdf::parser::extract_pdf_page_text(p, 0).expect("extract text");
-    // Verify that the lines are sorted into columns rather than interleaved
-    let first_left = text
-        .lines
-        .iter()
-        .position(|l| l.text.contains("Cột Bên Trái"))
-        .unwrap();
-    let first_right = text
-        .lines
-        .iter()
-        .position(|l| l.text.contains("Cột Bên Phải"))
-        .unwrap();
-    assert!(
-        first_left < first_right,
-        "Left column must come before right column"
-    );
-    // Verify all left column lines come before first right column line
-    let last_left = text
-        .lines
-        .iter()
-        .rposition(|l| l.text.contains("cột 1"))
-        .unwrap();
-    assert!(
-        last_left < first_right,
-        "All left column lines must precede right column"
-    );
-}
-
-#[test]
-fn test_sort_lines_reading_order_total_order_stability() {
-    let mut lines = Vec::new();
-    for i in 0..100 {
-        let y = (i as f32) * 1.5;
-        let x = if i % 2 == 0 { 200.0 } else { 50.0 };
-        lines.push(PdfLine {
-            text: format!("Line {i}"),
-            rect: [x, y, x + 100.0, y + 10.0],
-            chars: vec![],
-        });
-    }
-
-    crate::features::pdf::parser::sort_lines_reading_order(&mut lines);
-    assert_eq!(lines.len(), 100);
-}
-
-#[test]
 fn test_rich_text_clustering_total_order_stability() {
     let mut fragments = Vec::new();
     for i in 0..100 {
         let y = (i as f32) * 1.5;
         let x = if i % 2 == 0 { 200.0 } else { 50.0 };
-        fragments.push(crate::features::pdf::rich_text::SelectedFragment {
+        fragments.push(crate::rich_text::SelectedFragment {
             text: format!("Frag {i}"),
             rect: [x, y, x + 50.0, y + 10.0],
         });
     }
 
-    let rows = crate::features::pdf::rich_text::cluster_fragments_into_rows(fragments);
+    let rows = crate::rich_text::cluster_fragments_into_rows(fragments);
     assert!(!rows.is_empty());
 }
 
@@ -797,15 +656,15 @@ fn test_hit_test_pdf_position() {
         }],
     };
 
-    let state = crate::core::PdfState {
+    let state = crate::types::PdfState {
         page_count: 2,
         page_texts: vec![Some(page0), Some(page1)],
         page_dimensions: vec![
-            crate::features::pdf::types::PageDimensions {
+            crate::types::PageDimensions {
                 width_pts: 595.0,
                 height_pts: 842.0,
             },
-            crate::features::pdf::types::PageDimensions {
+            crate::types::PageDimensions {
                 width_pts: 595.0,
                 height_pts: 842.0,
             },

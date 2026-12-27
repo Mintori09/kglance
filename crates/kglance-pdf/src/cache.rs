@@ -148,7 +148,7 @@ pub fn clean_stale_pdf_caches() {
     let entries = match fs::read_dir(&temp_dir) {
         Ok(entries) => entries,
         Err(e) => {
-            crate::log_debug!("[PDF_CACHE] Failed to read temp directory: {e}");
+            kglance_core::log_debug!("[PDF_CACHE] Failed to read temp directory: {e}");
             return;
         }
     };
@@ -177,7 +177,7 @@ pub fn clean_stale_pdf_caches() {
             };
 
             if !is_process_alive(pid) {
-                crate::log_info!(
+                kglance_core::log_info!(
                     "[PDF_CACHE] Cleaning stale cache dir for dead pid {pid}: {}",
                     path.display()
                 );

@@ -1,4 +1,4 @@
-use crate::features::pdf::types::PageDimensions;
+use crate::types::PageDimensions;
 use std::ops::RangeInclusive;
 
 #[derive(Debug, Clone, PartialEq)]
@@ -163,7 +163,7 @@ pub fn compute_thumbnail_offsets(
     (offsets, ends, heights, total_h)
 }
 
-pub fn recalculate_pdf_thumbnail_offsets(pdf_state: &mut crate::core::PdfState) {
+pub fn recalculate_pdf_thumbnail_offsets(pdf_state: &mut crate::types::PdfState) {
     if pdf_state.page_dimensions.is_empty() {
         pdf_state.thumbnail_y_offsets.clear();
         pdf_state.thumbnail_ends.clear();
@@ -199,7 +199,7 @@ pub fn find_visible_thumbnail_page(offsets: &[f32], scroll_y: f32, viewport_heig
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::features::pdf::types::PageDimensions;
+    use crate::types::PageDimensions;
 
     #[test]
     fn test_compute_thumbnail_offsets() {
@@ -229,7 +229,7 @@ mod tests {
 
     #[test]
     fn test_recalculate_pdf_thumbnail_offsets() {
-        let mut pdf_state = crate::core::PdfState {
+        let mut pdf_state = crate::types::PdfState {
             sidebar_width: 224.0, // thumb_width = 200.0 -> img_width = 188.0
             page_dimensions: vec![
                 PageDimensions {

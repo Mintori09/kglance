@@ -1,5 +1,6 @@
 use super::*;
 use crate::app::test_util::test_app;
+use crate::features::pdf::PdfPageText;
 use crate::features::pdf::selection::{PdfChar, PdfLine};
 
 fn create_dummy_line(text: &str, y: f32) -> PdfLine {

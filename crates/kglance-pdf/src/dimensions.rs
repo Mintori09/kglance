@@ -1,4 +1,4 @@
-use crate::features::pdf::types::PageDimensions;
+use crate::types::PageDimensions;
 use mupdf::{Document, Error};
 
 /// Extract dimensions (in PDF points) for every page without rendering.
@@ -16,7 +16,7 @@ pub fn extract_page_dimensions(doc: &Document) -> Result<Vec<PageDimensions>, Er
             height_pts: if h > 0.0 { h } else { 842.0 },
         });
     }
-    crate::features::pdf::parser::empty_mupdf_store();
+    empty_mupdf_store();
     Ok(dims)
 }
 
@@ -58,5 +58,20 @@ mod tests {
             height_pts: 0.0,
         };
         assert_eq!(dims.aspect_ratio(), 1.0);
+    }
+}
+
+unsafe extern "C" {
+    fn fz_empty_store(ctx: *mut std::ffi::c_void);
+}
+
+pub fn empty_mupdf_store() {
+    let ctx = mupdf::Context::get();
+    // SAFETY: MuPDF's `Context` struct contains a single raw pointer field wrapping `fz_context`.
+    // Transmuting to `*mut c_void` matches the memory representation of the inner C context.
+    let raw_ctx: *mut std::ffi::c_void = unsafe { std::mem::transmute(ctx) };
+    // SAFETY: Calling `fz_empty_store` on a valid initialized MuPDF context drops cached resources in MuPDF's store.
+    unsafe {
+        fz_empty_store(raw_ctx);
     }
 }

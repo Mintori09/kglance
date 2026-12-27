@@ -7,10 +7,8 @@ use iced::advanced::graphics::core::{Clipboard, Element, Shell};
 use iced::advanced::image;
 use iced::{Background, Border, Color, Length, Rectangle, Shadow, Size};
 
-use crate::features::pdf::selection::{
-    PdfPageText, PdfPosition, PdfSelection, compute_selection_rects,
-};
-use crate::features::pdf::types::PageDimensions;
+use crate::selection::{PdfPageText, PdfPosition, PdfSelection, compute_selection_rects};
+use crate::types::PageDimensions;
 
 #[derive(Default)]
 struct PageWidgetState {
@@ -31,8 +29,8 @@ where
     selection: Option<PdfSelection>,
     selection_color: Color,
     is_selecting: bool,
-    search_matches: &'a [crate::features::pdf::search::PdfSearchMatch],
-    active_search_match: Option<&'a crate::features::pdf::search::PdfSearchMatch>,
+    search_matches: &'a [crate::search::PdfSearchMatch],
+    active_search_match: Option<&'a crate::search::PdfSearchMatch>,
     on_drag_start: Option<Box<dyn Fn(PdfPosition) -> Message + 'a>>,
     on_drag_update: Option<Box<dyn Fn(PdfPosition) -> Message + 'a>>,
     on_drag_end: Option<Box<dyn Fn() -> Message + 'a>>,
@@ -60,7 +58,7 @@ where
             width,
             height,
             selection: None,
-            selection_color: crate::ui::theme::color::primitive::SELECTION_DARK_BG,
+            selection_color: kglance_theme::color::primitive::SELECTION_DARK_BG,
             is_selecting: false,
             search_matches: &[],
             active_search_match: None,
@@ -89,8 +87,8 @@ where
 
     pub fn search_matches(
         mut self,
-        matches: &'a [crate::features::pdf::search::PdfSearchMatch],
-        active_match: Option<&'a crate::features::pdf::search::PdfSearchMatch>,
+        matches: &'a [crate::search::PdfSearchMatch],
+        active_match: Option<&'a crate::search::PdfSearchMatch>,
     ) -> Self {
         self.search_matches = matches;
         self.active_search_match = active_match;
@@ -316,7 +314,7 @@ where
                     handle: handle.clone(),
                     filter_method: image::FilterMethod::Linear,
                     rotation: iced::Radians(0.0),
-                    border_radius: crate::ui::theme::tokens::radius::SM.into(),
+                    border_radius: kglance_theme::tokens::radius::SM.into(),
                     opacity: 1.0,
                     snap: false,
                 },
@@ -328,7 +326,7 @@ where
                 renderer::Quad {
                     bounds,
                     border: Border {
-                        radius: crate::ui::theme::tokens::radius::SM.into(),
+                        radius: kglance_theme::tokens::radius::SM.into(),
                         width: 1.0,
                         color: Color::from_rgba(0.5, 0.5, 0.5, 0.2),
                     },
@@ -359,7 +357,7 @@ where
                         renderer::Quad {
                             bounds: rect,
                             border: Border {
-                                radius: crate::ui::theme::tokens::radius::XS.into(),
+                                radius: kglance_theme::tokens::radius::XS.into(),
                                 width: 0.0,
                                 color: Color::TRANSPARENT,
                             },
@@ -381,9 +379,8 @@ where
 
             renderer.with_layer(bounds, |renderer| {
                 for m in self.search_matches {
-                    let rect = crate::features::pdf::search::match_to_screen_rect(
-                        &m.rect, scale, bounds.x, bounds.y,
-                    );
+                    let rect =
+                        crate::search::match_to_screen_rect(&m.rect, scale, bounds.x, bounds.y);
                     let is_active = self.active_search_match.is_some_and(|active| {
                         active.line_index == m.line_index
                             && active.char_start == m.char_start
@@ -395,7 +392,7 @@ where
                             renderer::Quad {
                                 bounds: rect,
                                 border: Border {
-                                    radius: crate::ui::theme::tokens::radius::XS.into(),
+                                    radius: kglance_theme::tokens::radius::XS.into(),
                                     width: 1.5,
                                     color: active_border_color,
                                 },
@@ -409,7 +406,7 @@ where
                             renderer::Quad {
                                 bounds: rect,
                                 border: Border {
-                                    radius: crate::ui::theme::tokens::radius::XS.into(),
+                                    radius: kglance_theme::tokens::radius::XS.into(),
                                     width: 0.0,
                                     color: Color::TRANSPARENT,
                                 },
