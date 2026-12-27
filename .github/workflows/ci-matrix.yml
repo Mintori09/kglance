@@ -1,0 +1,276 @@
+name: CI Matrix & Smoke Tests
+
+on:
+  pull_request:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE*"
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "docs/**"
+      - "LICENSE*"
+  schedule:
+    # Run weekly on Sunday at 03:00 UTC
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  GST_AUDIOSINK: fakesink
+
+jobs:
+  distro-matrix:
+    name: Build & Test (${{ matrix.distro }})
+    runs-on: ubuntu-latest
+    container:
+      image: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - distro: ubuntu-24.04
+            image: ubuntu:24.04
+          - distro: fedora-latest
+            image: fedora:latest
+          - distro: archlinux-latest
+            image: archlinux:latest
+
+    steps:
+      - name: Install base tools (Ubuntu)
+        if: matrix.distro == 'ubuntu-24.04'
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            ca-certificates curl git pkg-config build-essential \
+            clang libclang-dev mold \
+            libfontconfig1-dev libfreetype-dev libxkbcommon-dev libasound2-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad gstreamer1.0-plugins-ugly \
+            gstreamer1.0-libav gstreamer1.0-alsa gstreamer1.0-tools \
+            dbus-x11 file patchelf ffmpeg
+
+      - name: Install base tools (Fedora)
+        if: matrix.distro == 'fedora-latest'
+        run: |
+          dnf install -y \
+            ca-certificates curl git pkgconf-pkg-config gcc gcc-c++ make \
+            clang clang-devel mold \
+            fontconfig-devel freetype-devel libxkbcommon-devel alsa-lib-devel \
+            gstreamer1-devel gstreamer1-plugins-base-devel \
+            gstreamer1-plugins-base gstreamer1-plugins-good \
+            gstreamer1-plugins-bad-free gstreamer1-plugins-ugly-free \
+            dbus-x11 file patchelf
+
+      - name: Install base tools (Arch)
+        if: matrix.distro == 'archlinux-latest'
+        run: |
+          pacman -Syu --noconfirm --needed \
+            ca-certificates curl git pkgconf base-devel \
+            clang mold \
+            fontconfig freetype2 libxkbcommon alsa-lib \
+            gstreamer gst-plugins-base gst-plugins-good \
+            gst-plugins-bad gst-plugins-ugly gst-libav \
+            dbus file patchelf ffmpeg
+
+      - uses: actions/checkout@v7
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          sharedKey: kglance-matrix-${{ matrix.distro }}
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@v2
+        with:
+          tool: nextest
+
+      - name: Build workspace
+        run: cargo build --all
+
+      - name: Verify system library linkage
+        run: |
+          BIN="target/debug/kglance-daemon"
+          test -x "$BIN"
+          LDD_OUT="$(ldd "$BIN")"
+          echo "$LDD_OUT"
+          if echo "$LDD_OUT" | grep -q "not found"; then
+            echo "ERROR: Unresolved shared libraries detected" >&2
+            exit 1
+          fi
+          for lib in libgstreamer libxkbcommon libfontconfig; do
+            if ! echo "$LDD_OUT" | grep -qi "$lib"; then
+              echo "WARNING: $lib not directly listed in ldd output (may be dlopen'd or statically linked)"
+            fi
+          done
+
+      - name: Run full test suite with nextest
+        run: dbus-run-session -- cargo nextest run -j 3
+
+  missing-optional-deps:
+    name: Test Without Optional Deps
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install minimal dependencies (no libreoffice, typst, or extra gst plugins)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates curl git pkg-config build-essential \
+            clang libclang-dev mold \
+            libfontconfig1-dev libfreetype-dev libxkbcommon-dev libasound2-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-base \
+            dbus-x11 file patchelf
+
+      - name: Assert optional tools are absent
+        run: |
+          for cmd in libreoffice soffice typst ffmpeg; do
+            if command -v "$cmd" >/dev/null 2>&1; then
+              echo "ERROR: Optional tool '$cmd' should not be installed in this job" >&2
+              exit 1
+            fi
+          done
+          echo "Confirmed libreoffice, soffice, typst, and ffmpeg are absent."
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          sharedKey: kglance-minimal-deps
+
+      - name: Install cargo-nextest
+        uses: taiki-e/install-action@v2
+        with:
+          tool: nextest
+
+      - name: Build workspace
+        run: cargo build --all
+
+      - name: Run tests without optional tools
+        run: dbus-run-session -- cargo nextest run -j 3 --no-fail-fast
+
+  headless-gui-smoke:
+    name: Headless GUI Smoke Test
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install build & headless compositor dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ca-certificates curl git pkg-config build-essential \
+            clang libclang-dev mold \
+            libfontconfig1-dev libfreetype-dev libxkbcommon-dev libasound2-dev \
+            libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
+            dbus-x11 weston libgl1-mesa-dri libegl1-mesa mesa-vulkan-drivers \
+            python3
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          sharedKey: kglance-smoke
+
+      - name: Build kglance & kglance-daemon
+        run: cargo build --bins
+
+      - name: Run headless Wayland smoke test
+        env:
+          WGPU_BACKEND: gl
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          WAYLAND_DISPLAY: wayland-smoke
+        run: |
+          set -euo pipefail
+          export XDG_RUNTIME_DIR="$(mktemp -d)"
+          chmod 700 "$XDG_RUNTIME_DIR"
+          SAMPLE_FILE="$(mktemp --suffix=.txt)"
+          printf "kglance headless smoke test\n" > "$SAMPLE_FILE"
+
+          cleanup() {
+            kill "${DAEMON_PID:-}" 2>/dev/null || true
+            kill "${WESTON_PID:-}" 2>/dev/null || true
+            wait "${DAEMON_PID:-}" 2>/dev/null || true
+            wait "${WESTON_PID:-}" 2>/dev/null || true
+            rm -rf "$XDG_RUNTIME_DIR" "$SAMPLE_FILE"
+          }
+          trap cleanup EXIT
+
+          dbus-run-session -- bash -euo pipefail -c '
+            weston --backend=headless --socket="$WAYLAND_DISPLAY" --idle-time=0 >/tmp/weston.log 2>&1 &
+            WESTON_PID=$!
+            for _ in $(seq 1 50); do
+              [ -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY" ] && break
+              sleep 0.1
+            done
+            test -S "$XDG_RUNTIME_DIR/$WAYLAND_DISPLAY"
+
+            ./target/debug/kglance-daemon daemon >/tmp/kglance-daemon.log 2>&1 &
+            DAEMON_PID=$!
+            SOCK="$XDG_RUNTIME_DIR/kglance.sock"
+            for _ in $(seq 1 50); do
+              [ -S "$SOCK" ] && break
+              sleep 0.1
+            done
+            test -S "$SOCK"
+
+            ./target/debug/kglance "$1"
+            sleep 3
+
+            if ! kill -0 "$DAEMON_PID" 2>/dev/null; then
+              echo "ERROR: kglance-daemon crashed during preview!" >&2
+              cat /tmp/kglance-daemon.log >&2 || true
+              exit 1
+            fi
+
+            python3 - "$SOCK" <<'\''PY'\''
+          import socket, struct, sys
+          sock_path = sys.argv[1]
+          with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as s:
+              s.connect(sock_path)
+              payload = b"QUIT"
+              s.sendall(struct.pack("<I", len(payload)) + payload)
+              raw_len = s.recv(4)
+              if len(raw_len) == 4:
+                  resp_len = struct.unpack("<I", raw_len)[0]
+                  _ = s.recv(resp_len)
+          PY
+
+            for _ in $(seq 1 30); do
+              if ! kill -0 "$DAEMON_PID" 2>/dev/null; then
+                break
+              fi
+              sleep 0.1
+            done
+
+            if kill -0 "$DAEMON_PID" 2>/dev/null; then
+              echo "ERROR: kglance-daemon did not exit cleanly after QUIT" >&2
+              exit 1
+            fi
+
+            kill "$WESTON_PID" 2>/dev/null || true
+            wait "$WESTON_PID" 2>/dev/null || true
+            echo "Headless GUI smoke test PASSED."
+          ' _ "$SAMPLE_FILE"
