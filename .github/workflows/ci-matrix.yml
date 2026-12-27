@@ -183,7 +183,7 @@ jobs:
             libfontconfig1-dev libfreetype-dev libxkbcommon-dev libasound2-dev \
             libgstreamer1.0-dev libgstreamer-plugins-base1.0-dev \
             gstreamer1.0-plugins-base gstreamer1.0-plugins-good \
-            dbus-x11 weston libgl1-mesa-dri libegl1-mesa mesa-vulkan-drivers \
+            dbus-x11 weston libgl1-mesa-dri libegl1 mesa-vulkan-drivers \
             python3
 
       - name: Install Rust toolchain
