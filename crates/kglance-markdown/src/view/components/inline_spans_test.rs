@@ -1,5 +1,5 @@
 use super::*;
-use crate::ui::theme::AppTheme;
+use kglance_theme::AppTheme;
 
 #[test]
 fn test_inlines_to_spans_caching() {
@@ -22,8 +22,8 @@ fn test_inlines_to_spans_caching() {
         base_underline: false,
         base_strikethrough: false,
         font_size: 14.0,
-        ruby_display_mode: crate::core::config::RubyDisplayMode::Stacked,
-        line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
+        ruby_display_mode: kglance_core::config::RubyDisplayMode::Stacked,
+        line_break_mode: kglance_core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     };
 
@@ -58,8 +58,8 @@ fn test_inlines_to_spans_search_query_bypasses_cache() {
         base_underline: false,
         base_strikethrough: false,
         font_size: 14.0,
-        ruby_display_mode: crate::core::config::RubyDisplayMode::Stacked,
-        line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
+        ruby_display_mode: kglance_core::config::RubyDisplayMode::Stacked,
+        line_break_mode: kglance_core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     };
 
@@ -90,8 +90,8 @@ fn test_inlines_to_spans_ruby_display_modes() {
         base_underline: false,
         base_strikethrough: false,
         font_size: 14.0,
-        ruby_display_mode: crate::core::config::RubyDisplayMode::Parentheses,
-        line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
+        ruby_display_mode: kglance_core::config::RubyDisplayMode::Parentheses,
+        line_break_mode: kglance_core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     };
     let spans_paren = inlines_to_spans(&inlines, &ctx_paren);
@@ -112,8 +112,8 @@ fn test_inlines_to_spans_ruby_display_modes() {
         base_underline: false,
         base_strikethrough: false,
         font_size: 14.0,
-        ruby_display_mode: crate::core::config::RubyDisplayMode::Hidden,
-        line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
+        ruby_display_mode: kglance_core::config::RubyDisplayMode::Hidden,
+        line_break_mode: kglance_core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     };
     let spans_hidden = inlines_to_spans(&inlines, &ctx_hidden);
@@ -135,8 +135,8 @@ fn stacked_ctx<'a>(counter: &'a Cell<usize>) -> SpanCtx<'a> {
         base_underline: false,
         base_strikethrough: false,
         font_size: 14.0,
-        ruby_display_mode: crate::core::config::RubyDisplayMode::Stacked,
-        line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
+        ruby_display_mode: kglance_core::config::RubyDisplayMode::Stacked,
+        line_break_mode: kglance_core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     }
 }
@@ -267,8 +267,8 @@ fn test_extract_tooltips_all_inline_types() {
         base_underline: false,
         base_strikethrough: false,
         font_size: 14.0,
-        ruby_display_mode: crate::core::config::RubyDisplayMode::Tooltip,
-        line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
+        ruby_display_mode: kglance_core::config::RubyDisplayMode::Tooltip,
+        line_break_mode: kglance_core::config::MarkdownLineBreakMode::default(),
         footnotes: Some(&footnotes),
     };
 
@@ -302,8 +302,8 @@ fn test_italic_cjk_preserves_normal_font_style() {
         base_underline: false,
         base_strikethrough: false,
         font_size: 14.0,
-        ruby_display_mode: crate::core::config::RubyDisplayMode::Stacked,
-        line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
+        ruby_display_mode: kglance_core::config::RubyDisplayMode::Stacked,
+        line_break_mode: kglance_core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     };
 
@@ -357,8 +357,8 @@ fn test_span_cache_key_includes_base_decorations() {
         base_underline: false,
         base_strikethrough: false,
         font_size: 14.0,
-        ruby_display_mode: crate::core::config::RubyDisplayMode::Stacked,
-        line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
+        ruby_display_mode: kglance_core::config::RubyDisplayMode::Stacked,
+        line_break_mode: kglance_core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     };
 
@@ -375,8 +375,8 @@ fn test_span_cache_key_includes_base_decorations() {
         base_underline: true,
         base_strikethrough: false,
         font_size: 14.0,
-        ruby_display_mode: crate::core::config::RubyDisplayMode::Stacked,
-        line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
+        ruby_display_mode: kglance_core::config::RubyDisplayMode::Stacked,
+        line_break_mode: kglance_core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     };
 
@@ -420,8 +420,8 @@ fn test_cross_inline_search_highlight_drop_cap() {
         base_underline: false,
         base_strikethrough: false,
         font_size: 14.0,
-        ruby_display_mode: crate::core::config::RubyDisplayMode::Stacked,
-        line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
+        ruby_display_mode: kglance_core::config::RubyDisplayMode::Stacked,
+        line_break_mode: kglance_core::config::MarkdownLineBreakMode::default(),
         footnotes: None,
     };
 
@@ -471,7 +471,7 @@ fn test_cross_inline_search_highlight_drop_cap() {
 
 #[test]
 fn test_inline_code_border_only_in_modern() {
-    use crate::ui::theme::modern::ModernTone;
+    use kglance_theme::modern::ModernTone;
 
     let inlines = vec![Inline::Code("just test".to_string())];
     let counter = Cell::new(0);
@@ -489,8 +489,8 @@ fn test_inline_code_border_only_in_modern() {
             base_underline: false,
             base_strikethrough: false,
             font_size: 14.0,
-            ruby_display_mode: crate::core::config::RubyDisplayMode::Stacked,
-            line_break_mode: crate::core::config::MarkdownLineBreakMode::default(),
+            ruby_display_mode: kglance_core::config::RubyDisplayMode::Stacked,
+            line_break_mode: kglance_core::config::MarkdownLineBreakMode::default(),
             footnotes: None,
         };
         inlines_to_spans(&inlines, &ctx)[0]
@@ -526,7 +526,7 @@ fn test_inlines_to_spans_line_break_modes() {
     let counter = Cell::new(0);
 
     let ctx_newline = SpanCtx {
-        line_break_mode: crate::core::config::MarkdownLineBreakMode::Newline,
+        line_break_mode: kglance_core::config::MarkdownLineBreakMode::Newline,
         ..stacked_ctx(&counter)
     };
     let spans_newline = inlines_to_spans(&inlines, &ctx_newline);
@@ -535,7 +535,7 @@ fn test_inlines_to_spans_line_break_modes() {
 
     // Switching to Space mode must not hit the Newline cache entry.
     let ctx_space = SpanCtx {
-        line_break_mode: crate::core::config::MarkdownLineBreakMode::Space,
+        line_break_mode: kglance_core::config::MarkdownLineBreakMode::Space,
         ..stacked_ctx(&counter)
     };
     let spans_space = inlines_to_spans(&inlines, &ctx_space);

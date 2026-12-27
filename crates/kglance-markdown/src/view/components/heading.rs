@@ -1,16 +1,14 @@
 use super::style::{STYLE, divider_line_style, heading_layout};
-use crate::features::epub::parser::css::BlockStyle;
-use crate::features::markdown::view::components::inline::{
-    InlineStyleOptions, render_inlines_with_options,
-};
-use crate::parsers::markdown::Inline;
-use crate::ui::types::RenderContext;
+use crate::parser::Inline;
+use crate::view::components::inline::{InlineStyleOptions, render_inlines_with_options};
 use iced::font::Weight;
 use iced::widget::{column, container, text};
 use iced::{Element, Length, Padding};
+use kglance_feature_common::parser::epub_css::BlockStyle;
 use kglance_messages::Message;
+use kglance_ui::render_context::RenderContext;
 
-pub(crate) fn render_heading<'a>(
+pub fn render_heading<'a>(
     level: u8,
     content: &'a [Inline],
     align_center: bool,

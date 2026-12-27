@@ -1,12 +1,12 @@
-use crate::features::markdown::view::build_selectable;
-use crate::ui::theme::tokens::{radius, spacing};
-use crate::ui::types::RenderContext;
+use crate::view::build_selectable;
 use iced::font::Weight;
 use iced::widget::{column, container};
 use iced::{Element, Font, Length, Padding};
 use kglance_messages::Message;
+use kglance_theme::tokens::{radius, spacing};
+use kglance_ui::render_context::RenderContext;
 
-pub(crate) fn render_frontmatter<'a>(
+pub fn render_frontmatter<'a>(
     entries: &'a [(String, String)],
     ctx: &RenderContext<'_>,
 ) -> Element<'a, Message> {

@@ -1,15 +1,15 @@
-use crate::features::common::parser::css::{ComputedStyle, Display, TextAlign};
-use crate::features::markdown::view::build_selectable;
-use crate::features::markdown::view::components::style::STYLE;
-use crate::parsers::markdown::is_empty_anchor_html;
-use crate::ui::types::RenderContext;
+use crate::parser::is_empty_anchor_html;
+use crate::view::build_selectable;
+use crate::view::components::style::STYLE;
 use iced::alignment::Horizontal;
 use iced::font::{Style as FontStyle, Weight};
 use iced::widget::container;
 use iced::{Border, Color, Element, Font, Length, Padding};
+use kglance_feature_common::parser::css::{ComputedStyle, Display, TextAlign};
 use kglance_messages::Message;
+use kglance_ui::render_context::RenderContext;
 
-pub(crate) fn render_html<'a>(html: &'a str, ctx: &RenderContext<'_>) -> Element<'a, Message> {
+pub fn render_html<'a>(html: &'a str, ctx: &RenderContext<'_>) -> Element<'a, Message> {
     let trimmed = html.trim();
 
     if is_empty_anchor_html(trimmed) || (trimmed.starts_with("<!--") && trimmed.ends_with("-->")) {
@@ -35,7 +35,7 @@ pub(crate) fn render_html<'a>(html: &'a str, ctx: &RenderContext<'_>) -> Element
         .into()
 }
 
-pub(crate) fn render_styled_html<'a>(
+pub fn render_styled_html<'a>(
     text: &'a str,
     computed: &'a ComputedStyle,
     ctx: &RenderContext<'_>,
