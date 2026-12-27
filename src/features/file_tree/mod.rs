@@ -1,6 +1,4 @@
-pub mod scanner;
-mod tree_ops;
-pub mod types;
+pub use kglance_data_view::file_tree::{scanner, types};
 pub mod view;
 mod view_chrome;
 mod view_row;

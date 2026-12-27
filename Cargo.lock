@@ -3365,6 +3365,7 @@ dependencies = [
  "image",
  "kamadak-exif",
  "kglance-core",
+ "kglance-data-view",
  "kglance-dbus",
  "kglance-epub",
  "kglance-feature-common",
@@ -3442,6 +3443,13 @@ dependencies = [
  "url",
  "wl-clipboard-rs",
  "zbus",
+]
+
+[[package]]
+name = "kglance-data-view"
+version = "0.5.6"
+dependencies = [
+ "tempfile",
 ]
 
 [[package]]
