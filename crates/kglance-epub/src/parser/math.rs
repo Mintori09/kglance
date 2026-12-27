@@ -1,9 +1,12 @@
 use std::collections::HashMap;
 use std::io::{Read, Seek};
 
-use crate::features::epub::parser::image::extract_filename;
-use crate::features::epub::parser::ncx::decode_url_component;
-use crate::features::epub::parser::opf::resolve_relative_path;
+use crate::parser::ncx::decode_url_component;
+use crate::parser::opf::resolve_relative_path;
+
+fn extract_filename(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
 
 /// Normalizes a comment extracted from an SVG into LaTeX math delimiters.
 /// - `$X \sim P$` -> `$X \sim P$`

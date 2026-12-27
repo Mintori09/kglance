@@ -1,4 +1,4 @@
-use crate::ui::theme::tokens::{spacing, typography};
+use kglance_theme::tokens::{spacing, typography};
 
 pub const HEADER_FONT_SCALE: f32 = 1.2;
 pub const AUTHOR_FONT_SCALE: f32 = 0.85;

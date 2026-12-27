@@ -1,0 +1,11 @@
+[package]
+name = "kglance-epub"
+version.workspace = true
+edition = "2024"
+license = "AGPL-3.0-only"
+
+[dependencies]
+kglance-feature-common = { workspace = true }
+kglance-theme = { workspace = true }
+quick-xml = { workspace = true }
+zip = { workspace = true }

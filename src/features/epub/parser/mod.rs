@@ -1,9 +1,7 @@
 pub use kglance_feature_common::parser::epub_css as css;
 mod html;
 mod image;
-pub mod math;
-mod ncx;
-mod opf;
+pub use kglance_epub::parser::{math, ncx, opf};
 
 pub use image::{
     extract_filename, extract_images_from_blocks, extract_selective_images, is_image_extension,

@@ -3366,6 +3366,7 @@ dependencies = [
  "kamadak-exif",
  "kglance-core",
  "kglance-dbus",
+ "kglance-epub",
  "kglance-feature-common",
  "kglance-media",
  "kglance-messages",
@@ -3448,6 +3449,16 @@ dependencies = [
  "kglance-core",
  "tokio",
  "zbus",
+]
+
+[[package]]
+name = "kglance-epub"
+version = "0.5.6"
+dependencies = [
+ "kglance-feature-common",
+ "kglance-theme",
+ "quick-xml 0.42.0",
+ "zip 9.0.5",
 ]
 
 [[package]]

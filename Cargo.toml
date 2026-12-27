@@ -9,6 +9,7 @@ members = [
   "crates/kglance-feature-common",
   "crates/kglance-text",
   "crates/kglance-pdf",
+  "crates/kglance-epub",
   "crates/kglance-media",
   "crates/kglance-dbus",
   "crates/kglance-ui",
@@ -26,6 +27,7 @@ kglance-parsers = { path = "crates/kglance-parsers" }
 kglance-feature-common = { path = "crates/kglance-feature-common" }
 kglance-text = { path = "crates/kglance-text" }
 kglance-pdf = { path = "crates/kglance-pdf" }
+kglance-epub = { path = "crates/kglance-epub" }
 kglance-media = { path = "crates/kglance-media" }
 kglance-dbus = { path = "crates/kglance-dbus" }
 dbus-global-menu = { path = "crates/dbus-global-menu" }
@@ -155,6 +157,7 @@ kglance-parsers = { workspace = true }
 kglance-feature-common = { workspace = true }
 kglance-text = { workspace = true }
 kglance-pdf = { workspace = true }
+kglance-epub = { workspace = true }
 kglance-media = { workspace = true }
 kglance-dbus = { workspace = true }
 dbus-global-menu = { workspace = true }

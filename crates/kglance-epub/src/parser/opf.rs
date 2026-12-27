@@ -1,6 +1,6 @@
 use std::path::Path;
 
-use super::html::extract_attribute;
+use kglance_feature_common::parser::html::extract_attribute;
 
 pub fn extract_opf_path(xml: &str) -> Option<String> {
     if let Some(idx) = xml.find("full-path=\"") {

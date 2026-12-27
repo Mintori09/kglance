@@ -1,4 +1,4 @@
-pub mod constants;
+pub use kglance_epub::view::constants;
 pub mod content;
 pub mod helpers;
 pub mod lightbox;
