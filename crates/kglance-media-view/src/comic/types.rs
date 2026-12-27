@@ -1,6 +1,6 @@
 use std::collections::{HashMap, HashSet};
 
-pub use crate::core::config::ComicReadingMode;
+pub use kglance_core::config::ComicReadingMode;
 
 pub const MAX_CACHED_PAGES: usize = 16;
 pub const COMIC_CONTINUOUS_SCROLL_ID: &str = "comic_continuous_scroll";

@@ -3370,6 +3370,7 @@ dependencies = [
  "kglance-feature-common",
  "kglance-markdown",
  "kglance-media",
+ "kglance-media-view",
  "kglance-messages",
  "kglance-parsers",
  "kglance-pdf",
@@ -3499,6 +3500,15 @@ dependencies = [
  "gstreamer 0.25.3",
  "iced_video_player",
  "url",
+]
+
+[[package]]
+name = "kglance-media-view"
+version = "0.5.6"
+dependencies = [
+ "iced",
+ "kglance-core",
+ "quick-xml 0.42.0",
 ]
 
 [[package]]

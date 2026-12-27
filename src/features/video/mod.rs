@@ -1,7 +1,6 @@
 pub use kglance_media::video as handler;
 pub mod parser;
-pub mod subtitles;
-pub mod types;
+pub use kglance_media_view::video::{subtitles, types};
 pub mod update;
 pub mod view;
 

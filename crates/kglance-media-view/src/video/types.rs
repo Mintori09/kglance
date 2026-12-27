@@ -1,4 +1,4 @@
-use crate::features::video::subtitles::SubtitleTrack;
+use crate::video::subtitles::SubtitleTrack;
 
 #[derive(Debug, Clone)]
 pub struct MediaState {

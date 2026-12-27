@@ -1,8 +1,6 @@
 pub mod loader;
-pub mod metadata;
+pub use kglance_media_view::comic::{metadata, sort, types};
 pub mod parser;
-pub mod sort;
-pub mod types;
 pub mod update;
 pub mod view;
 

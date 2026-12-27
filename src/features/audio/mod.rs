@@ -1,6 +1,6 @@
 pub mod parser;
 pub use kglance_media::audio as player;
-pub mod types;
+pub use kglance_media_view::audio::types;
 pub mod update;
 pub mod view;
 
