@@ -1,2 +1,2 @@
 pub mod parser;
-pub mod search;
+pub use kglance_feature_common::search;

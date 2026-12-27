@@ -1,0 +1,12 @@
+[package]
+name = "kglance-feature-common"
+version.workspace = true
+edition = "2024"
+license = "AGPL-3.0-only"
+
+[dependencies]
+iced = { workspace = true }
+lightningcss = { workspace = true }
+memchr = { workspace = true }
+quick-xml = { workspace = true }
+unicode-normalization = { workspace = true }

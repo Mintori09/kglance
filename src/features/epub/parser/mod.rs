@@ -1,4 +1,4 @@
-pub mod css;
+pub use kglance_feature_common::parser::epub_css as css;
 mod html;
 mod image;
 pub mod math;

@@ -900,9 +900,9 @@ fn parse_alpha_component(s: &str) -> Option<u8> {
     }
 }
 
-impl From<crate::features::common::parser::css::ComputedStyle> for BlockStyle {
-    fn from(s: crate::features::common::parser::css::ComputedStyle) -> Self {
-        use crate::features::common::parser::css::{
+impl From<crate::parser::css::ComputedStyle> for BlockStyle {
+    fn from(s: crate::parser::css::ComputedStyle) -> Self {
+        use crate::parser::css::{
             Display as CommonDisplay, TextAlign as CommonAlign,
             VerticalAlign as CommonVerticalAlign,
         };
@@ -944,10 +944,10 @@ impl From<crate::features::common::parser::css::ComputedStyle> for BlockStyle {
 
 /// Parses inline style string e.g. `text-align: center; font-weight: bold;`
 pub fn parse_inline_style(style_str: &str) -> BlockStyle {
-    let decls = crate::features::common::parser::css::parse_inline_style(style_str);
-    let sheet = crate::features::common::parser::css::ParsedStylesheet::default();
-    let node = crate::features::common::parser::css::ElementNode::default();
-    crate::features::common::parser::css::resolve_style(&sheet, &node, None, &decls).into()
+    let decls = crate::parser::css::parse_inline_style(style_str);
+    let sheet = crate::parser::css::ParsedStylesheet::default();
+    let node = crate::parser::css::ElementNode::default();
+    crate::parser::css::resolve_style(&sheet, &node, None, &decls).into()
 }
 
 #[cfg(test)]

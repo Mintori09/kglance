@@ -3366,6 +3366,7 @@ dependencies = [
  "kamadak-exif",
  "kglance-core",
  "kglance-dbus",
+ "kglance-feature-common",
  "kglance-media",
  "kglance-messages",
  "kglance-parsers",
@@ -3445,6 +3446,17 @@ dependencies = [
  "kglance-core",
  "tokio",
  "zbus",
+]
+
+[[package]]
+name = "kglance-feature-common"
+version = "0.5.5"
+dependencies = [
+ "iced",
+ "lightningcss",
+ "memchr",
+ "quick-xml 0.42.0",
+ "unicode-normalization",
 ]
 
 [[package]]

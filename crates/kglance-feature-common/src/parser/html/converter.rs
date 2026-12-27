@@ -6,7 +6,7 @@ use super::extract::{HTML_VOID_TAGS, extract_id_or_name, is_element_hidden};
 
 use std::collections::HashMap;
 
-use crate::features::epub::parser::css::{BlockStyle, VerticalAlign, parse_inline_style};
+use crate::parser::epub_css::{BlockStyle, VerticalAlign, parse_inline_style};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum InlineFormat {
@@ -915,8 +915,7 @@ impl<'a> HtmlToMarkdownConverter<'a> {
                 let mut lang = self.pre_lang.take().unwrap_or_default();
                 let code = self.pre_buffer.trim_end_matches('\n');
                 if lang.is_empty()
-                    && let Some(detected) =
-                        crate::features::markdown::view::highlight::detect_code_language(code)
+                    && let Some(detected) = crate::code_lang::detect_code_language(code)
                 {
                     lang = detected.to_string();
                 }

@@ -7,7 +7,7 @@ use quick_xml::reader::Reader;
 
 use super::converter::strip_html_tags;
 use super::entities::{decode_html_entities, normalize_nfc};
-use crate::features::epub::parser::css::BlockStyle;
+use crate::parser::epub_css::BlockStyle;
 
 pub fn extract_tag_content(xml: &str, tag_name: &str) -> Option<String> {
     let clean_tag = tag_name
