@@ -1,6 +1,6 @@
-use crate::features::text::document::CodeDocument;
-use crate::features::text::highlight::{HighlightedSpan, SyntaxCache};
-use crate::ui::theme::AppTheme;
+use crate::document::CodeDocument;
+use crate::highlight::{HighlightedSpan, SyntaxCache};
+use kglance_theme::AppTheme;
 
 /// Priority of the background syntax indexing task.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]

@@ -7,10 +7,13 @@ use syntect::parsing::syntax_definition::SyntaxDefinition;
 
 fn main() {
     let syntax_files = [
-        ("data/syntaxes/TypeScript.sublime-syntax", "TypeScript"),
-        ("data/syntaxes/TOML.sublime-syntax", "TOML"),
-        ("data/syntaxes/Just.sublime-syntax", "Just"),
-        ("data/syntaxes/Slint.sublime-syntax", "Slint"),
+        (
+            "../../data/syntaxes/TypeScript.sublime-syntax",
+            "TypeScript",
+        ),
+        ("../../data/syntaxes/TOML.sublime-syntax", "TOML"),
+        ("../../data/syntaxes/Just.sublime-syntax", "Just"),
+        ("../../data/syntaxes/Slint.sublime-syntax", "Slint"),
     ];
 
     println!("cargo:rerun-if-changed=build.rs");

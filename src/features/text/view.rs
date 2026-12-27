@@ -1,4 +1,4 @@
-pub mod outline;
+pub use kglance_text::outline_view as outline;
 
 use crate::core::TextState;
 use crate::features::text::view::outline::render_outline_sidebar;

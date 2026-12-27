@@ -500,7 +500,7 @@ mod tests {
     #[test]
     fn test_all_app_themes_have_syntect_themes() {
         let ts = global_theme_set();
-        for theme in crate::ui::theme::AppTheme::ALL {
+        for theme in kglance_theme::AppTheme::ALL {
             let syn_name = theme.syntect_theme();
             assert!(
                 ts.themes.contains_key(syn_name),

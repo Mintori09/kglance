@@ -1,11 +1,11 @@
 use iced::widget::{Space, button, column, container, row, text};
 use iced::{Alignment, Border, Element, Length, Padding};
 
-use crate::features::text::display_map::DisplayMap;
-use crate::features::text::outline::CodeSymbol;
-use crate::ui::theme::AppTheme;
-use crate::ui::theme::tokens::{spacing, typography};
+use crate::display_map::DisplayMap;
+use crate::outline::CodeSymbol;
 use kglance_messages::Message;
+use kglance_theme::AppTheme;
+use kglance_theme::tokens::{spacing, typography};
 use kglance_ui::scroll_pane::scroll_pane;
 use kglance_ui::sidebar::sidebar_entry_style;
 
@@ -28,7 +28,7 @@ pub fn render_outline_sidebar<'a>(
     display_map: &DisplayMap,
     font_family: Option<&str>,
 ) -> Element<'a, Message> {
-    let main_font = crate::ui::theme::font::get_main_font(font_family);
+    let main_font = kglance_theme::font::get_main_font(font_family);
     let bg_color = theme.palette().base.bg;
     let border_color = theme.palette().base.border;
 

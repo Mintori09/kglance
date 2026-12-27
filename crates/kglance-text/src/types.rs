@@ -1,10 +1,10 @@
-use crate::core::scroll::ScrollController;
-use crate::core::types::SmoothScrollState;
-use crate::features::text::{
+use crate::{
     BackgroundIndexer, CodeDocument, CodeSymbol, DisplayMap, HighlightedSpan, PerformancePolicy,
     SyntaxCache, ViewportAnchor,
 };
 use iced::Point;
+use kglance_core::scroll::ScrollController;
+use kglance_core::scroll::SmoothScrollState;
 use kglance_ui::code_viewer::{SelectionRange, TextPosition};
 
 #[derive(Debug, Clone)]

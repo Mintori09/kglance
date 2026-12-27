@@ -1,4 +1,4 @@
-use crate::features::text::document::CodeDocument;
+use crate::document::CodeDocument;
 
 /// Line wrapping display mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

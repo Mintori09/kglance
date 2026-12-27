@@ -1,10 +1,8 @@
-use crate::features::text::document::CodeDocument;
-use crate::features::text::syntax::{
-    find_syntax_for_extension, global_syntax_set, global_theme_set,
-};
-use crate::ui::theme::AppTheme;
-use crate::ui::theme::color::primitive::syntect_to_iced_color;
+use crate::document::CodeDocument;
+use crate::syntax::{find_syntax_for_extension, global_syntax_set, global_theme_set};
 use iced::Font;
+use kglance_theme::AppTheme;
+use kglance_theme::color::primitive::syntect_to_iced_color;
 use lru::LruCache;
 use std::num::NonZeroUsize;
 use syntect::highlighting::{HighlightIterator, HighlightState, Highlighter};

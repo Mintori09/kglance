@@ -3370,6 +3370,7 @@ dependencies = [
  "kglance-media",
  "kglance-messages",
  "kglance-parsers",
+ "kglance-text",
  "kglance-theme",
  "kglance-ui",
  "libc",
@@ -3489,6 +3490,20 @@ dependencies = [
  "tar",
  "zip 9.0.5",
  "zstd 0.14.3",
+]
+
+[[package]]
+name = "kglance-text"
+version = "0.5.5"
+dependencies = [
+ "iced",
+ "kglance-core",
+ "kglance-messages",
+ "kglance-theme",
+ "kglance-ui",
+ "lru 0.18.4",
+ "memchr",
+ "syntect",
 ]
 
 [[package]]
