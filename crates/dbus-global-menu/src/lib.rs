@@ -21,7 +21,7 @@ use std::sync::Arc;
 use tokio::sync::mpsc;
 use zbus::Connection;
 use zbus::connection::Builder as ZbusBuilder;
-use zbus::zvariant::{self, OwnedValue};
+use zbus::{ObjectPath, OwnedVariant, Variant};
 
 pub use dbusmenu::{
     AboutToShowCallback, ActionCallback, DbusMenuService, Disposition, MenuItem, ToggleState,
@@ -163,7 +163,7 @@ impl MenuHandle {
 
         if updated {
             let mut props = HashMap::new();
-            props.insert("toggle-state".to_string(), OwnedValue::from(st as i32));
+            props.insert("toggle-state".to_string(), OwnedVariant::from(st as i32));
             self.emit_properties_updated(vec![(id, props)], vec![]);
             self.emit_layout_updated(new_rev, id);
         }
@@ -191,7 +191,7 @@ impl MenuHandle {
 
         if updated {
             let mut props = HashMap::new();
-            props.insert("enabled".to_string(), OwnedValue::from(enabled));
+            props.insert("enabled".to_string(), OwnedVariant::from(enabled));
             self.emit_properties_updated(vec![(id, props)], vec![]);
             self.emit_layout_updated(new_rev, id);
         }
@@ -221,7 +221,7 @@ impl MenuHandle {
 
         if updated {
             let mut props = HashMap::new();
-            if let Ok(val) = OwnedValue::try_from(zvariant::Value::from(label_str)) {
+            if let Ok(val) = OwnedVariant::try_from(Variant::from(label_str)) {
                 props.insert("label".to_string(), val);
             }
             self.emit_properties_updated(vec![(id, props)], vec![]);
@@ -273,7 +273,7 @@ impl MenuHandle {
     /// Emits an `ItemsPropertiesUpdated(updated, removed)` D-Bus signal.
     fn emit_properties_updated(
         &self,
-        updated_props: Vec<(i32, HashMap<String, OwnedValue>)>,
+        updated_props: Vec<(i32, HashMap<String, OwnedVariant>)>,
         removed_props: Vec<(i32, Vec<String>)>,
     ) {
         let conn = self.connection.clone();
@@ -366,9 +366,9 @@ impl GlobalMenuBuilder {
 
         // Initialize D-Bus session connection and export service
         let connection = zbus::block_on(async {
-            let conn = ZbusBuilder::session()?
-                .name(self.service_name.clone())?
-                .serve_at(self.object_path.clone(), dbus_service)?
+            let conn = ZbusBuilder::session()
+                .name(self.service_name.clone())
+                .serve_at(self.object_path.clone(), dbus_service)
                 .build()
                 .await?;
 
@@ -554,7 +554,7 @@ impl GlobalMenu {
                             "/com/canonical/AppMenu/Registrar",
                             Some("com.canonical.AppMenu.Registrar"),
                             "RegisterWindow",
-                            &(xid, zvariant::ObjectPath::try_from(path.as_str())?),
+                            &(xid, ObjectPath::try_from(path.as_str())?),
                         )
                         .await;
                     Ok::<(), Box<dyn std::error::Error + Send + Sync>>(())

@@ -3,7 +3,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::sync::Arc;
 use zbus::interface;
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::{OwnedVariant, Variant};
 
 /// State of a Checkbox or Radio menu item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -179,52 +179,55 @@ impl MenuItem {
     }
 
     /// Exports item properties conforming to the `com.canonical.dbusmenu` specification.
-    pub fn to_properties(&self, filter: &[String]) -> HashMap<String, Value<'static>> {
+    pub fn to_properties(&self, filter: &[String]) -> HashMap<String, Variant<'static>> {
         let mut map = HashMap::new();
         let include_all = filter.is_empty();
 
         let should_include = |k: &str| include_all || filter.iter().any(|f| f == k);
 
         if should_include("label") && !self.label.is_empty() {
-            map.insert("label".to_string(), Value::from(self.label.clone()));
+            map.insert("label".to_string(), Variant::from(self.label.clone()));
         }
 
         if should_include("enabled") {
-            map.insert("enabled".to_string(), Value::from(self.enabled));
+            map.insert("enabled".to_string(), Variant::from(self.enabled));
         }
 
         if should_include("visible") {
-            map.insert("visible".to_string(), Value::from(self.visible));
+            map.insert("visible".to_string(), Variant::from(self.visible));
         }
 
         if let Some(ref icon) = self.icon_name
             && should_include("icon-name")
         {
-            map.insert("icon-name".to_string(), Value::from(icon.clone()));
+            map.insert("icon-name".to_string(), Variant::from(icon.clone()));
         }
 
         if let Some(ref icon_bytes) = self.icon_data
             && should_include("icon-data")
         {
-            map.insert("icon-data".to_string(), Value::from(icon_bytes.clone()));
+            map.insert("icon-data".to_string(), Variant::from(icon_bytes.clone()));
         }
 
         if self.action_id.as_deref() == Some("separator") && should_include("type") {
-            map.insert("type".to_string(), Value::from("separator"));
+            map.insert("type".to_string(), Variant::from("separator"));
         }
 
         if !self.children.is_empty() && should_include("children-display") {
-            map.insert("children-display".to_string(), Value::from("submenu"));
+            map.insert("children-display".to_string(), Variant::from("submenu"));
         }
 
         if let Some(toggle_type) = self.toggle_type {
             if should_include("toggle-type") {
-                map.insert("toggle-type".to_string(), Value::from(toggle_type.as_str()));
+                map.insert(
+                    "toggle-type".to_string(),
+                    Variant::from(toggle_type.as_str()),
+                );
             }
             if should_include("toggle-state") {
                 map.insert(
                     "toggle-state".to_string(),
-                    Value::from(self.toggle_state as i32),
+                    Variant::from(self.toggle_state as i32),
                 );
             }
         }
@@ -232,7 +235,7 @@ impl MenuItem {
         if self.disposition != Disposition::Normal && should_include("disposition") {
             map.insert(
                 "disposition".to_string(),
-                Value::from(self.disposition.as_str()),
+                Variant::from(self.disposition.as_str()),
             );
         }
 
@@ -240,7 +243,7 @@ impl MenuItem {
             && should_include("shortcut")
         {
             // Signature: aas (Array of arrays of strings)
-            let sc_value = Value::from(shortcut.clone());
+            let sc_value = Variant::from(shortcut.clone());
             map.insert("shortcut".to_string(), sc_value);
         }
 
@@ -314,11 +317,11 @@ impl DbusMenuService {
         item: &MenuItem,
         recursion_depth: i32,
         property_names: &[String],
-    ) -> Value<'static> {
+    ) -> Variant<'static> {
         let props = item.to_properties(property_names);
-        let mut props_owned: HashMap<String, OwnedValue> = HashMap::new();
+        let mut props_owned: HashMap<String, OwnedVariant> = HashMap::new();
         for (k, v) in props {
-            if let Ok(owned_val) = OwnedValue::try_from(v) {
+            if let Ok(owned_val) = OwnedVariant::try_from(v) {
                 props_owned.insert(k, owned_val);
             }
         }
@@ -336,7 +339,7 @@ impl DbusMenuService {
         }
 
         // Layout format: (ia{sv}av)
-        Value::from((item.id, props_owned, children_values))
+        Variant::from((item.id, props_owned, children_values))
     }
 }
 
@@ -348,7 +351,7 @@ impl DbusMenuService {
         parent_id: i32,
         recursion_depth: i32,
         property_names: Vec<String>,
-    ) -> (u32, (i32, HashMap<String, OwnedValue>, Vec<OwnedValue>)) {
+    ) -> (u32, (i32, HashMap<String, OwnedVariant>, Vec<OwnedVariant>)) {
         let root = self.root.read();
         let rev = *self.revision.read();
 
@@ -362,17 +365,19 @@ impl DbusMenuService {
         };
 
         let val = Self::build_layout_value(item, recursion_depth, &property_names);
-        if let Value::Structure(fields) = val {
+        if let Variant::Structure(fields) = val {
             let mut iter = fields.into_fields().into_iter();
-            let id = i32::try_from(iter.next().unwrap_or(Value::from(0i32))).unwrap_or(0);
+            let id = i32::try_from(iter.next().unwrap_or(Variant::from(0i32))).unwrap_or(0);
             let props_val = iter
                 .next()
-                .unwrap_or(Value::from(HashMap::<String, OwnedValue>::new()));
-            let children_val = iter.next().unwrap_or(Value::from(Vec::<OwnedValue>::new()));
+                .unwrap_or(Variant::from(HashMap::<String, OwnedVariant>::new()));
+            let children_val = iter
+                .next()
+                .unwrap_or(Variant::from(Vec::<OwnedVariant>::new()));
 
-            let props: HashMap<String, OwnedValue> =
+            let props: HashMap<String, OwnedVariant> =
                 HashMap::try_from(props_val).unwrap_or_default();
-            let children: Vec<OwnedValue> = Vec::try_from(children_val).unwrap_or_default();
+            let children: Vec<OwnedVariant> = Vec::try_from(children_val).unwrap_or_default();
 
             return (rev, (id, props, children));
         }
@@ -385,16 +390,16 @@ impl DbusMenuService {
         &self,
         ids: Vec<i32>,
         property_names: Vec<String>,
-    ) -> Vec<(i32, HashMap<String, OwnedValue>)> {
+    ) -> Vec<(i32, HashMap<String, OwnedVariant>)> {
         let root = self.root.read();
         let mut result = Vec::new();
 
         for id in ids {
             if let Some(item) = Self::find_item_by_id(&root, id) {
                 let props = item.to_properties(&property_names);
-                let mut owned: HashMap<String, OwnedValue> = HashMap::new();
+                let mut owned: HashMap<String, OwnedVariant> = HashMap::new();
                 for (k, v) in props {
-                    if let Ok(owned_val) = OwnedValue::try_from(v) {
+                    if let Ok(owned_val) = OwnedVariant::try_from(v) {
                         owned.insert(k, owned_val);
                     }
                 }
@@ -406,21 +411,21 @@ impl DbusMenuService {
     }
 
     /// Retrieves a single property value for a specific menu item.
-    pub async fn get_property(&self, id: i32, name: String) -> OwnedValue {
+    pub async fn get_property(&self, id: i32, name: String) -> OwnedVariant {
         let root = self.root.read();
         if let Some(item) = Self::find_item_by_id(&root, id) {
             let props = item.to_properties(std::slice::from_ref(&name));
             if let Some(val) = props.get(&name)
-                && let Ok(owned) = OwnedValue::try_from(val)
+                && let Ok(owned) = OwnedVariant::try_from(val)
             {
                 return owned;
             }
         }
-        OwnedValue::try_from(Value::from("")).unwrap()
+        OwnedVariant::try_from(Variant::from("")).unwrap()
     }
 
     /// Handles events sent from the menu client (such as `"clicked"`).
-    pub async fn event(&self, id: i32, event_id: String, _data: Value<'_>, _timestamp: u32) {
+    pub async fn event(&self, id: i32, event_id: String, _data: Variant<'_>, _timestamp: u32) {
         log::debug!("dbusmenu Event: id={}, event_id={}", id, event_id);
         if event_id == "clicked" {
             let root = self.root.read();
@@ -436,10 +441,10 @@ impl DbusMenuService {
     }
 
     /// Handles a batch of menu events.
-    pub async fn event_group(&self, events: Vec<(i32, String, OwnedValue, u32)>) -> Vec<i32> {
+    pub async fn event_group(&self, events: Vec<(i32, String, OwnedVariant, u32)>) -> Vec<i32> {
         let failed = Vec::new();
         for (id, event_id, data, ts) in events {
-            self.event(id, event_id, Value::from(data), ts).await;
+            self.event(id, event_id, Variant::from(data), ts).await;
         }
         failed
     }
