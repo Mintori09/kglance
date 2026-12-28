@@ -1012,18 +1012,17 @@ impl KglanceApp {
         {
             self.pending_programmatic_resize = Some(target_size);
             if is_unsupported != was_unsupported {
+                let min_size = content.window_min_size(&self.state);
                 if is_unsupported {
-                    tasks.push(iced::window::set_min_size(
-                        id,
-                        Some(PreviewData::UNSUPPORTED_WINDOW_SIZE),
-                    ));
-                    tasks.push(iced::window::resize(id, target_size));
+                    tasks.push(
+                        iced::window::set_min_size(id, Some(min_size))
+                            .chain(iced::window::resize(id, target_size)),
+                    );
                 } else {
-                    tasks.push(iced::window::resize(id, target_size));
-                    tasks.push(iced::window::set_min_size(
-                        id,
-                        Some(self.state.window_min_size),
-                    ));
+                    tasks.push(
+                        iced::window::resize(id, target_size)
+                            .chain(iced::window::set_min_size(id, Some(min_size))),
+                    );
                 }
             } else {
                 tasks.push(iced::window::resize(id, target_size));

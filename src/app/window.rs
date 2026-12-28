@@ -6,7 +6,7 @@ use iced::{Size, Task};
 use super::KglanceApp;
 use super::Message;
 use crate::core::types::{GRID_GAP, GRID_ITEM_WIDTH};
-use crate::core::{PreviewData, ToastInfo};
+use crate::core::{KglanceState, PreviewData, ToastInfo};
 
 const TOAST_DURATION_SECS: u64 = 2;
 const MIN_GRID_COLUMNS: usize = 1;
@@ -189,17 +189,15 @@ impl KglanceApp {
             .filter(|size| size.width > 0.0 && size.height > 0.0)
             .unwrap_or_else(|| self.state.open_window_size());
 
-        let is_unsupported = matches!(
-            self.current_content.as_deref(),
-            Some(PreviewData::Unsupported(_))
-        );
+        let min_size = self
+            .current_content
+            .as_deref()
+            .map_or(self.state.window_min_size, |content| {
+                content.window_min_size(&self.state)
+            });
         let settings = WindowSettings {
             size: initial_size,
-            min_size: Some(if is_unsupported {
-                PreviewData::UNSUPPORTED_WINDOW_SIZE
-            } else {
-                self.state.window_min_size
-            }),
+            min_size: Some(min_size),
             icon: crate::load_app_icon(),
             exit_on_close_request: false,
             decorations: !self.state.config.ui.custom_title_bar,
@@ -321,16 +319,30 @@ impl KglanceApp {
 
         tasks.push(self.maybe_attach_global_menu());
 
+        let min_size = self
+            .current_content
+            .as_deref()
+            .map_or(self.state.window_min_size, |content| {
+                content.window_min_size(&self.state)
+            });
+        let mut window_task = iced::window::set_min_size(window_id, Some(min_size));
+
         if let Some(content) = self
             .current_content
             .as_ref()
             .filter(|c| c.supports_custom_initial_size())
         {
             let target_size = content.initial_window_size(&self.state);
-            if target_size.width > 0.0 && target_size.height > 0.0 {
-                tasks.push(window::resize(window_id, target_size));
+            if target_size.width > 0.0
+                && target_size.height > 0.0
+                && ((size.width - target_size.width).abs() > 1.0
+                    || (size.height - target_size.height).abs() > 1.0)
+            {
+                self.pending_programmatic_resize = Some(target_size);
+                window_task = window_task.chain(iced::window::resize(window_id, target_size));
             }
         }
+        tasks.push(window_task);
 
         if tasks.is_empty() {
             Task::none()
@@ -394,11 +406,35 @@ impl PreviewData {
     pub(crate) fn supports_custom_initial_size(&self) -> bool {
         matches!(self, PreviewData::Font { .. } | PreviewData::Unsupported(_))
     }
+
+    pub(crate) fn window_min_size(&self, state: &KglanceState) -> Size {
+        match self {
+            PreviewData::Unsupported(_) => Self::UNSUPPORTED_WINDOW_SIZE,
+            PreviewData::Image { .. }
+            | PreviewData::Text { .. }
+            | PreviewData::Markdown { .. }
+            | PreviewData::Pdf { .. }
+            | PreviewData::Typst { .. }
+            | PreviewData::Audio { .. }
+            | PreviewData::Media { .. }
+            | PreviewData::Folder { .. }
+            | PreviewData::Spreadsheet { .. }
+            | PreviewData::Json { .. }
+            | PreviewData::Epub { .. }
+            | PreviewData::Font { .. }
+            | PreviewData::Model3d(_)
+            | PreviewData::Notebook(_)
+            | PreviewData::Comic { .. }
+            | PreviewData::Error(_) => state.window_min_size,
+        }
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::app::test_util::test_app;
+    use iced::futures::StreamExt;
+    use iced_winit::runtime::{Action as RuntimeAction, window::Action as WindowAction};
 
     #[test]
     fn test_gui_open_state_synced_on_window_lifecycle() {
@@ -654,5 +690,61 @@ mod tests {
         );
         assert!(app.settings_window_id.is_none());
         assert_eq!(app.window_id, Some(preview_id));
+    }
+
+    #[tokio::test]
+    async fn test_unsupported_loaded_before_window_opened_lowers_min_size_before_resize() {
+        let mut app = test_app(None);
+        app.is_daemon = true;
+        let unsupported = std::sync::Arc::new(crate::core::PreviewData::Unsupported(
+            crate::features::common::parser::types::UnsupportedFileInfo {
+                file_name: "sample.AppImage".to_string(),
+                file_size: 80 * 1024 * 1024,
+                file_type: "AppImage / Binary".to_string(),
+                modified: None,
+                location: "/tmp".to_string(),
+                is_binary: true,
+            },
+        ));
+
+        // Slow path: FileLoaded arrives while the window is not open yet.
+        let _ = app.handle_file_loaded("/tmp/sample.AppImage".to_string(), unsupported);
+        assert!(app.window_id.is_none());
+        assert_eq!(app.pending_programmatic_resize, None);
+
+        let window_id = iced::window::Id::unique();
+        let task = app.handle_window_opened(window_id, iced::Size::new(1024.0, 768.0));
+        assert_eq!(app.window_id, Some(window_id));
+        assert_eq!(
+            app.pending_programmatic_resize,
+            Some(crate::core::PreviewData::UNSUPPORTED_WINDOW_SIZE)
+        );
+
+        let mut stream = iced_winit::runtime::task::into_stream(task).expect("task stream");
+        let mut window_actions = Vec::new();
+        while let Some(action) = stream.next().await {
+            if let RuntimeAction::Window(window_action) = action {
+                window_actions.push(window_action);
+            }
+        }
+
+        assert_eq!(window_actions.len(), 2);
+        match &window_actions[0] {
+            WindowAction::SetMinSize(id, min_size) => {
+                assert_eq!(*id, window_id);
+                assert_eq!(
+                    *min_size,
+                    Some(crate::core::PreviewData::UNSUPPORTED_WINDOW_SIZE)
+                );
+            }
+            _ => panic!("expected SetMinSize before Resize"),
+        }
+        match &window_actions[1] {
+            WindowAction::Resize(id, size) => {
+                assert_eq!(*id, window_id);
+                assert_eq!(*size, crate::core::PreviewData::UNSUPPORTED_WINDOW_SIZE);
+            }
+            _ => panic!("expected Resize after SetMinSize"),
+        }
     }
 }
