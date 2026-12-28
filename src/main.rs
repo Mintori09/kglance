@@ -376,7 +376,10 @@ fn run_bench_daemon(path: &str) -> Result<(), Box<dyn std::error::Error>> {
     }
 
     println!("[BENCH] Connecting to DBus Session Bus...");
-    zbus::block_on(async {
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    rt.block_on(async {
         use iced::futures::StreamExt;
 
         let conn = zbus::Connection::session().await?;
@@ -390,7 +393,7 @@ fn run_bench_daemon(path: &str) -> Result<(), Box<dyn std::error::Error>> {
 
         let mut signal_stream = proxy.receive_signal("PreviewDisplayed").await?;
         let start_bench = std::time::Instant::now();
-        let _ = kglance::dbus::send_via_dbus(path);
+        let _ = proxy.call_method("ShowPreview", &(path,)).await;
 
         let timeout = std::time::Duration::from_secs(5);
         let msg = tokio::time::timeout(timeout, signal_stream.next()).await;

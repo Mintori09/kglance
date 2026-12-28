@@ -135,9 +135,9 @@ mod tests {
 
     #[test]
     fn portal_values_map_to_scheme() {
-        assert_eq!(scheme_is_dark(&Value::U32(1)), Some(true));
-        assert_eq!(scheme_is_dark(&Value::U32(2)), Some(false));
-        let nested = Value::Value(Box::new(Value::U32(1)));
+        assert_eq!(scheme_is_dark(&Variant::U32(1)), Some(true));
+        assert_eq!(scheme_is_dark(&Variant::U32(2)), Some(false));
+        let nested = Variant::Variant(Box::new(Variant::U32(1)));
         assert_eq!(scheme_is_dark(&nested), Some(true));
     }
 }
