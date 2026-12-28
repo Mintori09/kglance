@@ -836,12 +836,12 @@ pub fn update_current_window_size(app: &mut KglanceApp, width: f32, height: f32)
             crate::features::comic::update::sync_viewport_from_window(app);
         }
 
-        let is_programmatic = app.pending_programmatic_resize.is_some_and(|target| {
-            (target.width - width).abs() <= 2.0 && (target.height - height).abs() <= 2.0
-        });
-        if is_programmatic {
-            app.pending_programmatic_resize = None;
-        }
+        let is_programmatic = app
+            .pending_programmatic_resize
+            .take()
+            .is_some_and(|target| {
+                (target.width - width).abs() <= 2.0 && (target.height - height).abs() <= 2.0
+            });
         let is_unsupported = matches!(
             app.content(),
             Some(crate::core::PreviewData::Unsupported(_))

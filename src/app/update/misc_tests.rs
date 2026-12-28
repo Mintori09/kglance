@@ -307,6 +307,24 @@ fn test_programmatic_resize_skips_toast_and_remembered_size() {
 }
 
 #[test]
+fn test_unmatched_resize_expires_pending_programmatic_marker() {
+    let mut app = test_app(None);
+    app.state.window_width = 450.0;
+    app.state.window_height = 340.0;
+    app.state.config.ui.remember_window_size = true;
+    app.state.remembered_window_size = Some(iced::Size::new(1200.0, 900.0));
+    app.pending_programmatic_resize = Some(iced::Size::new(1024.0, 768.0));
+
+    let _ = update_current_window_size(&mut app, 800.0, 600.0);
+
+    assert_eq!(app.pending_programmatic_resize, None);
+    assert_eq!(
+        app.state.remembered_window_size,
+        Some(iced::Size::new(800.0, 600.0))
+    );
+}
+
+#[test]
 fn test_unsupported_resize_does_not_clobber_remembered_size() {
     let info = crate::features::common::parser::types::UnsupportedFileInfo {
         file_name: "bin".to_string(),

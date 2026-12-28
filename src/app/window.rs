@@ -410,7 +410,22 @@ impl PreviewData {
     pub(crate) fn window_min_size(&self, state: &KglanceState) -> Size {
         match self {
             PreviewData::Unsupported(_) => Self::UNSUPPORTED_WINDOW_SIZE,
-            _ => state.window_min_size,
+            PreviewData::Image { .. }
+            | PreviewData::Text { .. }
+            | PreviewData::Markdown { .. }
+            | PreviewData::Pdf { .. }
+            | PreviewData::Typst { .. }
+            | PreviewData::Audio { .. }
+            | PreviewData::Media { .. }
+            | PreviewData::Folder { .. }
+            | PreviewData::Spreadsheet { .. }
+            | PreviewData::Json { .. }
+            | PreviewData::Epub { .. }
+            | PreviewData::Font { .. }
+            | PreviewData::Model3d(_)
+            | PreviewData::Notebook(_)
+            | PreviewData::Comic { .. }
+            | PreviewData::Error(_) => state.window_min_size,
         }
     }
 }
