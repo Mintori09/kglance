@@ -5,7 +5,7 @@
 //! which every major desktop (KDE, GNOME, ...) implements.
 
 use iced::futures::{SinkExt, Stream, StreamExt};
-use zbus::zvariant::{OwnedValue, Value};
+use zbus::{OwnedVariant, Variant};
 
 const PORTAL_DEST: &str = "org.freedesktop.portal.Desktop";
 const PORTAL_PATH: &str = "/org/freedesktop/portal/desktop";
@@ -48,12 +48,12 @@ fn rgb_is_dark(rgb: &str) -> Option<bool> {
 
 /// Maps the portal `color-scheme` value: 1 = prefer dark, 2 = prefer light,
 /// 0 = no preference (fall back to `kdeglobals`).
-fn scheme_is_dark(value: &Value<'_>) -> Option<bool> {
+fn scheme_is_dark(value: &Variant<'_>) -> Option<bool> {
     match value {
-        Value::U32(1) => Some(true),
-        Value::U32(2) => Some(false),
-        Value::U32(_) => detect_dark(),
-        Value::Value(inner) => scheme_is_dark(inner),
+        Variant::U32(1) => Some(true),
+        Variant::U32(2) => Some(false),
+        Variant::U32(_) => detect_dark(),
+        Variant::Variant(inner) => scheme_is_dark(inner),
         _ => None,
     }
 }
@@ -72,7 +72,7 @@ pub fn color_scheme_changes() -> impl Stream<Item = bool> {
             };
 
             let initial = proxy
-                .call::<_, _, OwnedValue>("ReadOne", &(APPEARANCE_NS, COLOR_SCHEME_KEY))
+                .call::<_, _, OwnedVariant>("ReadOne", &(APPEARANCE_NS, COLOR_SCHEME_KEY))
                 .await
                 .ok()
                 .and_then(|value| scheme_is_dark(&value));
@@ -84,7 +84,7 @@ pub fn color_scheme_changes() -> impl Stream<Item = bool> {
 
             while let Some(msg) = signals.next().await {
                 let Ok((namespace, key, value)) =
-                    msg.body().deserialize::<(String, String, OwnedValue)>()
+                    msg.body().deserialize::<(String, String, OwnedVariant)>()
                 else {
                     continue;
                 };
@@ -135,9 +135,9 @@ mod tests {
 
     #[test]
     fn portal_values_map_to_scheme() {
-        assert_eq!(scheme_is_dark(&Value::U32(1)), Some(true));
-        assert_eq!(scheme_is_dark(&Value::U32(2)), Some(false));
-        let nested = Value::Value(Box::new(Value::U32(1)));
+        assert_eq!(scheme_is_dark(&Variant::U32(1)), Some(true));
+        assert_eq!(scheme_is_dark(&Variant::U32(2)), Some(false));
+        let nested = Variant::Variant(Box::new(Variant::U32(1)));
         assert_eq!(scheme_is_dark(&nested), Some(true));
     }
 }

@@ -85,13 +85,13 @@ iced_futures = "0.14.0"
 iced_winit = "0.14.1"
 iced_aw = { version = "0.14.1", default-features = false, features = ["wrap"] }
 iced_video_player = "0.6"
-zbus = "5.19.0"
+zbus = "6.9.0"
 unicode-width = "0.2.2"
 csv = "1.4.0"
 chrono = "0.4.45"
 memchr = "2.8"
 memmap2 = "0.9"
-tokio = { version = "1.53.1", features = [
+tokio = { version = "1.55.1", features = [
   "rt-multi-thread",
   "macros",
   "time",

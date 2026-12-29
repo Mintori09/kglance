@@ -376,24 +376,28 @@ fn run_bench_daemon(path: &str) -> Result<(), Box<dyn std::error::Error>> {
     }
 
     println!("[BENCH] Connecting to DBus Session Bus...");
-    let conn = zbus::blocking::Connection::session()?;
-    let proxy: zbus::blocking::Proxy = zbus::blocking::Proxy::new(
-        &conn,
-        kglance::dbus::DEFAULT_DBUS_NAME,
-        kglance::dbus::DEFAULT_DBUS_PATH,
-        kglance::dbus::DEFAULT_DBUS_INTERFACE,
-    )?;
+    let rt = tokio::runtime::Builder::new_current_thread()
+        .enable_all()
+        .build()?;
+    rt.block_on(async {
+        use iced::futures::StreamExt;
 
-    let mut signal_iterator = proxy.receive_signal("PreviewDisplayed")?;
-    let start_bench = std::time::Instant::now();
-    let _ = kglance::dbus::send_via_dbus(path);
+        let conn = zbus::Connection::session().await?;
+        let proxy: zbus::Proxy<'_> = zbus::Proxy::new(
+            &conn,
+            kglance::dbus::DEFAULT_DBUS_NAME,
+            kglance::dbus::DEFAULT_DBUS_PATH,
+            kglance::dbus::DEFAULT_DBUS_INTERFACE,
+        )
+        .await?;
 
-    // Wait for signal with 5-second timeout
-    let timeout = std::time::Duration::from_secs(5);
-    let wait_start = std::time::Instant::now();
+        let mut signal_stream = proxy.receive_signal("PreviewDisplayed").await?;
+        let start_bench = std::time::Instant::now();
+        let _ = proxy.call_method("ShowPreview", &(path,)).await;
 
-    while wait_start.elapsed() < timeout {
-        if let Some(msg) = signal_iterator.next() {
+        let timeout = std::time::Duration::from_secs(5);
+        let msg = tokio::time::timeout(timeout, signal_stream.next()).await;
+        if let Ok(Some(msg)) = msg {
             let total_dur = start_bench.elapsed();
             let (_file, daemon_ms): (String, u64) = msg.body().deserialize().unwrap_or_default();
             let total_ms = total_dur.as_secs_f64() * 1000.0;
@@ -415,17 +419,18 @@ fn run_bench_daemon(path: &str) -> Result<(), Box<dyn std::error::Error>> {
             );
 
             // Clean up: hide/close window on daemon
-            let _ = conn.call_method(
-                Some(kglance::dbus::DEFAULT_DBUS_NAME),
-                kglance::dbus::DEFAULT_DBUS_PATH,
-                Some(kglance::dbus::DEFAULT_DBUS_INTERFACE),
-                "HidePreview",
-                &(),
-            );
+            let _ = conn
+                .call_method(
+                    Some(kglance::dbus::DEFAULT_DBUS_NAME),
+                    kglance::dbus::DEFAULT_DBUS_PATH,
+                    Some(kglance::dbus::DEFAULT_DBUS_INTERFACE),
+                    "HidePreview",
+                    &(),
+                )
+                .await;
             return Ok(());
         }
-        std::thread::sleep(std::time::Duration::from_millis(5));
-    }
 
-    Err("Timed out waiting for PreviewDisplayed DBus signal".into())
+        Err("Timed out waiting for PreviewDisplayed DBus signal".into())
+    })
 }

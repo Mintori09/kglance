@@ -202,17 +202,18 @@ pub fn reveal_in_file_manager(path: &Path) -> std::io::Result<()> {
 
     let uri = path_to_file_uri(&abs_path);
 
-    let dbus_result = (|| -> Result<(), Box<dyn std::error::Error>> {
-        let conn = zbus::blocking::Connection::session()?;
+    let dbus_result = zbus::block_on(async {
+        let conn = zbus::Connection::session().await?;
         conn.call_method(
             Some("org.freedesktop.FileManager1"),
             "/org/freedesktop/FileManager1",
             Some("org.freedesktop.FileManager1"),
             "ShowItems",
             &(vec![uri.as_str()], ""),
-        )?;
-        Ok(())
-    })();
+        )
+        .await?;
+        Ok::<(), Box<dyn std::error::Error>>(())
+    });
 
     if dbus_result.is_ok() {
         return Ok(());
