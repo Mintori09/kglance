@@ -80,7 +80,9 @@ jobs:
             gstreamer1.0-tools \
             file \
             patchelf \
-            ffmpeg
+            ffmpeg \
+            zstd \
+            libarchive-tools
 
       - name: Install Typst CLI
         uses: typst-community/setup-typst@v5
@@ -158,6 +160,62 @@ jobs:
           mv target/generate-rpm/*.rpm \
             "${BINARY}-${VERSION}-1.${{ matrix.rpm_arch }}.rpm"
 
+      - name: Build Arch Linux package (.pkg.tar.zst)
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          ARCH="${{ matrix.arch }}"
+          PKG_FILE="${BINARY}-${VERSION}-1-${ARCH}.pkg.tar.zst"
+          PKGROOT="pkgroot-arch"
+          rm -rf "$PKGROOT"
+
+          install -Dm755 "target/release/${BINARY}" "$PKGROOT/usr/bin/${BINARY}"
+          install -Dm755 "target/release/kglance-daemon" "$PKGROOT/usr/bin/kglance-daemon"
+          install -Dm644 "data/${APP_ID}.desktop" "$PKGROOT/usr/share/applications/${APP_ID}.desktop"
+          install -Dm644 "data/${APP_ID}.svg" "$PKGROOT/usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg"
+          install -Dm644 "data/${APP_ID}-rust.desktop" "$PKGROOT/usr/share/kio/servicemenus/${APP_ID}-rust.desktop"
+          install -Dm644 "data/${APP_ID}.service" "$PKGROOT/usr/share/dbus-1/services/${APP_ID}.service"
+          if [ -f "LICENSE" ]; then
+            install -Dm644 "LICENSE" "$PKGROOT/usr/share/licenses/${BINARY}/LICENSE"
+          fi
+
+          PKG_SIZE=$(du -sb "$PKGROOT" | cut -f1)
+          BUILD_DATE=$(date -u +%s)
+
+          cat > "$PKGROOT/.PKGINFO" <<EOF
+          pkgname = ${BINARY}
+          pkgbase = ${BINARY}
+          pkgver = ${VERSION}-1
+          pkgdesc = A high-performance file preview system for KDE Plasma 6
+          url = https://github.com/Mintori09/kglance
+          builddate = ${BUILD_DATE}
+          packager = GitHub Actions <actions@github.com>
+          size = ${PKG_SIZE}
+          arch = ${ARCH}
+          license = AGPL-3.0-only
+          depend = bzip2
+          depend = fontconfig
+          depend = freetype2
+          depend = gcc-libs
+          depend = glib2
+          depend = glibc
+          depend = gst-plugins-base-libs
+          depend = gstreamer
+          depend = zlib
+          optdepend = gst-libav: Libav/FFmpeg codecs in GStreamer
+          optdepend = gst-plugins-bad: Additional video/audio decoders
+          optdepend = gst-plugins-good: Popular video/audio decoders
+          EOF
+          sed -i 's/^          //' "$PKGROOT/.PKGINFO"
+
+          (
+            cd "$PKGROOT" && \
+            LANG=C bsdtar -czf .MTREE --format=mtree \
+              --options='!all,use-set,type,uid,gid,mode,time,size,md5,sha256,link' \
+              .PKGINFO usr && \
+            tar --sort=name --owner=0 --group=0 --numeric-owner -cf - .PKGINFO .MTREE usr
+          ) | zstd -19 -T0 -o "${PKG_FILE}"
+          rm -rf "$PKGROOT"
+
       - name: Build AppImage
         run: |
           VERSION="${{ steps.version.outputs.version }}"
@@ -198,7 +256,7 @@ jobs:
 
       - name: Generate per-artifact checksums
         run: |
-          for f in *.deb *.rpm *.AppImage *.tar.gz; do
+          for f in *.deb *.rpm *.pkg.tar.zst *.AppImage *.tar.gz; do
             sha256sum "$f" > "${f}.sha256"
           done
 
@@ -209,6 +267,7 @@ jobs:
           path: |
             *.deb
             *.rpm
+            *.pkg.tar.zst
             *.AppImage
             *.tar.gz
             *.sha256
@@ -246,7 +305,7 @@ jobs:
       - name: Generate unified SHA256SUMS
         working-directory: dist
         run: |
-          sha256sum *.deb *.rpm *.AppImage *.tar.gz | tee SHA256SUMS
+          sha256sum *.deb *.rpm *.pkg.tar.zst *.AppImage *.tar.gz | tee SHA256SUMS
 
       - name: Check if Release Exists
         id: check_release
@@ -271,6 +330,7 @@ jobs:
           files: |
             dist/*.deb
             dist/*.rpm
+            dist/*.pkg.tar.zst
             dist/*.AppImage
             dist/*.tar.gz
             dist/*.sha256
@@ -285,7 +345,7 @@ jobs:
           TAG: ${{ steps.version.outputs.tag_name }}
         run: |
           shopt -s nullglob
-          files=(dist/*.deb dist/*.rpm dist/*.AppImage dist/*.tar.gz dist/*.sha256 dist/SHA256SUMS)
+          files=(dist/*.deb dist/*.rpm dist/*.pkg.tar.zst dist/*.AppImage dist/*.tar.gz dist/*.sha256 dist/SHA256SUMS)
           if [ ${#files[@]} -eq 0 ]; then
             echo "No release assets found to upload" >&2
             exit 1
