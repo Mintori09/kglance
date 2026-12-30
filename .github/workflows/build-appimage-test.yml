@@ -1,0 +1,134 @@
+name: Build AppImage (Test Artifact)
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  BINARY: kglance
+  APP_ID: kglance
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  GST_AUDIOSINK: fakesink
+  RUSTFLAGS: "-C linker=clang -C link-arg=-fuse-ld=mold"
+
+permissions:
+  contents: read
+
+jobs:
+  build-appimage:
+    name: Build AppImage (x86_64)
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            clang \
+            mold \
+            libfontconfig1-dev \
+            libfreetype-dev \
+            libxkbcommon-dev \
+            libasound2-dev \
+            libfuse2t64 \
+            libgstreamer1.0-dev \
+            libgstreamer-plugins-base1.0-dev \
+            gstreamer1.0-plugins-base \
+            gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-bad \
+            gstreamer1.0-plugins-ugly \
+            gstreamer1.0-libav \
+            gstreamer1.0-alsa \
+            gstreamer1.0-tools \
+            file \
+            patchelf \
+            ffmpeg
+
+      - name: Install Typst CLI
+        uses: typst-community/setup-typst@v5
+        with:
+          typst-version: ^0.14.0
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          sharedKey: kglance-appimage-test
+
+      - name: Cache AppImage tools
+        uses: actions/cache@v4
+        id: cache-appimage-tools
+        with:
+          path: |
+            .tools/linuxdeploy.AppImage
+            .tools/appimagetool.AppImage
+            .tools/linuxdeploy-plugin-gstreamer.sh
+          key: appimage-tools-x86_64-v2
+
+      - name: Download AppImage tools
+        if: steps.cache-appimage-tools.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p .tools
+          curl -fsSL -o .tools/linuxdeploy.AppImage "https://github.com/linuxdeploy/linuxdeploy/releases/download/continuous/linuxdeploy-x86_64.AppImage"
+          curl -fsSL -o .tools/appimagetool.AppImage "https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage"
+          curl -fsSL -o .tools/linuxdeploy-plugin-gstreamer.sh https://raw.githubusercontent.com/linuxdeploy/linuxdeploy-plugin-gstreamer/master/linuxdeploy-plugin-gstreamer.sh
+
+      - name: Make AppImage tools executable
+        run: chmod +x .tools/linuxdeploy.AppImage .tools/appimagetool.AppImage .tools/linuxdeploy-plugin-gstreamer.sh
+
+      - name: Build release binaries
+        run: cargo build --release --bins
+
+      - name: Strip binaries
+        run: |
+          strip "target/release/${BINARY}"
+          strip "target/release/kglance-daemon"
+
+      - name: Resolve version
+        id: version
+        run: |
+          CARGO_VER=$(cargo pkgid | cut -d# -f2 | cut -d: -f2)
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          echo "version=${CARGO_VER}-test-${SHORT_SHA}" >> "$GITHUB_OUTPUT"
+
+      - name: Build AppImage
+        run: |
+          VERSION="${{ steps.version.outputs.version }}"
+          APPDIR=AppDir
+          rm -rf "$APPDIR"
+
+          install -Dm755 "target/release/${BINARY}" "$APPDIR/usr/bin/${BINARY}"
+          install -Dm755 "target/release/kglance-daemon" "$APPDIR/usr/bin/kglance-daemon"
+          install -Dm644 "data/${APP_ID}.desktop" "$APPDIR/usr/share/applications/${APP_ID}.desktop"
+          install -Dm644 "data/${APP_ID}.svg" "$APPDIR/usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg"
+          install -Dm644 "data/${APP_ID}-rust.desktop" "$APPDIR/usr/share/kio/servicemenus/${APP_ID}-rust.desktop"
+
+          export VERSION="${VERSION}"
+          export APPIMAGE_EXTRACT_AND_RUN=1
+          export PATH="$(pwd)/.tools:$PATH"
+          export LINUXDEPLOY="$(pwd)/.tools/linuxdeploy.AppImage"
+
+          ./.tools/linuxdeploy.AppImage \
+            --appdir "$APPDIR" \
+            --executable "$APPDIR/usr/bin/${BINARY}" \
+            --executable "$APPDIR/usr/bin/kglance-daemon" \
+            --desktop-file "data/${APP_ID}.desktop" \
+            --icon-file "data/${APP_ID}.svg" \
+            --plugin gstreamer \
+            --output appimage
+
+      - name: Upload AppImage artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: kglance-appimage-test-x86_64
+          path: "*.AppImage"
+          retention-days: 7
+          if-no-files-found: error
