@@ -415,9 +415,24 @@ mod tests {
     use super::*;
     use std::sync::atomic::{AtomicBool, Ordering};
 
+    struct StubPreviewer;
+
+    impl DaemonPreviewer for StubPreviewer {
+        fn parse_opaque(&self, _path: &std::path::Path) -> Result<OpaquePayload, String> {
+            Err("unused in unit test".to_string())
+        }
+
+        fn is_slow_to_parse(&self, path: &std::path::Path) -> bool {
+            matches!(
+                path.extension().and_then(|e| e.to_str()),
+                Some("pdf" | "xlsx")
+            )
+        }
+    }
+
     #[tokio::test]
     async fn test_is_gui_open_method() {
-        let registry = Arc::new(ParserRegistry::new());
+        let registry = Arc::new(StubPreviewer);
         let (tx, _rx) = mpsc::channel(10);
         let is_gui_open = Arc::new(AtomicBool::new(false));
         let service = DaemonService::new(registry, tx, is_gui_open.clone());
@@ -429,7 +444,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_update_preview_skipped_when_gui_not_open() {
-        let registry = Arc::new(ParserRegistry::new());
+        let registry = Arc::new(StubPreviewer);
         let (tx, mut rx) = mpsc::channel(10);
         let is_gui_open = Arc::new(AtomicBool::new(false));
         let mut service = DaemonService::new(registry, tx, is_gui_open);
@@ -441,7 +456,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_show_preview_slow_file_sends_open_window_loading() {
-        let registry = Arc::new(ParserRegistry::new());
+        let registry = Arc::new(StubPreviewer);
         let (tx, mut rx) = mpsc::channel(10);
         let is_gui_open = Arc::new(AtomicBool::new(false));
         let mut service = DaemonService::new(registry, tx, is_gui_open);
@@ -465,7 +480,7 @@ mod tests {
 
     #[tokio::test]
     async fn test_update_preview_slow_file_sends_update_window_loading() {
-        let registry = Arc::new(ParserRegistry::new());
+        let registry = Arc::new(StubPreviewer);
         let (tx, mut rx) = mpsc::channel(10);
         let is_gui_open = Arc::new(AtomicBool::new(true));
         let mut service = DaemonService::new(registry, tx, is_gui_open);
