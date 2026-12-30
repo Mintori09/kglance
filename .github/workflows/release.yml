@@ -223,6 +223,7 @@ jobs:
           rm -rf "$APPDIR"
 
           install -Dm755 "target/release/${BINARY}" "$APPDIR/usr/bin/${BINARY}"
+          install -Dm755 "target/release/kglance-daemon" "$APPDIR/usr/bin/kglance-daemon"
           install -Dm644 "data/${APP_ID}.desktop"     "$APPDIR/usr/share/applications/${APP_ID}.desktop"
           install -Dm644 "data/${APP_ID}.svg"         "$APPDIR/usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg"
           install -Dm644 "data/${APP_ID}-rust.desktop" "$APPDIR/usr/share/kio/servicemenus/${APP_ID}-rust.desktop"
@@ -235,6 +236,7 @@ jobs:
           ./.tools/linuxdeploy.AppImage \
             --appdir "$APPDIR" \
             --executable "$APPDIR/usr/bin/${BINARY}" \
+            --executable "$APPDIR/usr/bin/kglance-daemon" \
             --desktop-file "data/${APP_ID}.desktop" \
             --icon-file "data/${APP_ID}.svg" \
             --plugin gstreamer \
