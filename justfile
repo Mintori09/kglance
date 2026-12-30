@@ -20,7 +20,7 @@ sweep size="25GB":
     cargo sweep -m {{size}}
 
 test *ARGS:
-    cargo nextest run --test-threads 3 {{ARGS}}
+    cargo nextest run --workspace --test-threads 3 {{ARGS}}
 
 clippy:
     cargo clippy --all-targets --all-features

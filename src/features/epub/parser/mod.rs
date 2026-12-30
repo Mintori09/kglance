@@ -128,9 +128,8 @@ mod tests {
     #[test]
     fn test_preview_parser_error_message_not_double_prefixed() {
         let path = std::path::Path::new("/nonexistent/kglance-missing.epub");
-        let expected = std::fs::File::open(path)
-            .expect_err("missing fixture must fail")
-            .to_string();
+        let io_err = std::fs::File::open(path).expect_err("missing fixture must fail");
+        let expected = format!("Failed to open {}: {io_err}", path.display());
         let err = EpubParser
             .parse(path)
             .expect_err("missing EPUB must fail to parse");
