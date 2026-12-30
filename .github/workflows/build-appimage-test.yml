@@ -2,6 +2,9 @@ name: Build AppImage (Test Artifact)
 
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - fix/appimage-bundle-daemon
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
