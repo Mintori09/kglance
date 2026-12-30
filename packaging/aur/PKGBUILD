@@ -20,6 +20,8 @@ depends=(
 )
 makedepends=(
     'cargo'
+    'clang'
+    'mold'
     'pkgconf'
 )
 optdepends=(
@@ -51,6 +53,6 @@ package() {
     install -Dm644 "data/kglance.desktop" "$pkgdir/usr/share/applications/kglance.desktop"
     install -Dm644 "data/kglance.svg" "$pkgdir/usr/share/icons/hicolor/scalable/apps/kglance.svg"
     install -Dm644 "data/kglance-rust.desktop" "$pkgdir/usr/share/kio/servicemenus/kglance-rust.desktop"
-    install -Dm644 "data/kglance.service" "$pkgdir/usr/share/dbus-1/services/kglance.service"
+    install -Dm644 "data/kglance.service" "$pkgdir/usr/lib/systemd/user/kglance.service"
     install -Dm644 "LICENSE" "$pkgdir/usr/share/licenses/$pkgname/LICENSE"
 }

@@ -173,7 +173,7 @@ jobs:
           install -Dm644 "data/${APP_ID}.desktop" "$PKGROOT/usr/share/applications/${APP_ID}.desktop"
           install -Dm644 "data/${APP_ID}.svg" "$PKGROOT/usr/share/icons/hicolor/scalable/apps/${APP_ID}.svg"
           install -Dm644 "data/${APP_ID}-rust.desktop" "$PKGROOT/usr/share/kio/servicemenus/${APP_ID}-rust.desktop"
-          install -Dm644 "data/${APP_ID}.service" "$PKGROOT/usr/share/dbus-1/services/${APP_ID}.service"
+          install -Dm644 "data/${APP_ID}.service" "$PKGROOT/usr/lib/systemd/user/${APP_ID}.service"
           if [ -f "LICENSE" ]; then
             install -Dm644 "LICENSE" "$PKGROOT/usr/share/licenses/${BINARY}/LICENSE"
           fi
