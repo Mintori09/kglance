@@ -110,7 +110,6 @@ pub fn handle_sidebar_tab_changed(
 fn collect_all_epub_image_paths(host: &impl LightboxHost) -> Vec<String> {
     let mut paths = Vec::new();
 
-    // From active continuous blocks or all chapters
     if host.state().config.ui.epub_reading_mode == crate::core::config::EpubReadingMode::Continuous
     {
         paths = crate::features::epub::parser::extract_images_from_blocks(

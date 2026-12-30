@@ -3,14 +3,7 @@ use crate::features::markdown::MarkdownState;
 use crate::parsers::markdown::Block;
 use std::collections::{HashMap, HashSet};
 
-#[derive(Debug, Clone)]
-pub struct EpubChapterInfo {
-    pub title: String,
-    pub level: u8,
-    pub anchor: Option<String>,
-    pub file_href: String,
-    pub blocks: Vec<Block>,
-}
+pub use kglance_epub::types::EpubChapterInfo;
 
 pub use kglance_core::shared_types::EpubSidebarTab;
 

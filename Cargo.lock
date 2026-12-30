@@ -3490,10 +3490,16 @@ dependencies = [
 name = "kglance-epub"
 version = "0.5.6"
 dependencies = [
+ "iced",
+ "image",
  "kglance-feature-common",
  "kglance-markdown",
  "kglance-theme",
+ "memchr",
  "quick-xml 0.42.0",
+ "rayon",
+ "resvg 0.48.1",
+ "tempfile",
  "zip 9.7.3",
 ]
 

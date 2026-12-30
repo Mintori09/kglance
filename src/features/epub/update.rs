@@ -622,7 +622,6 @@ pub fn handle_search_query_changed(host: &mut impl EpubHost, query: String) -> T
     let matches = super::search::search_epub_chapters(&host.state_mut().epub.chapters, &query);
     let total = matches.len();
 
-    // Map match blocks for current view highlighting
     let mut match_blocks = Vec::new();
     let is_continuous = host.state_mut().config.ui.epub_reading_mode
         == crate::core::config::EpubReadingMode::Continuous;

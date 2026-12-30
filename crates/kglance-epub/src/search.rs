@@ -1,0 +1,340 @@
+use kglance_markdown::parser::{Block, Inline};
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EpubSearchMatch {
+    pub chapter_index: usize,
+    pub block_index: usize,
+    pub snippet: String,
+    pub match_char_offset: usize,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct EpubSearchState {
+    pub query: String,
+    pub active_match_index: usize,
+    pub matches: Vec<EpubSearchMatch>,
+    pub is_searching: bool,
+}
+
+impl EpubSearchState {
+    pub fn is_empty(&self) -> bool {
+        self.query.trim().is_empty()
+    }
+
+    pub fn total_matches(&self) -> usize {
+        self.matches.len()
+    }
+
+    pub fn clear(&mut self) {
+        self.query.clear();
+        self.active_match_index = 0;
+        self.matches.clear();
+        self.is_searching = false;
+    }
+}
+
+fn append_inlines_visual_into(inlines: &[Inline], out: &mut String) {
+    for inline in inlines {
+        match inline {
+            Inline::Text(t) => {
+                if !t.contains('<') {
+                    out.push_str(t);
+                } else {
+                    out.push_str(&kglance_markdown::parser::strip_anchor_tags(t));
+                }
+            }
+            Inline::Bold(c)
+            | Inline::Italic(c)
+            | Inline::Strikethrough(c)
+            | Inline::Underline(c)
+            | Inline::Link { text: c, .. }
+            | Inline::Styled { content: c, .. } => append_inlines_visual_into(c, out),
+            Inline::Code(t) | Inline::Ruby { text: t, .. } => out.push_str(t),
+            Inline::SoftBreak | Inline::HardBreak => out.push(' '),
+            Inline::Image { alt, .. } => {
+                out.push('[');
+                out.push_str(alt);
+                out.push(']');
+            }
+            Inline::InlineMath(_) | Inline::DisplayMath(_) | Inline::FootnoteReference(_) => {
+                out.push_str(&kglance_markdown::parser::flatten_inlines_visual(
+                    std::slice::from_ref(inline),
+                ));
+            }
+        }
+    }
+}
+
+fn append_block_searchable_text(block: &Block, out: &mut String) {
+    match block {
+        Block::Heading { content, .. } | Block::Paragraph(content) => {
+            append_inlines_visual_into(content, out);
+        }
+        Block::CodeBlock { code, .. } | Block::Math(code) | Block::Svg { code, .. } => {
+            out.push_str(code);
+        }
+        Block::Quote(inner) => {
+            let start_len = out.len();
+            for b in inner {
+                append_separated(out, start_len, |out| append_block_searchable_text(b, out));
+            }
+        }
+        Block::List { items, .. } => {
+            let start_len = out.len();
+            for item in items {
+                append_separated(out, start_len, |out| {
+                    append_inlines_visual_into(&item.content, out);
+                });
+                for sb in &item.sub_blocks {
+                    append_separated(out, start_len, |out| append_block_searchable_text(sb, out));
+                }
+            }
+        }
+        Block::Table(tbl) => {
+            let start_len = out.len();
+            for row in &tbl.rows {
+                for cell in row {
+                    append_separated(out, start_len, |out| {
+                        append_inlines_visual_into(&cell.content, out);
+                    });
+                }
+            }
+        }
+        _ => {}
+    }
+}
+
+fn append_separated(out: &mut String, start_len: usize, f: impl FnOnce(&mut String)) {
+    let added_sep = if out.len() > start_len && !out.ends_with(' ') {
+        out.push(' ');
+        true
+    } else {
+        false
+    };
+    let before = out.len();
+    f(out);
+    if added_sep && out.len() == before {
+        out.pop();
+    }
+}
+
+/// Extracts a clean searchable plain-text representation from a Block.
+pub fn block_to_searchable_text(block: &Block) -> String {
+    let mut out = String::new();
+    append_block_searchable_text(block, &mut out);
+    out
+}
+
+pub use kglance_feature_common::search::create_search_snippet;
+
+pub const MAX_SEARCH_RESULTS: usize = 200;
+
+fn block_to_searchable_text_borrowed<'a>(block: &'a Block, buf: &'a mut String) -> &'a str {
+    match block {
+        Block::Heading { content, .. } | Block::Paragraph(content) => {
+            if let [Inline::Text(t)] = content.as_slice()
+                && !t.contains('<')
+            {
+                return t.as_str();
+            }
+            buf.clear();
+            append_inlines_visual_into(content, buf);
+            buf.as_str()
+        }
+        Block::CodeBlock { code, .. } | Block::Math(code) | Block::Svg { code, .. } => {
+            code.as_str()
+        }
+        _ => {
+            buf.clear();
+            append_block_searchable_text(block, buf);
+            buf.as_str()
+        }
+    }
+}
+
+#[inline]
+fn find_ignore_ascii_case(haystack: &str, needle_lower: &str) -> Option<usize> {
+    let h = haystack.as_bytes();
+    let n = needle_lower.as_bytes();
+    if n.is_empty() {
+        return Some(0);
+    }
+    if h.len() < n.len() {
+        return None;
+    }
+    let first_l = n[0];
+    let first_u = first_l.to_ascii_uppercase();
+    let limit = h.len() - n.len();
+    let mut pos = 0;
+
+    while pos <= limit {
+        let found = if first_l == first_u {
+            memchr::memchr(first_l, &h[pos..=limit])
+        } else {
+            memchr::memchr2(first_l, first_u, &h[pos..=limit])
+        };
+        let offset = found?;
+        let idx = pos + offset;
+        if h[idx..idx + n.len()].eq_ignore_ascii_case(n) {
+            return Some(idx);
+        }
+        pos = idx + 1;
+    }
+    None
+}
+
+/// Searches all chapters in parallel (or single thread if small) and produces matching snippets.
+pub fn search_epub_chapters(
+    chapters: &[crate::types::EpubChapterInfo],
+    query: &str,
+) -> Vec<EpubSearchMatch> {
+    let q = query.trim().to_lowercase();
+    if q.is_empty() {
+        return Vec::new();
+    }
+
+    let q_is_ascii = q.is_ascii();
+    let mut all_matches = Vec::new();
+    let mut text_buf = String::with_capacity(512);
+    let mut lower_buf = String::with_capacity(512);
+
+    for (ch_idx, chapter) in chapters.iter().enumerate() {
+        for (b_idx, block) in chapter.blocks.iter().enumerate() {
+            let text = block_to_searchable_text_borrowed(block, &mut text_buf);
+            if text.is_empty() {
+                continue;
+            }
+
+            if q_is_ascii {
+                if text.len() < q.len() {
+                    continue;
+                }
+                let mut search_from = 0;
+                while let Some(found_idx) = find_ignore_ascii_case(&text[search_from..], &q) {
+                    let abs_match_byte = search_from + found_idx;
+                    let (snippet, relative_offset) =
+                        create_search_snippet(text, abs_match_byte, q.len());
+
+                    all_matches.push(EpubSearchMatch {
+                        chapter_index: ch_idx,
+                        block_index: b_idx,
+                        snippet,
+                        match_char_offset: relative_offset,
+                    });
+
+                    if all_matches.len() >= MAX_SEARCH_RESULTS {
+                        return all_matches;
+                    }
+
+                    search_from = abs_match_byte + q.len();
+                    if search_from >= text.len() {
+                        break;
+                    }
+                }
+                continue;
+            }
+
+            if text.is_ascii() {
+                continue;
+            }
+
+            lower_buf.clear();
+            lower_buf.reserve(text.len());
+            for ch in text.chars() {
+                for lc in ch.to_lowercase() {
+                    lower_buf.push(lc);
+                }
+            }
+            let mut search_from = 0;
+
+            while let Some(found_idx) = lower_buf[search_from..].find(&q) {
+                let abs_match_byte = search_from + found_idx;
+                let (snippet, relative_offset) =
+                    create_search_snippet(text, abs_match_byte, q.len());
+
+                all_matches.push(EpubSearchMatch {
+                    chapter_index: ch_idx,
+                    block_index: b_idx,
+                    snippet,
+                    match_char_offset: relative_offset,
+                });
+
+                if all_matches.len() >= MAX_SEARCH_RESULTS {
+                    return all_matches;
+                }
+
+                search_from = abs_match_byte + q.len();
+                if search_from >= lower_buf.len() {
+                    break;
+                }
+            }
+        }
+    }
+
+    all_matches
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::types::EpubChapterInfo;
+    use kglance_markdown::parser::{Block, Inline};
+
+    #[test]
+    fn test_block_to_searchable_text() {
+        let block = Block::Paragraph(vec![
+            Inline::Text("Hello ".into()),
+            Inline::Bold(vec![Inline::Text("World".into())]),
+            Inline::Text("!".into()),
+        ]);
+        assert_eq!(block_to_searchable_text(&block), "Hello World!");
+
+        let heading = Block::Heading {
+            level: 2,
+            content: vec![Inline::Text("Introduction".into())],
+            align_center: false,
+        };
+        assert_eq!(block_to_searchable_text(&heading), "Introduction");
+    }
+
+    #[test]
+    fn test_search_epub_chapters_finds_matches() {
+        let chapters = vec![
+            EpubChapterInfo {
+                title: "Chapter 1".into(),
+                level: 1,
+                anchor: None,
+                file_href: "ch1.xhtml".into(),
+                blocks: vec![
+                    Block::Paragraph(vec![Inline::Text("TypeScript is wonderful.".into())]),
+                    Block::Paragraph(vec![Inline::Text(
+                        "Generics are powerful in TypeScript.".into(),
+                    )]),
+                ],
+            },
+            EpubChapterInfo {
+                title: "Chapter 2".into(),
+                level: 1,
+                anchor: None,
+                file_href: "ch2.xhtml".into(),
+                blocks: vec![Block::Paragraph(vec![Inline::Text(
+                    "Advanced type systems.".into(),
+                )])],
+            },
+        ];
+
+        let matches = search_epub_chapters(&chapters, "typescript");
+        assert_eq!(matches.len(), 2);
+        assert_eq!(matches[0].chapter_index, 0);
+        assert_eq!(matches[0].block_index, 0);
+        assert_eq!(matches[1].chapter_index, 0);
+        assert_eq!(matches[1].block_index, 1);
+
+        let generic_matches = search_epub_chapters(&chapters, "generics");
+        assert_eq!(generic_matches.len(), 1);
+        assert_eq!(generic_matches[0].block_index, 1);
+
+        let none_matches = search_epub_chapters(&chapters, "nonexistent");
+        assert!(none_matches.is_empty());
+    }
+}

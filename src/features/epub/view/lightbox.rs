@@ -20,7 +20,6 @@ pub fn render_lightbox<'a>(
     let current = lightbox.current_index + 1;
     let title_text = format!("Image {current} / {total}");
 
-    // Header bar
     let title_label = text(title_text)
         .size(typography::BODY_MD)
         .style(|theme: &iced::Theme| text::Style {
@@ -70,11 +69,9 @@ pub fn render_lightbox<'a>(
         ..Default::default()
     });
 
-    // Image view canvas
     let image_canvas =
         crate::features::image::view::render_lightbox_image(&lightbox.image_state, font_family);
 
-    // Prev / Next buttons
     let has_multiple = lightbox.all_image_paths.len() > 1;
     let prev_btn: Element<'a, Message> = if has_multiple {
         tooltip(
