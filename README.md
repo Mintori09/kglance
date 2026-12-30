@@ -85,13 +85,13 @@ Download pre-built binaries for `x86_64` (`amd64`) and `aarch64` (`arm64`) from 
 
 | Format | `x86_64` (`amd64`) | `aarch64` (`arm64`) | Distro / Use |
 | :--- | :--- | :--- | :--- |
-| **AppImage** | [Kglance-0.5.5-x86_64.AppImage](https://github.com/Mintori09/kglance/releases/download/v0.5.5/Kglance-0.5.5-x86_64.AppImage) | [Kglance-0.5.5-aarch64.AppImage](https://github.com/Mintori09/kglance/releases/download/v0.5.5/Kglance-0.5.5-aarch64.AppImage) | Universal Linux (portable) |
-| **Debian (`.deb`)** | [kglance_0.5.5-1_amd64.deb](https://github.com/Mintori09/kglance/releases/download/v0.5.5/kglance_0.5.5-1_amd64.deb) | [kglance_0.5.5-1_arm64.deb](https://github.com/Mintori09/kglance/releases/download/v0.5.5/kglance_0.5.5-1_arm64.deb) | Debian, Ubuntu, Mint |
-| **RPM (`.rpm`)** | [kglance-0.5.5-1.x86_64.rpm](https://github.com/Mintori09/kglance/releases/download/v0.5.5/kglance-0.5.5-1.x86_64.rpm) | [kglance-0.5.5-1.aarch64.rpm](https://github.com/Mintori09/kglance/releases/download/v0.5.5/kglance-0.5.5-1.aarch64.rpm) | Fedora, openSUSE |
+| **AppImage** | [Kglance-0.5.6-x86_64.AppImage](https://github.com/Mintori09/kglance/releases/download/v0.5.6/Kglance-0.5.6-x86_64.AppImage) | [Kglance-0.5.6-aarch64.AppImage](https://github.com/Mintori09/kglance/releases/download/v0.5.6/Kglance-0.5.6-aarch64.AppImage) | Universal Linux (portable) |
+| **Debian (`.deb`)** | [kglance_0.5.6-1_amd64.deb](https://github.com/Mintori09/kglance/releases/download/v0.5.6/kglance_0.5.6-1_amd64.deb) | [kglance_0.5.6-1_arm64.deb](https://github.com/Mintori09/kglance/releases/download/v0.5.6/kglance_0.5.6-1_arm64.deb) | Debian, Ubuntu, Mint |
+| **RPM (`.rpm`)** | [kglance-0.5.6-1.x86_64.rpm](https://github.com/Mintori09/kglance/releases/download/v0.5.6/kglance-0.5.6-1.x86_64.rpm) | [kglance-0.5.6-1.aarch64.rpm](https://github.com/Mintori09/kglance/releases/download/v0.5.6/kglance-0.5.6-1.aarch64.rpm) | Fedora, openSUSE |
 | **Arch Linux (`.pkg.tar.zst`)** | [kglance-0.5.6-1-x86_64.pkg.tar.zst](https://github.com/Mintori09/kglance/releases/download/v0.5.6/kglance-0.5.6-1-x86_64.pkg.tar.zst) | [kglance-0.5.6-1-aarch64.pkg.tar.zst](https://github.com/Mintori09/kglance/releases/download/v0.5.6/kglance-0.5.6-1-aarch64.pkg.tar.zst) | Arch Linux, CachyOS, EndeavourOS |
-| **Archive (`.tar.gz`)** | [x86_64-unknown-linux-gnu.tar.gz](https://github.com/Mintori09/kglance/releases/download/v0.5.5/kglance-0.5.5-x86_64-unknown-linux-gnu.tar.gz) | [aarch64-unknown-linux-gnu.tar.gz](https://github.com/Mintori09/kglance/releases/download/v0.5.5/kglance-0.5.5-aarch64-unknown-linux-gnu.tar.gz) | Manual install / other distros |
+| **Archive (`.tar.gz`)** | [x86_64-unknown-linux-gnu.tar.gz](https://github.com/Mintori09/kglance/releases/download/v0.5.6/kglance-0.5.6-x86_64-unknown-linux-gnu.tar.gz) | [aarch64-unknown-linux-gnu.tar.gz](https://github.com/Mintori09/kglance/releases/download/v0.5.6/kglance-0.5.6-aarch64-unknown-linux-gnu.tar.gz) | Manual install / other distros |
 
-Verify checksums with [SHA256SUMS](https://github.com/Mintori09/kglance/releases/download/v0.5.5/SHA256SUMS). Want the latest unreleased commits? Check the [Nightly pre-release](https://github.com/Mintori09/kglance/releases/tag/nightly).
+Verify checksums with [SHA256SUMS](https://github.com/Mintori09/kglance/releases/download/v0.5.6/SHA256SUMS). Want the latest unreleased commits? Check the [Nightly pre-release](https://github.com/Mintori09/kglance/releases/tag/nightly).
 
 ```bash
 # Debian / Ubuntu
