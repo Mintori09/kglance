@@ -23,10 +23,10 @@ test *ARGS:
     cargo nextest run --workspace --test-threads 3 {{ARGS}}
 
 clippy:
-    cargo clippy --all-targets --all-features
+    cargo clippy --workspace --all-targets --all-features
 
 lint:
-    cargo clippy --all-targets --all-features -- -D warnings
+    cargo clippy --workspace --all-targets --all-features -- -D warnings
 
 fmt:
     cargo fmt --all
