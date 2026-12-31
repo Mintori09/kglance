@@ -219,7 +219,6 @@ pub fn process_chapter_math_in_html<R: Read + Seek>(
 ) -> String {
     let mut latex_map: HashMap<String, String> = HashMap::new();
 
-    // Collect candidate math image sources
     let mut search_idx = 0;
     while let Some(pos) = html[search_idx..].find("<img") {
         let abs_pos = search_idx + pos;

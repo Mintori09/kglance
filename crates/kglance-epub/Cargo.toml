@@ -5,8 +5,16 @@ edition = "2024"
 license = "AGPL-3.0-only"
 
 [dependencies]
+iced = { workspace = true }
+image = { workspace = true }
 kglance-feature-common = { workspace = true }
 kglance-markdown = { workspace = true }
 kglance-theme = { workspace = true }
+memchr = { workspace = true }
 quick-xml = { workspace = true }
+rayon = { workspace = true }
+resvg = { workspace = true }
 zip = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }

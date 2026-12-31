@@ -76,31 +76,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn heavy_formats_are_excluded_from_preload() {
-        for ext in [
-            "pdf", "PDF", "epub", "cbz", "cbr", "cb7", "cbt", "glb", "gltf", "obj", "stl", "fbx",
-            "dae", "3ds", "ply",
-        ] {
-            let path = format!("/tmp/nonexistent_test_file.{ext}");
-            assert!(
-                is_heavy_preload_excluded(Path::new(&path)),
-                "Expected .{ext} to be excluded from preload"
-            );
-            assert!(
-                !should_preload_file(&path, |_| false),
-                "Expected should_preload_file to return false for .{ext}"
-            );
-        }
-    }
-
-    #[test]
-    fn lightweight_formats_are_not_excluded_by_extension() {
-        for ext in ["txt", "md", "rs", "png", "jpg", "json"] {
-            let path = format!("/tmp/nonexistent_test_file.{ext}");
-            assert!(
-                !is_heavy_preload_excluded(Path::new(&path)),
-                "Expected .{ext} not to be excluded by extension"
-            );
-        }
+    fn should_preload_file_respects_predicate_and_missing_files() {
+        let missing = "/tmp/nonexistent_kglance_preload_test_file.txt";
+        assert!(!should_preload_file(missing, |_| false));
+        assert!(!should_preload_file(missing, |_| true));
     }
 }

@@ -87,8 +87,8 @@ pub fn extract_cover_image_href(opf_xml: &str) -> Option<String> {
     }
 
     if let Some(id) = cover_item_id {
-        let pattern = format!("id=\"{}\"", id);
-        let alt_pattern = format!("id='{}'", id);
+        let pattern = format!("id=\"{id}\"");
+        let alt_pattern = format!("id='{id}'");
         if let Some(idx) = opf_xml
             .find(&pattern)
             .or_else(|| opf_xml.find(&alt_pattern))
@@ -165,8 +165,8 @@ pub fn extract_spine_items(xml: &str) -> Vec<String> {
 
     let mut hrefs = Vec::new();
     for ref_id in item_refs {
-        let pattern_double = format!("id=\"{}\"", ref_id);
-        let pattern_single = format!("id='{}'", ref_id);
+        let pattern_double = format!("id=\"{ref_id}\"");
+        let pattern_single = format!("id='{ref_id}'");
         let found_idx = xml
             .find(&pattern_double)
             .or_else(|| xml.find(&pattern_single));

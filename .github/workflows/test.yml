@@ -90,7 +90,7 @@ jobs:
         run: cargo fmt --check
 
       - name: Run Clippy
-        run: cargo clippy --all-targets -- -D warnings
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Run tests with nextest
-        run: dbus-run-session -- cargo nextest run -j 3
+        run: dbus-run-session -- cargo nextest run --workspace -j 3
