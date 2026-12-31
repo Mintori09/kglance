@@ -1,11 +1,11 @@
 use iced::widget::{button, column, container, row, text};
 use iced::{Border, Color, Element, Font, Length, Shadow};
-
-use crate::core::types::EpubState;
-use crate::features::epub::view::constants::CHAPTER_LIST_PADDING;
-use crate::ui::theme::AppTheme;
 use kglance_messages::Message;
+use kglance_theme::AppTheme;
 use kglance_ui::scroll_pane::scroll_pane;
+
+use crate::types::EpubState;
+use crate::view::constants::CHAPTER_LIST_PADDING;
 
 pub(super) fn build_sidebar_gallery<'a>(
     state: &'a EpubState,
@@ -31,22 +31,17 @@ pub(super) fn build_sidebar_gallery<'a>(
 
     for path in &state.gallery_image_paths {
         let path_clone = path.clone();
-        let filename = std::path::Path::new(path.as_str())
+        let filename: &'a str = std::path::Path::new(path.as_str())
             .file_name()
-            .and_then(|n| n.to_str())
-            .unwrap_or(path.as_str())
-            .to_string();
+            .and_then(std::ffi::OsStr::to_str)
+            .unwrap_or(path.as_str());
 
         let thumb: Element<'a, Message> = if let Some(handle) = state
             .markdown_state
             .cached_image_handles
             .get(path.as_str())
-            .or_else(|| {
-                state
-                    .markdown_state
-                    .cached_image_handles
-                    .get(filename.as_str())
-            }) {
+            .or_else(|| state.markdown_state.cached_image_handles.get(filename))
+        {
             iced::widget::image(handle.clone())
                 .width(Length::Fixed(90.0))
                 .height(Length::Fixed(90.0))
@@ -76,7 +71,9 @@ pub(super) fn build_sidebar_gallery<'a>(
                 let border_color = match status {
                     button::Status::Hovered => Color::from_rgba(0.4, 0.7, 1.0, 0.4),
                     button::Status::Pressed => Color::from_rgba(0.4, 0.7, 1.0, 0.7),
-                    _ => Color::from_rgba(1.0, 1.0, 1.0, 0.08),
+                    button::Status::Active | button::Status::Disabled => {
+                        Color::from_rgba(1.0, 1.0, 1.0, 0.08)
+                    }
                 };
                 button::Style {
                     background: Some(Color::from_rgba(1.0, 1.0, 1.0, 0.03).into()),

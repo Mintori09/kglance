@@ -133,6 +133,7 @@ pub fn build_continuous_blocks(chapters: &[EpubChapterInfo]) -> (Vec<Block>, Vec
     let mut seen_file_offsets: HashMap<&str, usize> = HashMap::new();
 
     for (ch_idx, ch) in chapters.iter().enumerate() {
+        // Multiple TOC entries can point to anchors inside the same XHTML file; reuse its offset to avoid duplicating blocks.
         if !ch.file_href.is_empty()
             && let Some(&existing_offset) = seen_file_offsets.get(ch.file_href.as_str())
         {
@@ -271,4 +272,55 @@ pub fn resolve_single_chapter_anchor_scroll_y_from(
     } else {
         target_y.max(0.0)
     }
+}
+
+/// Captures the active chapter, local block index, and intra-block pixel offset from Continuous mode.
+pub fn capture_continuous_anchor(epub: &crate::types::EpubState) -> EpubReadingAnchor {
+    capture_continuous_anchor_from(
+        epub.markdown_state.scroll_y,
+        &epub.markdown_state.block_y_offsets,
+        &epub.chapters,
+        &epub.chapter_block_offsets,
+        epub.active_chapter,
+    )
+}
+
+/// Captures the active chapter, local block index, and intra-block pixel offset from SingleChapter mode.
+pub fn capture_single_chapter_anchor(epub: &crate::types::EpubState) -> EpubReadingAnchor {
+    capture_single_chapter_anchor_from(
+        epub.markdown_state.scroll_y,
+        &epub.markdown_state.block_y_offsets,
+        epub.active_chapter,
+        epub.chapters.len(),
+    )
+}
+
+/// Resolves a Continuous-mode anchor to a scroll Y offset clamped to `max_scroll_y`.
+pub fn resolve_continuous_anchor_scroll_y(
+    epub: &crate::types::EpubState,
+    anchor: &EpubReadingAnchor,
+) -> f32 {
+    let max_y = kglance_core::scroll::max_scroll_y(
+        epub.markdown_state.total_content_height,
+        epub.markdown_state.viewport_height,
+    );
+    resolve_continuous_anchor_scroll_y_from(
+        &epub.chapters,
+        &epub.chapter_block_offsets,
+        &epub.markdown_state.block_y_offsets,
+        max_y,
+        anchor,
+    )
+}
+
+/// Resolves a SingleChapter-mode anchor to a scroll Y offset clamped to `max_scroll_y`.
+pub fn resolve_single_chapter_anchor_scroll_y(
+    epub: &crate::types::EpubState,
+    anchor: &EpubReadingAnchor,
+) -> f32 {
+    let max_y = kglance_core::scroll::max_scroll_y(
+        epub.markdown_state.total_content_height,
+        epub.markdown_state.viewport_height,
+    );
+    resolve_single_chapter_anchor_scroll_y_from(&epub.markdown_state.block_y_offsets, max_y, anchor)
 }

@@ -11,6 +11,7 @@ iced = { workspace = true }
 iced_math = { workspace = true }
 kglance-core = { workspace = true }
 kglance-feature-common = { workspace = true }
+kglance-media-view = { workspace = true }
 kglance-messages = { workspace = true }
 kglance-text = { workspace = true }
 kglance-theme = { workspace = true }

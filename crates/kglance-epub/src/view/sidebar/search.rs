@@ -1,12 +1,11 @@
 use iced::widget::{button, column, container, row, text, text_input};
 use iced::{Border, Color, Element, Font, Length, Padding, Shadow};
-
-use crate::core::types::EpubState;
-use crate::features::epub::view::constants::CHAPTER_LIST_PADDING;
-use crate::ui::theme::AppTheme;
-use crate::ui::theme::default_text_input;
 use kglance_messages::Message;
+use kglance_theme::{AppTheme, default_text_input};
 use kglance_ui::scroll_pane::scroll_pane;
+
+use crate::types::EpubState;
+use crate::view::constants::CHAPTER_LIST_PADDING;
 
 pub(super) fn build_sidebar_search_bar<'a>(
     state: &'a EpubState,
@@ -29,12 +28,13 @@ pub(super) fn build_sidebar_search_bar<'a>(
 
     if is_searching {
         let total = state.search.total_matches();
+        let active = state.search.active_match_index + 1;
         let count_str = if total == 0 {
             "0/0".to_string()
-        } else if total >= crate::features::epub::search::MAX_SEARCH_RESULTS {
-            format!("{}/{}+", state.search.active_match_index + 1, total)
+        } else if total >= crate::search::MAX_SEARCH_RESULTS {
+            format!("{active}/{total}+")
         } else {
-            format!("{}/{}", state.search.active_match_index + 1, total)
+            format!("{active}/{total}")
         };
         let count_badge = text(count_str)
             .size(11)
@@ -88,26 +88,26 @@ pub(super) fn build_sidebar_search_bar<'a>(
             .push(
                 iced::widget::tooltip(
                     prev_btn,
-                    text("Previous match").size(crate::ui::theme::tokens::typography::CAPTION),
+                    text("Previous match").size(kglance_theme::tokens::typography::CAPTION),
                     iced::widget::tooltip::Position::Bottom,
                 )
-                .style(crate::ui::theme::default_tooltip),
+                .style(kglance_theme::default_tooltip),
             )
             .push(
                 iced::widget::tooltip(
                     next_btn,
-                    text("Next match").size(crate::ui::theme::tokens::typography::CAPTION),
+                    text("Next match").size(kglance_theme::tokens::typography::CAPTION),
                     iced::widget::tooltip::Position::Bottom,
                 )
-                .style(crate::ui::theme::default_tooltip),
+                .style(kglance_theme::default_tooltip),
             )
             .push(
                 iced::widget::tooltip(
                     clear_btn,
-                    text("Clear search").size(crate::ui::theme::tokens::typography::CAPTION),
+                    text("Clear search").size(kglance_theme::tokens::typography::CAPTION),
                     iced::widget::tooltip::Position::Bottom,
                 )
-                .style(crate::ui::theme::default_tooltip),
+                .style(kglance_theme::default_tooltip),
             );
     }
 
@@ -126,6 +126,7 @@ pub(super) fn build_sidebar_search_results<'a>(
     state: &'a EpubState,
     theme: AppTheme,
     main_font: Font,
+    main_font_bold: Font,
 ) -> Element<'a, Message> {
     let palette = theme.palette().base;
     let mut elements: Vec<Element<'a, Message>> = Vec::new();
@@ -150,14 +151,13 @@ pub(super) fn build_sidebar_search_results<'a>(
                 let ch_title = state
                     .chapters
                     .get(m.chapter_index)
-                    .map(|c| c.title.as_str())
-                    .unwrap_or("Chapter");
+                    .map_or("Chapter", |c| c.title.as_str());
 
                 elements.push(
                     container(
                         text(ch_title)
                             .size(11)
-                            .font(crate::ui::theme::font::get_main_font_bold(None))
+                            .font(main_font_bold)
                             .color(palette.text_dim),
                     )
                     .padding(Padding {
@@ -193,7 +193,9 @@ pub(super) fn build_sidebar_search_results<'a>(
             .style(move |_, status| button::Style {
                 background: Some(match status {
                     button::Status::Hovered => Color::from_rgba(0.23, 0.51, 0.96, 0.15).into(),
-                    _ => card_bg.into(),
+                    button::Status::Active | button::Status::Pressed | button::Status::Disabled => {
+                        card_bg.into()
+                    }
                 }),
                 text_color: if is_active {
                     palette.text
@@ -216,12 +218,12 @@ pub(super) fn build_sidebar_search_results<'a>(
             elements.push(card.into());
         }
 
-        if state.search.matches.len() >= crate::features::epub::search::MAX_SEARCH_RESULTS {
+        if state.search.matches.len() >= crate::search::MAX_SEARCH_RESULTS {
+            let max_results = crate::search::MAX_SEARCH_RESULTS;
             elements.push(
                 container(
                     text(format!(
-                        "Showing first {} matches. Refine query for more.",
-                        crate::features::epub::search::MAX_SEARCH_RESULTS
+                        "Showing first {max_results} matches. Refine query for more."
                     ))
                     .size(11)
                     .font(main_font)

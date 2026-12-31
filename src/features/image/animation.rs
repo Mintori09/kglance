@@ -1,84 +1,6 @@
-use image::AnimationDecoder;
-use image::codecs::gif::GifDecoder;
-use std::io::Cursor;
-
-#[derive(Clone, Debug)]
-pub struct AnimatedGifFrame {
-    pub handle: iced::widget::image::Handle,
-    pub delay_ms: u64,
-}
-
-#[derive(Clone, Debug)]
-pub struct AnimatedGif {
-    pub frames: Vec<AnimatedGifFrame>,
-    pub total_duration_ms: u64,
-    pub width: u32,
-    pub height: u32,
-}
-
-impl AnimatedGif {
-    pub fn current_frame(&self, elapsed_ms: u64) -> &iced::widget::image::Handle {
-        if self.frames.len() <= 1 || self.total_duration_ms == 0 {
-            return self
-                .frames
-                .first()
-                .map(|f| &f.handle)
-                .expect("AnimatedGif must have at least one frame");
-        }
-        let pos = elapsed_ms % self.total_duration_ms;
-        let mut acc = 0;
-        for frame in &self.frames {
-            acc += frame.delay_ms;
-            if pos < acc {
-                return &frame.handle;
-            }
-        }
-        self.frames
-            .last()
-            .map(|f| &f.handle)
-            .expect("AnimatedGif must have at least one frame")
-    }
-}
-
-pub fn is_gif(bytes: &[u8]) -> bool {
-    bytes.starts_with(b"GIF87a") || bytes.starts_with(b"GIF89a")
-}
-
-pub fn decode_animated_gif(bytes: &[u8]) -> Option<AnimatedGif> {
-    if !is_gif(bytes) {
-        return None;
-    }
-    let decoder = GifDecoder::new(Cursor::new(bytes)).ok()?;
-    let frames = decoder.into_frames().collect_frames().ok()?;
-    if frames.is_empty() {
-        return None;
-    }
-
-    let (first_w, first_h) = (frames[0].buffer().width(), frames[0].buffer().height());
-    let mut total_duration_ms = 0;
-    let mut anim_frames = Vec::with_capacity(frames.len());
-
-    for frame in frames {
-        let (num, denom) = frame.delay().numer_denom_ms();
-        let delay_ms = if denom == 0 {
-            100
-        } else {
-            ((num as u64) / (denom as u64)).max(20)
-        };
-        total_duration_ms += delay_ms;
-        let buf = frame.into_buffer();
-        let (w, h) = (buf.width(), buf.height());
-        let handle = iced::widget::image::Handle::from_rgba(w, h, buf.into_raw());
-        anim_frames.push(AnimatedGifFrame { handle, delay_ms });
-    }
-
-    Some(AnimatedGif {
-        frames: anim_frames,
-        total_duration_ms,
-        width: first_w,
-        height: first_h,
-    })
-}
+pub use kglance_media_view::image::animation::{
+    AnimatedGif, AnimatedGifFrame, decode_animated_gif, is_gif,
+};
 
 #[derive(Clone, Debug)]
 pub struct DecodedImagePayload {
@@ -165,15 +87,24 @@ mod tests {
         assert_eq!(anim.total_duration_ms, 100);
 
         // Frame at 20ms should be frame 0
-        let f0 = anim.current_frame(20);
+        let f0 = anim.current_frame(20).expect("frame 0");
         assert_eq!(f0.id(), anim.frames[0].handle.id());
 
         // Frame at 70ms should be frame 1
-        let f1 = anim.current_frame(70);
+        let f1 = anim.current_frame(70).expect("frame 1");
         assert_eq!(f1.id(), anim.frames[1].handle.id());
 
         // Frame at 120ms (loops back: 120 % 100 = 20) should be frame 0
-        let f2 = anim.current_frame(120);
+        let f2 = anim.current_frame(120).expect("frame 0 after loop");
         assert_eq!(f2.id(), anim.frames[0].handle.id());
+
+        let empty = AnimatedGif {
+            frames: Vec::new(),
+            total_duration_ms: 0,
+            width: 0,
+            height: 0,
+        };
+        assert!(empty.current_frame(0).is_none());
+        assert!(decode_animated_gif(b"not a gif").is_none());
     }
 }
