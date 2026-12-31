@@ -1,7 +1,6 @@
 use super::style::{STYLE, lightbox_button_style};
 use crate::core::KglanceState;
 use crate::core::PreviewData;
-use crate::features::image::png_to_rgba_handle;
 use crate::features::markdown::Block;
 use crate::log_debug;
 use crate::ui::theme::ColorPalette;
@@ -320,32 +319,36 @@ pub fn handle_mermaid_rendered(
         index,
         if png_bytes.is_some() { "Some" } else { "None" }
     );
+    let decoded_handle = png_bytes.as_deref().map(decode_rendered_handle);
     if let Some(PreviewData::Markdown { blocks, .. }) = current_content
         && let Some(Block::Mermaid { rendered, .. }) = blocks.get_mut(index)
     {
-        *rendered = png_bytes.clone();
+        *rendered = png_bytes;
     }
-    if let Some(png) = png_bytes {
-        if let Some(handle) = png_to_rgba_handle(png) {
-            if state.markdown.cached_mermaid_handles.len()
-                >= crate::features::markdown::types::MAX_MERMAID_HANDLES
-                && !state.markdown.cached_mermaid_handles.contains_key(&index)
-                && let Some(evict_idx) =
-                    state.markdown.cached_mermaid_handles.keys().next().copied()
-            {
-                state.markdown.cached_mermaid_handles.remove(&evict_idx);
-            }
-            state.markdown.cached_mermaid_handles.insert(index, handle);
-            log_debug!(
-                "Inserted handle at index {}, cache size={}",
-                index,
-                state.markdown.cached_mermaid_handles.len()
-            );
-        } else {
-            log_debug!("png_to_rgba_handle returned None for block[{}]", index);
+    if let Some(handle) = decoded_handle {
+        if state.markdown.cached_mermaid_handles.len()
+            >= crate::features::markdown::types::MAX_MERMAID_HANDLES
+            && !state.markdown.cached_mermaid_handles.contains_key(&index)
+            && let Some(evict_idx) = state.markdown.cached_mermaid_handles.keys().next().copied()
+        {
+            state.markdown.cached_mermaid_handles.remove(&evict_idx);
         }
+        state.markdown.cached_mermaid_handles.insert(index, handle);
+        log_debug!(
+            "Inserted handle at index {index}, cache size={}",
+            state.markdown.cached_mermaid_handles.len()
+        );
     }
     Task::none()
+}
+
+fn decode_rendered_handle(png: &[u8]) -> iced::widget::image::Handle {
+    crate::features::image::update::decode_to_rgba_handle(png)
+        .map(|(handle, _, _)| handle)
+        .unwrap_or_else(|| {
+            log_debug!("RGBA decode failed; falling back to encoded bytes");
+            iced::widget::image::Handle::from_bytes(png.to_vec())
+        })
 }
 
 pub(crate) fn refresh_svg_handles(
@@ -364,9 +367,9 @@ pub(crate) fn refresh_svg_handles(
             {
                 break;
             }
-            if let Some(handle) = png_to_rgba_handle(png.clone()) {
-                md_state.cached_svg_handles.insert(i, handle);
-            }
+            md_state
+                .cached_svg_handles
+                .insert(i, decode_rendered_handle(png));
         }
     }
 }
@@ -409,8 +412,10 @@ pub(crate) fn spawn_svg_render_tasks(
                         crate::parsers::markdown::render_svg_to_png(&svg_code, bg_color)
                     })
                     .await
-                    .ok()
-                    .flatten();
+                    .unwrap_or_else(|err| {
+                        log_debug!("SVG render task failed for block[{i}]: {err}");
+                        None
+                    });
                     kglance_messages::MarkdownMsg::SvgBlockRendered {
                         generation_id: current_gen,
                         index: i,
@@ -456,6 +461,8 @@ pub fn handle_svg_rendered(
         return Task::none();
     }
 
+    let decoded_handle = png_bytes.as_deref().map(decode_rendered_handle);
+
     if is_epub {
         let reading_mode = state.config.ui.epub_reading_mode;
         let blocks = match reading_mode {
@@ -470,32 +477,27 @@ pub fn handle_svg_rendered(
             }
         };
         if let Some(Block::Svg { rendered, .. }) = blocks.get_mut(index) {
-            *rendered = png_bytes.clone();
+            *rendered = png_bytes;
         }
     } else if let Some(PreviewData::Markdown { blocks, .. }) = current_content
         && let Some(Block::Svg { rendered, .. }) = blocks.get_mut(index)
     {
-        *rendered = png_bytes.clone();
+        *rendered = png_bytes;
     }
 
-    if let Some(png) = png_bytes {
-        if let Some(handle) = png_to_rgba_handle(png) {
-            let md_state = if is_epub {
-                &mut state.epub.markdown_state
-            } else {
-                &mut state.markdown
-            };
-            if md_state.cached_svg_handles.len()
-                >= crate::features::markdown::types::MAX_SVG_HANDLES
-                && !md_state.cached_svg_handles.contains_key(&index)
-                && let Some(evict_idx) = md_state.cached_svg_handles.keys().next().copied()
-            {
-                md_state.cached_svg_handles.remove(&evict_idx);
-            }
-            md_state.cached_svg_handles.insert(index, handle);
+    if let Some(handle) = decoded_handle {
+        let md_state = if is_epub {
+            &mut state.epub.markdown_state
         } else {
-            log_debug!("png_to_rgba_handle returned None for SVG block[{}]", index);
+            &mut state.markdown
+        };
+        if md_state.cached_svg_handles.len() >= crate::features::markdown::types::MAX_SVG_HANDLES
+            && !md_state.cached_svg_handles.contains_key(&index)
+            && let Some(evict_idx) = md_state.cached_svg_handles.keys().next().copied()
+        {
+            md_state.cached_svg_handles.remove(&evict_idx);
         }
+        md_state.cached_svg_handles.insert(index, handle);
     }
     Task::none()
 }
@@ -592,7 +594,6 @@ pub fn handle_markdown_image_loaded(
         } else {
             let old_size = state.markdown.cached_image_sizes.get(&path).copied();
 
-            // Bounded eviction: enforce MAX_IMAGE_HANDLES
             if state.markdown.cached_image_handles.len()
                 >= crate::features::markdown::types::MAX_IMAGE_HANDLES
                 && !state.markdown.cached_image_handles.contains_key(&path)
@@ -683,8 +684,8 @@ pub fn handle_markdown_animation_tick(state: &mut KglanceState, is_epub: bool) -
     let elapsed_ms = now.saturating_duration_since(start_time).as_millis() as u64;
 
     for (path, anim) in &md.animated_gifs {
-        let current_handle = anim.current_frame(elapsed_ms);
-        if let Some(cached) = md.cached_image_handles.get_mut(path)
+        if let Some(current_handle) = anim.current_frame(elapsed_ms)
+            && let Some(cached) = md.cached_image_handles.get_mut(path)
             && cached.id() != current_handle.id()
         {
             *cached = current_handle.clone();

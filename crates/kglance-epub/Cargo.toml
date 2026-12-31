@@ -7,9 +7,13 @@ license = "AGPL-3.0-only"
 [dependencies]
 iced = { workspace = true }
 image = { workspace = true }
+kglance-core = { workspace = true }
 kglance-feature-common = { workspace = true }
 kglance-markdown = { workspace = true }
+kglance-media-view = { workspace = true }
+kglance-messages = { workspace = true }
 kglance-theme = { workspace = true }
+kglance-ui = { workspace = true }
 memchr = { workspace = true }
 quick-xml = { workspace = true }
 rayon = { workspace = true }

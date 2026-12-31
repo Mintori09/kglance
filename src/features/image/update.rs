@@ -111,7 +111,6 @@ pub fn fast_downsample_rgba(
         }
     }
 
-    // Precalculate horizontal mapping coordinates
     let mut x_lut = Vec::with_capacity(target_w_usize);
     for out_x in 0..target_w_usize {
         let x_start = (out_x * orig_w_usize) / target_w_usize;
@@ -121,7 +120,6 @@ pub fn fast_downsample_rgba(
         x_lut.push(SamplePoints::from_range(x_start, x_end, 4));
     }
 
-    // Precalculate vertical mapping coordinates
     let mut y_lut = Vec::with_capacity(target_h_usize);
     for out_y in 0..target_h_usize {
         let y_start = (out_y * orig_h_usize) / target_h_usize;
@@ -276,7 +274,7 @@ pub fn decode_svg_to_rgba(bytes: &[u8]) -> Option<(u32, u32, Vec<u8>)> {
     resvg::render(&rtree, transform, &mut pixmap.as_mut());
     let mut raw = pixmap.take();
 
-    // Convert tiny_skia premultiplied RGBA to straight RGBA
+    // Iced expects straight RGBA; convert from tiny_skia premultiplied RGBA.
     for chunk in raw.as_chunks_mut::<4>().0 {
         let a = chunk[3];
         if a == 0 {
@@ -431,8 +429,10 @@ pub fn spawn_decode_task_delayed(
                 Some((full_handle, preview_info, orig_w, orig_h))
             })
             .await
-            .ok()
-            .flatten()
+            .unwrap_or_else(|err| {
+                log_debug!("Image decode task failed: {err}");
+                None
+            })
         },
         move |opt| match opt {
             Some((full_handle, preview_info, width, height)) => {
@@ -640,13 +640,13 @@ pub fn handle_image_animation_tick(host: &mut impl ImageHost) -> Task<Message> {
         let elapsed_ms = std::time::Instant::now()
             .saturating_duration_since(start_time)
             .as_millis() as u64;
-        let current_handle = anim.current_frame(elapsed_ms);
-        if state
-            .image
-            .display_handle
-            .as_ref()
-            .map(iced::widget::image::Handle::id)
-            != Some(current_handle.id())
+        if let Some(current_handle) = anim.current_frame(elapsed_ms)
+            && state
+                .image
+                .display_handle
+                .as_ref()
+                .map(iced::widget::image::Handle::id)
+                != Some(current_handle.id())
         {
             state.image.prev_frame_handle = state.image.display_handle.take();
             state.image.display_handle = Some(current_handle.clone());
@@ -786,7 +786,6 @@ mod tests {
         assert_eq!(h, 32);
         assert_eq!(pixels.len(), 64 * 32 * 4);
 
-        // First pixel should be pure red
         assert_eq!(&pixels[0..4], &[255, 0, 0, 255]);
     }
 

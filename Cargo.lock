@@ -3492,9 +3492,13 @@ version = "0.5.6"
 dependencies = [
  "iced",
  "image",
+ "kglance-core",
  "kglance-feature-common",
  "kglance-markdown",
+ "kglance-media-view",
+ "kglance-messages",
  "kglance-theme",
+ "kglance-ui",
  "memchr",
  "quick-xml 0.42.0",
  "rayon",
@@ -3525,6 +3529,7 @@ dependencies = [
  "image",
  "kglance-core",
  "kglance-feature-common",
+ "kglance-media-view",
  "kglance-messages",
  "kglance-text",
  "kglance-theme",
@@ -3555,6 +3560,7 @@ name = "kglance-media-view"
 version = "0.5.6"
 dependencies = [
  "iced",
+ "image",
  "kglance-core",
  "quick-xml 0.42.0",
 ]
